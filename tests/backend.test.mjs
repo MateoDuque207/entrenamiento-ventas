@@ -211,3 +211,124 @@ test('doGet responde JSON y convierte fechas del Sheet antes de aplicar la vigen
   assert.deepEqual(JSON.parse(exito.texto), publicar());
   assert.deepEqual(zonas, ['America/New_York', 'Europe/Madrid', 'Europe/Madrid']);
 });
+
+const { gradeExam, sanitizeForSheet, normalizeName } = runInNewContext(
+  codigoFuente + '\n({ gradeExam, sanitizeForSheet, normalizeName });'
+);
+const preguntasExamen = ['X01', 'X02', 'X03'].map(id => ({ ...ejemplos.Preguntas, id }));
+const respuestasExamen = { X01: 'A', X02: 'B', X03: 'A' };
+
+test('califica con redondeo, ignora ids ajenos y aplica la visibilidad del Sheet', () => {
+  const preguntas = [...preguntasExamen, { ...ejemplos.Preguntas, id: 'X04', activa: 'NO' },
+    { ...ejemplos.Preguntas, id: 'X05', hasta: '2032-02-28' }];
+  for (const mostrar of [' Si ', 'NO']) {
+    const resultado = gradeExam(preguntas, { ...respuestasExamen, X04: 'Z', otro: 'D' },
+      { nota_minima: 67, mostrar_respuestas: mostrar, hoy });
+    assert.equal(resultado.total, 3);
+    assert.equal(resultado.correctas, 2);
+    assert.equal(resultado.nota, 67);
+    assert.equal(resultado.aprobado, true);
+    const [fallada] = resultado.falladas;
+    assert.equal(fallada.id, 'X02');
+    assert.equal(fallada.tu_respuesta, '13 GB');
+    assert.equal(fallada.correcta, mostrar === 'NO' ? null : '9 GB');
+    assert.equal(fallada.explicacion, mostrar === 'NO' ? null : 'Private answer note.');
+  }
+});
+
+test('rechaza respuestas faltantes, letras inexistentes y valores de otro tipo', () => {
+  for (const valor of [undefined, 'C', 'Z', ['A'], '=1', {}]) {
+    assert.equal(gradeExam(preguntasExamen, { ...respuestasExamen, X01: valor },
+      { ...config, hoy }).error, 'respuestas_invalidas');
+  }
+});
+
+test('neutraliza prefijos de fórmula y normaliza nombres para contar intentos', () => {
+  for (const texto of ['=HYPERLINK(...)', '+1', '-1', '@name', '\tName', '\rName']) {
+    assert.equal(sanitizeForSheet(texto), "'" + texto);
+  }
+  assert.equal(sanitizeForSheet('Normal'), 'Normal');
+  assert.equal(normalizeName('  ÁNA   gómez '), 'ana gomez');
+});
+
+test('el POST guarda por encabezados bajo bloqueo y devuelve solo datos públicos o códigos de error', () => {
+  const tablas = {
+    Config: Object.entries({ ...config, mostrar_respuestas: 'NO' }).map(([clave, valor]) => ({ clave, valor })),
+    Preguntas: preguntasExamen,
+    Resultados: [], Detalle: [],
+  };
+  const cabeceras = {
+    Resultados: 'intento nombre fecha codigo nota correctas total aprobado duracion_seg falladas'.split(' '),
+    Detalle: 'intento nombre fecha codigo tema id_pregunta acierto respuesta correcta'.split(' '),
+  };
+  let ocupado = false;
+  let negarBloqueo = false;
+  let fallaDetalle = false;
+  const libro = {
+    getSpreadsheetTimeZone: () => 'America/New_York',
+    getSheetByName(nombre) {
+      const columnas = cabeceras[nombre];
+      const filas = tablas[nombre];
+      return {
+        getLastColumn: () => columnas.length,
+        getLastRow: () => filas.length + 1,
+        getMaxRows: () => 1000,
+        getRange(inicio) {
+          return {
+            getValues: () => [columnas],
+            setValues(valores) {
+              assert.equal(ocupado, true);
+              assert.equal(inicio, filas.length + 2);
+              if (nombre === 'Detalle' && fallaDetalle) throw Error('detalle privado');
+              for (const fila of valores) filas.push(Object.fromEntries(columnas.map((c, i) => [c, fila[i]])));
+            },
+            clearContent() { assert.equal(ocupado, true); filas.splice(inicio - 2); },
+          };
+        },
+      };
+    },
+  };
+  const entorno = {
+    LockService: { getScriptLock: () => ({
+      waitLock(ms) {
+        assert.equal(ms, 10000);
+        if (negarBloqueo) throw Error('bloqueo privado');
+        ocupado = true;
+      },
+      releaseLock() { ocupado = false; },
+    }) },
+    SpreadsheetApp: { getActiveSpreadsheet: () => libro, flush: () => assert.equal(ocupado, true) },
+    Utilities: { formatDate: () => hoy }, Session: { getScriptTimeZone: () => 'America/New_York' },
+    ContentService: { MimeType: { JSON: 'json' }, createTextOutput: texto => ({ setMimeType: () => texto }) },
+  };
+  const enviar = runInNewContext(codigoFuente + '\ndoPost;', entorno);
+  entorno.readTable = nombre => tablas[nombre];
+  const cuerpo = { nombre: '=Lúma   Vale', codigo: 'f8m3-q2z7', respuestas: respuestasExamen,
+    duracion_seg: 19, nota: 100, correcta: 'B', mostrar_respuestas: 'SI' };
+  const post = cambios => JSON.parse(enviar({ postData: {
+    type: 'text/plain', contents: JSON.stringify({ ...cuerpo, ...cambios }),
+  } }));
+  assert.equal(post({}).intento, 1);
+  const segundo = post({ nombre: '=luma vale' });
+  assert.equal(segundo.intento, 2);
+  assert.equal(segundo.nota, 67);
+  assert.equal(segundo.aprobado, false);
+  assert.equal(segundo.falladas[0].correcta, null);
+  assert.equal(segundo.falladas[0].explicacion, null);
+  assert.equal('detalle' in segundo, false);
+  assert.equal(tablas.Resultados[0].nombre, "'=Lúma   Vale");
+  assert.equal(tablas.Resultados[0].falladas, 'X02');
+  assert.deepEqual(tablas.Detalle.map(fila => fila.acierto), [1, 0, 1, 1, 0, 1]);
+  for (const [cambios, error] of [
+    [{ codigo: ['F8M3-Q2Z7'] }, 'codigo_invalido'],
+    [{ nombre: ' Q ' }, 'nombre_invalido'], [{ nombre: 'x'.repeat(41) }, 'nombre_invalido'],
+    [{ respuestas: {} }, 'respuestas_invalidas'],
+  ]) assert.deepEqual(post(cambios), { ok: false, error });
+  fallaDetalle = true;
+  assert.deepEqual(post({}), { ok: false, error: 'error_interno' });
+  negarBloqueo = true;
+  assert.deepEqual(post({}), { ok: false, error: 'error_interno' });
+  assert.equal(ocupado, false);
+  assert.equal(tablas.Resultados.length, 2);
+  assert.equal(tablas.Detalle.length, 6);
+});

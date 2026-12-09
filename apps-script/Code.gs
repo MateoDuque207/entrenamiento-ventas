@@ -166,9 +166,7 @@ function readTable(nombrePestana) {
 }
 
 function doGet(e) {
-  const config = Object.fromEntries(readTable('Config').map(fila => [
-    limpiarTexto_(fila.clave), fila.valor,
-  ]));
+  const config = leerConfig_();
   const codigo = e && e.parameter && e.parameter.codigo;
   if (!codigoValido_(codigo, config.codigo_semana)) {
     return responderJson_({ ok: false, error: 'codigo_invalido' });
@@ -177,7 +175,18 @@ function doGet(e) {
   const hoy = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd');
   const zonaLibro = SpreadsheetApp.getActiveSpreadsheet().getSpreadsheetTimeZone();
   const pestanas = ['Contenido', 'Planes', 'Precios', 'PromosEquipos', 'Descuentos', 'Preguntas'];
-  const tablas = Object.fromEntries(pestanas.map(nombre => [nombre, readTable(nombre).map(fila => {
+  const tablas = Object.fromEntries(pestanas.map(nombre => [nombre, leerConFechas_(nombre, zonaLibro)]));
+  return responderJson_(construirContenidoPublico_(tablas, config, hoy));
+}
+
+function leerConfig_() {
+  return Object.fromEntries(readTable('Config').map(fila => [
+    limpiarTexto_(fila.clave), fila.valor,
+  ]));
+}
+
+function leerConFechas_(nombre, zonaLibro) {
+  return readTable(nombre).map(fila => {
     // Conserva el día que se ve en el Sheet aunque el proyecto use otra zona horaria.
     for (const campo of ['desde', 'hasta']) {
       if (fila[campo] instanceof Date) {
@@ -185,8 +194,7 @@ function doGet(e) {
       }
     }
     return fila;
-  })]));
-  return responderJson_(construirContenidoPublico_(tablas, config, hoy));
+  });
 }
 
 function responderJson_(datos) {
@@ -236,9 +244,14 @@ function publicarFilas_(filas, hoy, camposTexto, camposNumericos = []) {
       Object.values(fila).some(valor => valor !== ''));
 }
 
+function preguntaDisponible_(fila, hoy) {
+  return limpiarTexto_(fila.activa).toUpperCase() === 'SI' && filaVigente_(fila, hoy) &&
+    limpiarTexto_(fila.id) && limpiarTexto_(fila.pregunta) && limpiarTexto_(fila.a) && limpiarTexto_(fila.b);
+}
+
 function publicarPreguntas_(filas, hoy) {
   return filas
-    .filter(fila => limpiarTexto_(fila.activa).toUpperCase() === 'SI' && filaVigente_(fila, hoy))
+    .filter(fila => preguntaDisponible_(fila, hoy))
     .map(fila => ({
       id: limpiarTexto_(fila.id),
       tema: limpiarTexto_(fila.tema),
@@ -248,8 +261,7 @@ function publicarPreguntas_(filas, hoy) {
           .map(letra => [letra.toUpperCase(), limpiarTexto_(fila[letra])])
           .filter(([, texto]) => texto !== '')
       ),
-    }))
-    .filter(fila => fila.id && fila.pregunta && fila.opciones.A && fila.opciones.B);
+    }));
 }
 
 function construirContenidoPublico_(tablas, config, hoy) {
@@ -267,4 +279,129 @@ function construirContenidoPublico_(tablas, config, hoy) {
     descuentos: publicarFilas_(tablas.Descuentos, hoy, ['nombre', 'aplica_a', 'lineas', 'descuento', 'notas']),
     preguntas: publicarPreguntas_(tablas.Preguntas, hoy),
   };
+}
+
+function sanitizeForSheet(texto) {
+  return typeof texto === 'string' && /^[=+@\-\t\r]/.test(texto) ? "'" + texto : texto;
+}
+
+function normalizeName(texto) {
+  return limpiarTexto_(texto).normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase().replace(/\s+/g, ' ');
+}
+
+function gradeExam(preguntas, respuestas, config) {
+  if (!respuestas || typeof respuestas !== 'object' || Array.isArray(respuestas)) {
+    return { ok: false, error: 'respuestas_invalidas' };
+  }
+  const detalle = [];
+  const falladas = [];
+  const mostrar = limpiarTexto_(config.mostrar_respuestas).toUpperCase() === 'SI';
+  for (const fila of preguntas.filter(fila => preguntaDisponible_(fila, config.hoy))) {
+    const id = limpiarTexto_(fila.id);
+    const respuesta = respuestas[id];
+    const correcta = limpiarTexto_(fila.correcta).toUpperCase();
+    if (!/^[A-D]$/.test(correcta) || !limpiarTexto_(fila[correcta.toLowerCase()])) {
+      return { ok: false, error: 'error_interno' };
+    }
+    if (typeof respuesta !== 'string' || !/^[A-D]$/.test(respuesta) ||
+        !limpiarTexto_(fila[respuesta.toLowerCase()])) {
+      return { ok: false, error: 'respuestas_invalidas' };
+    }
+    const acierto = Number(respuesta === correcta);
+    detalle.push({ id_pregunta: id, tema: limpiarTexto_(fila.tema), respuesta, correcta, acierto });
+    if (!acierto) {
+      falladas.push({
+        id, pregunta: limpiarTexto_(fila.pregunta),
+        tu_respuesta: limpiarTexto_(fila[respuesta.toLowerCase()]),
+        correcta: mostrar ? limpiarTexto_(fila[correcta.toLowerCase()]) : null,
+        explicacion: mostrar ? limpiarTexto_(fila.explicacion) : null,
+      });
+    }
+  }
+  const total = detalle.length;
+  const minima = leerNumero_(config.nota_minima);
+  if (!total || minima === null) return { ok: false, error: 'error_interno' };
+  const correctas = total - falladas.length;
+  const nota = Math.round(100 * correctas / total);
+  return { ok: true, detalle, nota, correctas, total, aprobado: nota >= minima, falladas };
+}
+
+function doPost(e) {
+  try {
+    let envio;
+    try {
+      envio = JSON.parse(e.postData.contents);
+    } catch {
+      return responderJson_({ ok: false, error: 'respuestas_invalidas' });
+    }
+    const bloqueo = LockService.getScriptLock();
+    bloqueo.waitLock(10000);
+    try {
+      return responderJson_(procesarEnvio_(envio));
+    } finally {
+      bloqueo.releaseLock();
+    }
+  } catch {
+    return responderJson_({ ok: false, error: 'error_interno' });
+  }
+}
+
+function procesarEnvio_(envio) {
+  const config = leerConfig_();
+  if (typeof envio?.codigo !== 'string' || !codigoValido_(envio.codigo, config.codigo_semana)) {
+    return { ok: false, error: 'codigo_invalido' };
+  }
+  const nombre = typeof envio.nombre === 'string' ? envio.nombre.trim() : '';
+  if (Array.from(nombre).length < 2 || Array.from(nombre).length > 40) {
+    return { ok: false, error: 'nombre_invalido' };
+  }
+  const libro = SpreadsheetApp.getActiveSpreadsheet();
+  const fecha = new Date();
+  const hoy = Utilities.formatDate(fecha, Session.getScriptTimeZone(), 'yyyy-MM-dd');
+  const preguntas = leerConFechas_('Preguntas', libro.getSpreadsheetTimeZone());
+  const { detalle, ...resultado } = gradeExam(preguntas, envio.respuestas, { ...config, hoy });
+  if (!resultado.ok) return resultado;
+
+  const codigo = limpiarTexto_(config.codigo_semana);
+  const nombreGuardado = /^[\t\r]/.test(envio.nombre) ? envio.nombre : nombre;
+  const nombres = [nombre, sanitizeForSheet(nombreGuardado)].map(normalizeName);
+  const intento = 1 + readTable('Resultados').filter(fila =>
+    codigoValido_(fila.codigo, codigo) && nombres.includes(normalizeName(fila.nombre))).length;
+  const comunes = { fecha, codigo, nombre: nombreGuardado, intento };
+  const resumen = {
+    ...comunes, nota: resultado.nota, correctas: resultado.correctas, total: resultado.total,
+    aprobado: resultado.aprobado, duracion_seg: leerNumero_(envio.duracion_seg),
+    falladas: resultado.falladas.map(fila => fila.id).join(','),
+  };
+  const escrituras = [
+    prepararEscritura_(libro.getSheetByName('Resultados'), [resumen]),
+    prepararEscritura_(libro.getSheetByName('Detalle'), detalle.map(fila => ({ ...comunes, ...fila }))),
+  ];
+  try {
+    for (const { rango, valores } of escrituras) rango.setValues(valores);
+    SpreadsheetApp.flush();
+  } catch (error) {
+    // Ambos rangos estaban vacíos al adquirir el bloqueo.
+    for (const { rango } of escrituras) rango.clearContent();
+    SpreadsheetApp.flush();
+    throw error;
+  }
+  return { ...resultado, intento };
+}
+
+function prepararEscritura_(hoja, filas) {
+  const ancho = hoja.getLastColumn();
+  const columnas = hoja.getRange(1, 1, 1, ancho).getValues()[0].map(limpiarTexto_);
+  if (!Object.keys(filas[0]).every(campo => columnas.includes(campo))) {
+    throw new Error('Faltan encabezados de destino');
+  }
+  const valores = filas.map(fila => columnas.map(campo =>
+    Object.prototype.hasOwnProperty.call(fila, campo) ? sanitizeForSheet(fila[campo]) ?? '' : ''));
+  const inicio = hoja.getLastRow() + 1;
+  const capacidad = hoja.getMaxRows();
+  const faltantes = inicio + filas.length - 1 - capacidad;
+  if (faltantes > 0) hoja.insertRowsAfter(capacidad, faltantes);
+  const rango = hoja.getRange(inicio, 1, filas.length, ancho);
+  return { rango, valores };
 }
