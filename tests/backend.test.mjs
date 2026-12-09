@@ -156,7 +156,7 @@ test('omite precios y promociones con campos numéricos inválidos', () => {
   assert.deepEqual(respuesta.promos.map(({ descuento, mensual }) => [descuento, mensual]), [[25, 0]]);
 });
 
-test('doGet responde JSON y convierte fechas del Sheet antes de aplicar la vigencia del proyecto', () => {
+test('doGet aplica la vigencia con la zona horaria del Sheet', () => {
   const tablas = crearTablas();
   const lecturas = [];
   const zonas = [];
@@ -177,7 +177,7 @@ test('doGet responde JSON y convierte fechas del Sheet antes de aplicar la vigen
       super(valor);
     }
   }
-  const limite = new FechaFija('2032-02-28T23:00:00Z');
+  const limite = new FechaFija('2032-02-29T23:00:00Z');
   tablas.Contenido[0].desde = limite;
   tablas.Contenido[0].hasta = limite;
   const doGet = runInNewContext(codigoFuente + '\ndoGet;', {
@@ -209,7 +209,7 @@ test('doGet responde JSON y convierte fechas del Sheet antes de aplicar la vigen
   const exito = doGet({ parameter: { codigo: ' f8m3-q2z7 ' } });
   assert.equal(exito.mime, 'application/json');
   assert.deepEqual(JSON.parse(exito.texto), publicar());
-  assert.deepEqual(zonas, ['America/New_York', 'Europe/Madrid', 'Europe/Madrid']);
+  assert.deepEqual(zonas, ['Europe/Madrid', 'Europe/Madrid', 'Europe/Madrid']);
 });
 
 const { gradeExam, sanitizeForSheet, normalizeName } = runInNewContext(

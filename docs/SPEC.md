@@ -55,7 +55,7 @@ Estas dos columnas existen en Contenido, Planes, Precios, PromosEquipos, Descuen
 - `desde`: se muestra a partir de esa fecha, inclusive.
 - `hasta`: se muestra hasta esa fecha, inclusive.
 - Deben ser fechas reales (en Sheets: Formato > Número > Fecha) o texto `AAAA-MM-DD`. Si el valor no se puede leer, la fila **se oculta**: es mejor no mostrar una oferta que mostrar una vencida.
-- "Hoy" es la fecha en la zona horaria del proyecto de Apps Script. Se configura en Configuración del proyecto y por defecto se usa `America/New_York`.
+- "Hoy" es la fecha en la zona horaria del Sheet, que `setup()` fija en `America/New_York`.
 
 ### Config
 
@@ -326,7 +326,7 @@ Los precios se formatean con `Intl.NumberFormat("en-US", { style: "currency", cu
 
 ## Decisiones pendientes con JLez
 
-- Cuál versión de la tabla de trade-in de Samsung es la vigente (llegaron dos con números distintos).
+- Cuál es la versión vigente de una de las tablas de trade-in (llegaron dos con números distintos).
 - Quién es la fuente única de lo vigente cada mes y quién actualiza el Sheet.
 - Nota mínima y número de preguntas.
 - Si los vendedores ven las respuestas correctas (`mostrar_respuestas`).

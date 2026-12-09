@@ -72,7 +72,7 @@ README.md
 ## Cómo probar
 
 - Frontend sin backend: deja `API_URL = ""` en `js/config.js`, sirve la carpeta con `python3 -m http.server 8000` y abre `http://localhost:8000`.
-- Backend: `node --test tests/` para la lógica pura. Para probar de verdad, pega `Code.gs` en Extensiones > Apps Script de un Sheet de prueba, corre `setup()` una vez y despliega como aplicación web (pasos en `docs/SPEC.md`).
+- Backend: `node --test` para la lógica pura. Para probar de verdad, pega `Code.gs` en Extensiones > Apps Script de un Sheet de prueba, corre `setup()` una vez y despliega como aplicación web (pasos en `docs/SPEC.md`).
 
 ## Para el agente revisor
 
