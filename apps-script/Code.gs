@@ -93,6 +93,11 @@ function setup() {
   const bloqueo = LockService.getScriptLock();
   bloqueo.waitLock(10000);
   try {
+    // La configuración regional de EE. UU. permite usar comas en las fórmulas de Resumen.
+    // La zona horaria del libro sigue la definida en la especificación.
+    libro.setSpreadsheetLocale('en_US');
+    libro.setSpreadsheetTimeZone('America/New_York');
+
     const tablas = tablasIniciales_();
     const nombres = [...Object.keys(tablas), 'Resumen'];
     const hojasAdicionales = libro.getSheets().filter(hoja => !nombres.includes(hoja.getName()));
