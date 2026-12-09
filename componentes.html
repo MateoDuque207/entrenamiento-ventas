@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#E9ECEF">
+  <title>Component preview · Sales training</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&amp;family=Big+Shoulders+Display:wght@700;800&amp;display=swap">
+  <link rel="stylesheet" href="css/estilos.css">
+</head>
+<body>
+  <main>
+    <section id="ofertas" aria-labelledby="titulo-ofertas">
+      <label class="rotulo" for="avance">Section 2 of 5</label>
+      <progress class="progreso" id="avance" value="2" max="5"></progress>
+      <h1 id="titulo-ofertas">Phone deals</h1>
+      <span class="rotulo" id="rotulo-condicion">Trade-in condition</span>
+      <div class="condiciones" role="radiogroup" aria-labelledby="rotulo-condicion">
+        <button class="condicion" role="radio" aria-checked="true" data-condicion="None">No trade-in</button>
+        <button class="condicion" role="radio" aria-checked="false" tabindex="-1" data-condicion="Tier 1">Trade-in Tier 1</button>
+        <button class="condicion" role="radio" aria-checked="false" tabindex="-1" data-condicion="Tier 2">Trade-in Tier 2</button>
+      </div>
+      <h2>Field phones</h2>
+      <div class="soporte" aria-live="polite">
+        <article class="etiqueta">
+          <h3 class="equipo" id="equipo"></h3>
+          <p class="precio"><span id="mensual"></span><small> /mo</small></p>
+          <p class="rotulo" id="mejor-plan"></p>
+          <dl class="planes" id="planes"></dl>
+          <p class="rotulo">With a new line</p>
+        </article>
+      </div>
+      <a class="boton principal" href="#precios">Next section</a>
+    </section>
+    <section id="precios">
+      <h2>Plans and prices</h2>
+      <table>
+        <caption>Monthly price for one line</caption>
+        <thead><tr><th scope="col">Plan</th><th scope="col">Price</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Fern Ridge</th><td>$63</td></tr>
+          <tr><th scope="row">Fern Brook</th><td>$47</td></tr>
+          <tr><th scope="row">Fern Path</th><td>$31</td></tr>
+        </tbody>
+      </table>
+      <a class="boton principal" href="#examen">Start exam</a>
+      <a class="boton secundario" href="#ofertas">Previous section</a>
+    </section>
+    <section id="examen">
+      <h2>Practice question</h2>
+      <p class="pregunta" id="pregunta">Which plan costs $47 per month for one line?</p>
+      <div class="opciones" role="radiogroup" aria-labelledby="pregunta">
+        <button class="opcion" role="radio" aria-checked="false" tabindex="-1"><span class="letra">A</span>Fern Ridge</button>
+        <button class="opcion" role="radio" aria-checked="true"><span class="letra">B</span>Fern Brook</button>
+        <button class="opcion" role="radio" aria-checked="false" tabindex="-1"><span class="letra">C</span>Fern Path</button>
+      </div>
+      <a class="boton secundario" href="#precios">Back to the material</a>
+    </section>
+    <section>
+      <h2>Entry fields</h2>
+      <label class="campo" for="codigo">This week's code
+        <input id="codigo" type="text" value="Sample" aria-invalid="true" aria-describedby="error-codigo">
+      </label>
+      <p id="error-codigo" class="error">That code isn't valid. Ask your team lead for this week's code.</p>
+    </section>
+  </main>
+  <script type="module">
+    const ofertas = {
+      None: { equipo: 'Mossbeam Q2', filas: [['Fern Ridge', 168, 7], ['Fern Brook', 120, 11], ['Fern Path', 72, 15]] },
+      'Tier 1': { equipo: 'Mossbeam Q2', filas: [['Fern Ridge', 252, 0], ['Fern Brook', 222, 2.5], ['Fern Path', 168, 7]] },
+      'Tier 2': { equipo: 'Reedlight N4', filas: [['Fern Brook', 204, 4]] },
+    };
+    const moneda = new Intl.NumberFormat('en-US', {
+      style: 'currency', currency: 'USD', minimumFractionDigits: 0, maximumFractionDigits: 2,
+    });
+    function mostrarOferta(condicion) {
+      const { equipo, filas } = ofertas[condicion];
+      document.querySelector('#equipo').textContent = equipo;
+      document.querySelector('#mensual').textContent = moneda.format(filas[0][2]);
+      document.querySelector('#mejor-plan').textContent = 'with ' + filas[0][0];
+      const planes = document.querySelector('#planes');
+      planes.replaceChildren();
+      for (const [plan, descuento, mensual] of filas) {
+        const fila = document.createElement('div');
+        fila.className = 'fila-plan';
+        const nombre = document.createElement('dt');
+        nombre.textContent = plan;
+        const detalle = document.createElement('dd');
+        const importe = document.createElement('span');
+        importe.className = 'importe';
+        importe.textContent = moneda.format(mensual) + '/mo';
+        detalle.append(moneda.format(descuento) + ' off', document.createElement('br'), importe);
+        fila.append(nombre, detalle);
+        planes.append(fila);
+      }
+    }
+    for (const grupo of document.querySelectorAll('[role="radiogroup"]')) {
+      const botones = Array.from(grupo.querySelectorAll('[role="radio"]'));
+      function elegir(elegido) {
+        for (const boton of botones) {
+          boton.setAttribute('aria-checked', String(boton === elegido));
+          boton.tabIndex = boton === elegido ? 0 : -1;
+        }
+        if (elegido.dataset.condicion) mostrarOferta(elegido.dataset.condicion);
+      }
+      for (const [indice, boton] of botones.entries()) {
+        boton.addEventListener('click', () => elegir(boton));
+        boton.addEventListener('keydown', evento => {
+          const pasos = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 };
+          const paso = pasos[evento.key];
+          if (!paso) return;
+          evento.preventDefault();
+          const siguiente = botones[(indice + paso + botones.length) % botones.length];
+          elegir(siguiente);
+          siguiente.focus();
+        });
+      }
+    }
+    mostrarOferta('None');
+    document.querySelector('#codigo').addEventListener('input', evento => {
+      evento.target.removeAttribute('aria-invalid');
+      evento.target.removeAttribute('aria-describedby');
+      document.querySelector('#error-codigo').hidden = true;
+    });
+  </script>
+</body>
+</html>

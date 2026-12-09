@@ -1,0 +1,129 @@
+:root {
+  --piso: #E9ECEF;
+  --papel: #FFFFFF;
+  --tinta: #172033;
+  --tinta-suave: #5A6478;
+  --linea: #C8CED8;
+  --marca: #2350C8;
+  --oferta: #FFD23F;
+  --acierto: #1A7A43;
+  --fallo: #C8324B;
+  --texto: "Atkinson Hyperlegible", Arial, sans-serif;
+  --cartel: "Big Shoulders Display", "Arial Narrow", sans-serif;
+  --radio-etiqueta: 6px;
+  --radio-control: 10px;
+  --radio-opcion: 14px;
+}
+
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--piso);
+  color: var(--tinta);
+  font: 16px/1.5 var(--texto);
+}
+main {
+  width: min(480px, calc(100% - 40px));
+  margin: 0 auto;
+  padding: 32px 0 64px;
+  overflow-wrap: anywhere;
+}
+section + section { border-top: 2px solid var(--linea); margin-top: 40px; padding-top: 32px; }
+h1, h2, h3, p { margin: 0; }
+h1, h2, h3, .precio, td:last-child { font-family: var(--cartel); line-height: 1.05; }
+h1, h2, h3 { font-size: 28px; margin: 24px 0 16px; }
+.titulo-entrada { font-size: 44px; }
+@media (min-width: 768px) {
+  .titulo-entrada { font-size: 64px; }
+}
+button, input { font: inherit; color: inherit; }
+:focus-visible { outline: 3px solid var(--marca); outline-offset: 3px; }
+.boton, .condicion, .opcion { cursor: pointer; }
+.boton {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 48px;
+  padding: 10px 16px;
+  border: 0;
+  border-radius: var(--radio-control);
+  font-weight: 700;
+  text-decoration: none;
+}
+.principal { background: var(--marca); color: var(--papel); margin-top: 24px; }
+.secundario { background: transparent; color: var(--marca); }
+.campo { display: grid; gap: 6px; font-weight: 700; }
+.campo input {
+  width: 100%;
+  min-height: 48px;
+  border: 2px solid var(--tinta-suave);
+  border-radius: var(--radio-control);
+  background: var(--papel);
+  padding: 8px 12px;
+}
+.campo input[aria-invalid="true"] { border-color: var(--fallo); }
+.error { font-size: 14px; color: var(--fallo); margin-top: 6px; }
+.progreso { display: block; width: 100%; height: 8px; margin-top: 8px; border: 0; appearance: none; background: var(--linea); }
+.progreso::-webkit-progress-bar { background: var(--linea); }
+.progreso::-webkit-progress-value { background: var(--marca); }
+.progreso::-moz-progress-bar { background: var(--marca); }
+.rotulo { display: block; color: var(--tinta-suave); font-size: 14px; }
+.condiciones { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.condicion {
+  flex: 1;
+  min-height: 48px;
+  padding: 6px;
+  border: 2px solid var(--linea);
+  border-radius: var(--radio-control);
+  background: var(--papel);
+  font-size: 14px;
+}
+.condicion[aria-checked="true"] { background: var(--marca); color: var(--papel); border-color: var(--marca); font-weight: 700; }
+.soporte { filter: drop-shadow(0 3px 0 var(--linea)); }
+.etiqueta {
+  position: relative;
+  background: var(--papel);
+  border-radius: var(--radio-etiqueta);
+  clip-path: polygon(14px 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 0 100%, 0 14px);
+  padding: 32px 20px 20px;
+}
+.etiqueta::before {
+  position: absolute;
+  content: "";
+  top: 11px;
+  left: 20px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--piso);
+}
+.equipo, .pregunta { font: 700 20px/1.3 var(--texto); margin: 0 0 16px; }
+.precio { display: inline-block; padding: 2px 10px; background: var(--oferta); font-weight: 800; font-size: 72px; }
+.precio small { font-size: 20px; }
+.planes { margin: 16px 0; }
+.fila-plan { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; border-top: 1px solid var(--linea); padding: 8px 0; }
+.fila-plan dt { font-weight: 700; }
+.fila-plan dd { margin: 0; text-align: right; }
+.importe { font: 700 20px/1.05 var(--cartel); }
+table { width: 100%; border-collapse: collapse; }
+caption, th, td { text-align: left; padding: 8px 4px; }
+caption { font-weight: 700; }
+th, td { border-bottom: 1px solid var(--linea); }
+td:last-child, th:last-child { text-align: right; }
+td:last-child { font-size: 20px; font-weight: 700; }
+.opciones { display: grid; gap: 8px; }
+.opcion {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  text-align: left;
+  min-height: 64px;
+  padding: 10px 16px;
+  border: 2px solid var(--linea);
+  border-radius: var(--radio-opcion);
+  background: var(--papel);
+}
+.letra { padding-right: 14px; border-right: 2px solid var(--linea); font-weight: 700; }
+.opcion[aria-checked="true"] { border-color: var(--marca); }
+.opcion[aria-checked="true"] .letra { color: var(--marca); border-color: var(--marca); }
