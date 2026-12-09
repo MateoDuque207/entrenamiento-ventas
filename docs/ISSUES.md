@@ -53,9 +53,9 @@ El backend (2 a 4) y el frontend (5 a 9) van en paralelo porque no comparten arc
 
 ## 2. Crear el Sheet con `setup()` (Codex)
 
-- `setup()` crea las pestañas que falten (Config, Contenido, Planes, Equipos, Preguntas, Resultados, Detalle, Resumen) con los encabezados exactos de la spec, y congela la fila 1.
+- `setup()` crea las pestañas que falten (Config, Contenido, Planes, Precios, PromosEquipos, Descuentos, Preguntas, Resultados, Detalle, Resumen) con los encabezados exactos de la spec (incluidas `desde` y `hasta`), y congela la fila 1. Si queda sola la hoja por defecto vacía, la elimina al final.
 - Si una pestaña ya existe, no la toca. Se puede correr dos veces sin duplicar nada.
-- En las pestañas nuevas pone datos de ejemplo inventados: Config completa, 6 bloques de contenido en 2 secciones, 4 planes (2 móviles y 2 de internet, uno destacado), 2 equipos y 8 preguntas.
+- En las pestañas nuevas pone datos de ejemplo **en inglés e inventados**, sin nombres reales de planes ni de equipos: Config completa (con un código aleatorio de 8 caracteres o más), 6 bloques de contenido en 2 secciones, 3 planes, precios de 1 a 4 líneas para cada plan, 3 equipos con los 3 planes y 2 condiciones de trade-in (`None` y `Tier 1`), 3 descuentos y 8 preguntas. Una fila de PromosEquipos lleva un `hasta` ya vencido y otra un `desde` futuro, para probar el filtro.
 - En Resumen pone las dos fórmulas de la spec.
 - Función `readTable(nombrePestana)` que lee por nombre de columna y devuelve un arreglo de objetos.
 
@@ -75,6 +75,8 @@ El backend (2 a 4) y el frontend (5 a 9) van en paralelo porque no comparten arc
 
 - [ ] Código malo devuelve `codigo_invalido`. El código se acepta con espacios y en minúsculas.
 - [ ] Las preguntas inactivas no salen.
+- [ ] Las filas con `hasta` anterior a hoy o `desde` posterior a hoy no salen en ninguna pestaña. Una fecha ilegible oculta la fila.
+- [ ] `lineas`, `precio`, `descuento` y `mensual` salen como números.
 - [ ] `correcta` y `explicacion` no aparecen en ninguna parte de la respuesta (hay un test que lo comprueba).
 - [ ] Se ordena por `orden`, se ignoran filas vacías y "si"/"Si"/"SI" valen igual.
 - [ ] `node --test tests/` pasa.
@@ -96,7 +98,7 @@ El backend (2 a 4) y el frontend (5 a 9) van en paralelo porque no comparten arc
 ## 5. Base visual (Gemini)
 
 - `index.html` con `lang="es"`, meta viewport, `theme-color`, las dos fuentes y `<main id="app">`.
-- `css/estilos.css` con todas las variables de `docs/DISENO.md` y los componentes: botón principal, botón secundario, input con label, mensaje de error, barra de progreso, opción de respuesta (normal, enfocada y elegida) y etiqueta de plan (normal, destacada y versión equipo).
+- `css/estilos.css` con todas las variables de `docs/DISENO.md` y los componentes: botón principal, botón secundario, input con label, mensaje de error, barra de progreso, opción de respuesta (normal, enfocada y elegida), etiqueta de equipo con tres planes, selector de condición (radiogroup) y tabla simple.
 - `componentes.html` muestra todos los componentes con datos inventados, para revisarlos. Se borra en el issue 13.
 - `js/config.js` exporta `API_URL = ""`.
 
@@ -115,45 +117,48 @@ El backend (2 a 4) y el frontend (5 a 9) van en paralelo porque no comparten arc
 
 - [ ] Con el código `DEMO` entra. Con otro código muestra el error de la spec.
 - [ ] Con nombre de 1 letra muestra el error de nombre.
-- [ ] El botón "Entrar" se desactiva mientras carga.
+- [ ] El botón "Enter" se desactiva mientras carga.
 - [ ] El nombre se recuerda al recargar, y si `localStorage` falla no se rompe nada.
 
 ## 7. Pantalla de Información (Gemini)
 
-- Secciones en el orden de la spec, una por pantalla, con progreso "2 de 5".
+- Secciones en el orden de la spec, una por pantalla, con progreso "Section 2 of 5".
 - Bloques de Contenido con saltos de línea y listas (`- `).
-- Etiquetas de plan agrupadas por tipo, y etiquetas de equipos.
-- En la última sección, "Empezar examen".
+- Tablas simples para Planes, Precios y Descuentos.
+- Etiquetas de equipo agrupadas por categoría, con el selector de condición que describe `docs/DISENO.md`.
+- En la última sección, "Start exam".
 
 **Listo cuando:**
 
 - [ ] Todo el texto del Sheet se pinta con `textContent` (nada de `innerHTML`).
-- [ ] Las filas vacías de un plan (datos, minutos, velocidad) no se muestran.
+- [ ] El selector de condición filtra los equipos, y se maneja con teclado.
+- [ ] La etiqueta muestra en grande el pago mensual más bajo y con qué plan.
+- [ ] Las secciones sin filas no aparecen.
 - [ ] Los precios salen con formato de moneda.
 - [ ] Al cambiar de sección, la página sube al inicio.
 
 ## 8. Pantalla de Examen (Gemini)
 
 - Preguntas en orden aleatorio (Fisher-Yates); las opciones no se barajan.
-- Una por pantalla, con progreso, opciones accesibles (`radiogroup`), "Siguiente pregunta" desactivado hasta elegir y "Pregunta anterior".
-- En la última, "Enviar examen". Mide `duracion_seg` desde que empieza el examen.
+- Una por pantalla, con progreso, opciones accesibles (`radiogroup`), "Next question" desactivado hasta elegir y "Previous question".
+- En la última, "Submit exam". Mide `duracion_seg` desde que empieza el examen.
 
 **Listo cuando:**
 
 - [ ] Se puede responder todo solo con teclado.
 - [ ] Volver atrás conserva la respuesta elegida.
-- [ ] "Enviar examen" se desactiva mientras envía; doble clic no envía dos veces.
+- [ ] "Submit exam" se desactiva mientras envía; doble clic no envía dos veces.
 
 ## 9. Pantalla de Resultado (Gemini)
 
-- Nota en la etiqueta (amarilla si aprobó, con borde de fallo si no), "13 de 15 correctas" y la lista de falladas.
-- Si el envío falla: mensaje de la spec y "Intentar otra vez", que reenvía las mismas respuestas.
+- Nota en la etiqueta (amarilla si aprobó, con borde de fallo si no), "13 of 15 correct" y la lista de falladas.
+- Si el envío falla: mensaje de la spec y "Try again", que reenvía las mismas respuestas.
 - La animación de la etiqueta que describe `docs/DISENO.md`, desactivada con `prefers-reduced-motion`.
 
 **Listo cuando:**
 
 - [ ] Con `mostrar_respuestas = NO` (en demo) no se muestran las correctas.
-- [ ] Simulando un error de red, "Intentar otra vez" funciona sin repetir el examen.
+- [ ] Simulando un error de red, "Try again" funciona sin repetir el examen.
 
 ## 10. Conectar con el backend real (Claude Code, jueves)
 
@@ -172,19 +177,24 @@ El backend (2 a 4) y el frontend (5 a 9) van en paralelo porque no comparten arc
 
 ## 12. Cargar el contenido real (Gemini en el chat + Mateo)
 
+Antes de pegar nada en Gemini, confirma con JLez que su empresa permite usar herramientas de IA con ese material (la autorización que dio es para el entrenamiento, no necesariamente para eso). Si no, carga las filas a mano.
+
 Prompt para Gemini, adjuntando lo que mande JLez:
 
 ```
-Convierte esta información al formato de estas pestañas de Google Sheets.
-Planes: orden, tipo, nombre, precio, periodo, datos, minutos, velocidad, contrato, duracion_contrato, incluye, destacado
-Equipos: orden, modelo, precio_contado, precio_con_plan, plan_requerido, notas
+Convierte esta información al formato de estas pestañas de Google Sheets. Todo el texto en inglés, tal cual está en el original.
+Planes: orden, producto, plan, incluye, notas, desde, hasta
+Precios: orden, producto, plan, lineas, precio, notas, desde, hasta
+PromosEquipos: orden, categoria, equipo, plan, trade_in, descuento, mensual, condicion, notas, desde, hasta
+Descuentos: orden, nombre, aplica_a, lineas, descuento, notas, desde, hasta
 Contenido: orden, seccion, titulo, texto
-Precios solo como número, sin $ ni puntos. SI/NO en contrato y destacado.
+trade_in solo puede ser None, Tier 1 o Tier 2. Los números van sin $ ni comas.
+Las fechas "In-Market" del original van en desde y hasta, como AAAA-MM-DD. Si no hay fecha, deja la celda vacía.
 No inventes ningún dato. Si algo no está, deja la celda vacía y al final haz una lista de lo que falta.
 Devuelve cada pestaña como tabla lista para pegar.
 ```
 
-Después, en otro mensaje: "Con esa información, escribe 15 preguntas con el formato id, activa, tema, pregunta, a, b, c, d, correcta, explicacion. Que las opciones incorrectas sean creíbles".
+Después, en otro mensaje: "Con esa información, escribe 15 preguntas en inglés con el formato id, activa, tema, pregunta, a, b, c, d, correcta, explicacion. Que las opciones incorrectas sean creíbles".
 
 **Listo cuando:** Mateo comparó cada precio con la fuente original y JLez aprobó las preguntas.
 
