@@ -1,4 +1,4 @@
-# Issues v1
+# Issues v2
 
 Cada issue va en su propia rama y su propio PR. Mateo prueba y hace merge. Quien escribe un PR no lo revisa: lo de Codex lo revisa Gemini y lo de Gemini lo revisa Codex. Claude hace la revisión final el jueves.
 
@@ -29,11 +29,11 @@ Reporta solo problemas concretos, con archivo y línea.
 | 2 | Crear el Sheet con `setup()` | Codex | Gemini | `apps-script/Code.gs` | 1 |
 | 3 | GET: entregar contenido | Codex | Gemini | `Code.gs`, `tests/` | 2 |
 | 4 | POST: calificar y guardar | Codex | Gemini | `Code.gs`, `tests/` | 3 |
-| 5 | Base visual | Gemini | Codex | `index.html`, `componentes.html`, `css/`, `js/config.js` | 1 |
-| 6 | API, modo demo y Entrada | Gemini | Codex | `js/api.js`, `js/demo-data.js`, `js/app.js` | 5 |
-| 7 | Pantalla de Información | Gemini | Codex | `js/app.js`, `css/` | 6 |
-| 8 | Pantalla de Examen | Gemini | Codex | `js/app.js`, `css/` | 7 |
-| 9 | Pantalla de Resultado | Gemini | Codex | `js/app.js`, `css/` | 8 |
+| 5 | Base visual | Codex | Gemini | `index.html`, `componentes.html`, `css/`, `js/config.js` | 1 |
+| 6 | API, modo demo y Entrada | Codex | Gemini | `js/api.js`, `js/demo-data.js`, `js/app.js` | 5 |
+| 7 | Pantalla de Información | Codex | Gemini | `js/app.js`, `css/` | 6 |
+| 8 | Pantalla de Examen | Codex | Gemini | `js/app.js`, `css/` | 7 |
+| 9 | Pantalla de Resultado | Codex | Gemini | `js/app.js`, `css/` | 8 |
 | 10 | Conectar con el backend real | Claude Code | Mateo | `js/config.js`, `README.md` | 4, 9 |
 | 11 | Revisión visual y accesibilidad | Claude | Mateo | `css/`, `js/app.js` | 10 |
 | 12 | Cargar el contenido real | Gemini (chat) + Mateo | JLez | el Sheet | info de JLez |
@@ -76,10 +76,11 @@ El backend (2 a 4) y el frontend (5 a 9) van en paralelo porque no comparten arc
 - [ ] Código malo devuelve `codigo_invalido`. El código se acepta con espacios y en minúsculas.
 - [ ] Las preguntas inactivas no salen.
 - [ ] Las filas con `hasta` anterior a hoy o `desde` posterior a hoy no salen en ninguna pestaña. Una fecha ilegible oculta la fila.
-- [ ] `lineas`, `precio`, `descuento` y `mensual` salen como números.
+- [ ] En Precios, `lineas` y `precio` salen como números. En PromosEquipos, `descuento` y `mensual` salen como números. Los campos de Descuentos salen como texto.
 - [ ] `correcta` y `explicacion` no aparecen en ninguna parte de la respuesta (hay un test que lo comprueba).
-- [ ] Se ordena por `orden`, se ignoran filas vacías y "si"/"Si"/"SI" valen igual.
-- [ ] `node --test tests/` pasa.
+- [ ] Contenido, Planes, Precios, PromosEquipos y Descuentos se ordenan por `orden`. En Preguntas se conserva el orden de la pestaña porque carece de esa columna.
+- [ ] Se ignoran filas vacías y "si"/"Si"/"SI" valen igual.
+- [ ] `node --test` pasa.
 
 ## 4. POST: calificar y guardar (Codex)
 
@@ -93,11 +94,11 @@ El backend (2 a 4) y el frontend (5 a 9) van en paralelo porque no comparten arc
 - [ ] `sanitizeForSheet("=HYPERLINK(...)")` empieza con `'`. Lo mismo con `+`, `-` y `@`.
 - [ ] `normalizeName("  ÁNA   gómez ")` devuelve `"ana gomez"`.
 - [ ] El `intento` sube al mandar dos veces con el mismo nombre y código.
-- [ ] `node --test tests/` pasa.
+- [ ] `node --test` pasa.
 
-## 5. Base visual (Gemini)
+## 5. Base visual (Codex)
 
-- `index.html` con `lang="es"`, meta viewport, `theme-color`, las dos fuentes y `<main id="app">`.
+- `index.html` con `lang="en"`, meta viewport, `theme-color`, las dos fuentes y `<main id="app">`.
 - `css/estilos.css` con todas las variables de `docs/DISENO.md` y los componentes: botón principal, botón secundario, input con label, mensaje de error, barra de progreso, opción de respuesta (normal, enfocada y elegida), etiqueta de equipo con tres planes, selector de condición (radiogroup) y tabla simple.
 - `componentes.html` muestra todos los componentes con datos inventados, para revisarlos. Se borra en el issue 13.
 - `js/config.js` exporta `API_URL = ""`.
@@ -107,7 +108,7 @@ El backend (2 a 4) y el frontend (5 a 9) van en paralelo porque no comparten arc
 - [ ] `componentes.html` se ve bien a 360 px y a 1280 px.
 - [ ] Pasa el checklist de `docs/DISENO.md`.
 
-## 6. API, modo demo y Entrada (Gemini)
+## 6. API, modo demo y Entrada (Codex)
 
 - `js/api.js` exporta `getContenido(codigo)` y `enviarExamen(payload)`. Usan `fetch` como dice la spec, con un timeout de 15 s usando `AbortController`.
 - Si `API_URL` está vacío, usa `js/demo-data.js`: espera 500 ms y responde con la misma forma que el backend. En modo demo califica en el navegador con las respuestas del archivo demo (datos inventados). El código demo es `DEMO`.
@@ -120,7 +121,7 @@ El backend (2 a 4) y el frontend (5 a 9) van en paralelo porque no comparten arc
 - [ ] El botón "Enter" se desactiva mientras carga.
 - [ ] El nombre se recuerda al recargar, y si `localStorage` falla no se rompe nada.
 
-## 7. Pantalla de Información (Gemini)
+## 7. Pantalla de Información (Codex)
 
 - Secciones en el orden de la spec, una por pantalla, con progreso "Section 2 of 5".
 - Bloques de Contenido con saltos de línea y listas (`- `).
@@ -137,7 +138,7 @@ El backend (2 a 4) y el frontend (5 a 9) van en paralelo porque no comparten arc
 - [ ] Los precios salen con formato de moneda.
 - [ ] Al cambiar de sección, la página sube al inicio.
 
-## 8. Pantalla de Examen (Gemini)
+## 8. Pantalla de Examen (Codex)
 
 - Preguntas en orden aleatorio (Fisher-Yates); las opciones no se barajan.
 - Una por pantalla, con progreso, opciones accesibles (`radiogroup`), "Next question" desactivado hasta elegir y "Previous question".
@@ -149,7 +150,7 @@ El backend (2 a 4) y el frontend (5 a 9) van en paralelo porque no comparten arc
 - [ ] Volver atrás conserva la respuesta elegida.
 - [ ] "Submit exam" se desactiva mientras envía; doble clic no envía dos veces.
 
-## 9. Pantalla de Resultado (Gemini)
+## 9. Pantalla de Resultado (Codex)
 
 - Nota en la etiqueta (amarilla si aprobó, con borde de fallo si no), "13 of 15 correct" y la lista de falladas.
 - Si el envío falla: mensaje de la spec y "Try again", que reenvía las mismas respuestas.

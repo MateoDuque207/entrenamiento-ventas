@@ -166,17 +166,21 @@ function readTable(nombrePestana) {
 }
 
 function doGet(e) {
-  const config = leerConfig_();
-  const codigo = e && e.parameter && e.parameter.codigo;
-  if (!codigoValido_(codigo, config.codigo_semana)) {
-    return responderJson_({ ok: false, error: 'codigo_invalido' });
-  }
+  try {
+    const config = leerConfig_();
+    const codigo = e && e.parameter && e.parameter.codigo;
+    if (!codigoValido_(codigo, config.codigo_semana)) {
+      return responderJson_({ ok: false, error: 'codigo_invalido' });
+    }
 
-  const hoy = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd');
-  const zonaLibro = SpreadsheetApp.getActiveSpreadsheet().getSpreadsheetTimeZone();
-  const pestanas = ['Contenido', 'Planes', 'Precios', 'PromosEquipos', 'Descuentos', 'Preguntas'];
-  const tablas = Object.fromEntries(pestanas.map(nombre => [nombre, leerConFechas_(nombre, zonaLibro)]));
-  return responderJson_(construirContenidoPublico_(tablas, config, hoy));
+    const zonaLibro = SpreadsheetApp.getActiveSpreadsheet().getSpreadsheetTimeZone();
+    const hoy = Utilities.formatDate(new Date(), zonaLibro, 'yyyy-MM-dd');
+    const pestanas = ['Contenido', 'Planes', 'Precios', 'PromosEquipos', 'Descuentos', 'Preguntas'];
+    const tablas = Object.fromEntries(pestanas.map(nombre => [nombre, leerConFechas_(nombre, zonaLibro)]));
+    return responderJson_(construirContenidoPublico_(tablas, config, hoy));
+  } catch {
+    return responderJson_({ ok: false, error: 'error_interno' });
+  }
 }
 
 function leerConfig_() {
@@ -358,8 +362,9 @@ function procesarEnvio_(envio) {
   }
   const libro = SpreadsheetApp.getActiveSpreadsheet();
   const fecha = new Date();
-  const hoy = Utilities.formatDate(fecha, Session.getScriptTimeZone(), 'yyyy-MM-dd');
-  const preguntas = leerConFechas_('Preguntas', libro.getSpreadsheetTimeZone());
+  const zonaLibro = libro.getSpreadsheetTimeZone();
+  const hoy = Utilities.formatDate(fecha, zonaLibro, 'yyyy-MM-dd');
+  const preguntas = leerConFechas_('Preguntas', zonaLibro);
   const { detalle, ...resultado } = gradeExam(preguntas, envio.respuestas, { ...config, hoy });
   if (!resultado.ok) return resultado;
 
