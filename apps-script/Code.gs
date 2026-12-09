@@ -1,66 +1,117 @@
-// Los nombres de los planes, equipos y precios son ficticios para el Sheet de prueba.
-const TABLAS_INICIALES = {
-  Config: [
-    ['clave', 'valor'],
-    ['titulo', 'Entrenamiento de ventas'],
-    ['codigo_semana', 'DEMO'],
-    ['nota_minima', 80],
-    ['mostrar_respuestas', 'SI'],
-    ['moneda', 'COP'],
-  ],
-  Contenido: [
-    ['orden', 'seccion', 'titulo', 'texto'],
-    [1, 'Conocer al cliente', 'Primer contacto', 'Preséntate y pregunta qué servicio usa hoy.'],
-    [2, 'Conocer al cliente', 'Necesidades', 'Pregunta dónde usa más internet y qué le gustaría mejorar.'],
-    [3, 'Conocer al cliente', 'Presupuesto', 'Confirma cuánto quiere pagar al mes antes de ofrecer un plan.'],
-    [4, 'Explicar la oferta', 'Comparar planes', 'Compara el precio mensual y el beneficio que necesita el cliente.'],
-    [5, 'Explicar la oferta', 'Presentar un equipo', 'Distingue entre el precio de contado y el precio con el plan requerido.'],
-    [6, 'Explicar la oferta', 'Confirmar condiciones', 'Antes de cerrar, repasa:\n- El precio mensual\n- La duración del contrato, si aplica'],
-  ],
-  Planes: [
-    ['orden', 'tipo', 'nombre', 'precio', 'periodo', 'datos', 'minutos', 'velocidad', 'contrato', 'duracion_contrato', 'incluye', 'destacado'],
-    [1, 'Móvil', 'Brisa 12', 31000, 'mes', '12 GB', '200', '', 'NO', '', 'Mensajes de texto', 'NO'],
-    [2, 'Móvil', 'Brisa 28', 47000, 'mes', '28 GB', 'Ilimitados', '', 'NO', '', 'Mensajes de texto', 'SI'],
-    [3, 'Internet', 'Faro 80', 52000, 'mes', '', '', '80 Mbps', 'NO', '', 'Router en préstamo', 'NO'],
-    [4, 'Internet', 'Faro 160', 68000, 'mes', '', '', '160 Mbps', 'SI', '12 meses', 'Router en préstamo', 'NO'],
-  ],
-  Equipos: [
-    ['orden', 'modelo', 'precio_contado', 'precio_con_plan', 'plan_requerido', 'notas'],
-    [1, 'Nube Mini', 440000, 350000, 'Brisa 12', '64 GB de almacenamiento'],
-    [2, 'Nube Plus', 670000, 540000, 'Brisa 28', '128 GB de almacenamiento'],
-  ],
-  Preguntas: [
-    ['id', 'activa', 'tema', 'pregunta', 'a', 'b', 'c', 'd', 'correcta', 'explicacion'],
-    ['P01', 'SI', 'Atención', '¿Qué conviene averiguar antes de ofrecer un plan?', 'El color del router', 'El presupuesto mensual', '', '', 'B', 'Conocer el presupuesto ayuda a ofrecer un plan adecuado.'],
-    ['P02', 'SI', 'Planes', '¿Cuántos datos incluye Brisa 12?', '12 GB', '28 GB', '80 GB', '', 'A', 'Brisa 12 incluye 12 GB al mes.'],
-    ['P03', 'SI', 'Planes', '¿Qué plan móvil tiene minutos ilimitados?', 'Brisa 12', 'Faro 80', 'Brisa 28', '', 'C', 'Brisa 28 incluye minutos ilimitados.'],
-    ['P04', 'SI', 'Planes', '¿Cuál es el precio mensual de Faro 80?', '$47.000', '$68.000', '$31.000', '$52.000', 'D', 'La mensualidad de Faro 80 es de $52.000.'],
-    ['P05', 'SI', 'Condiciones', '¿Cuánto dura el contrato de Faro 160?', '6 meses', '12 meses', '24 meses', '', 'B', 'Faro 160 tiene un contrato de 12 meses.'],
-    ['P06', 'SI', 'Equipos', '¿Qué plan permite comprar Nube Plus por $540.000?', 'Brisa 28', 'Faro 160', 'Brisa 12', '', 'A', 'El precio con plan de Nube Plus requiere Brisa 28.'],
-    ['P07', 'SI', 'Equipos', '¿Cuánto cuesta Nube Mini de contado?', '$350.000', '$540.000', '$440.000', '', 'C', 'El precio de contado de Nube Mini es de $440.000.'],
-    ['P08', 'SI', 'Atención', '¿Qué se repasa con el cliente antes de cerrar?', 'Solo el modelo del router', 'El precio mensual y la duración del contrato', '', '', 'B', 'El cliente debe conocer el precio y las condiciones que aplican.'],
-  ],
-  Resultados: [
-    ['fecha', 'codigo', 'nombre', 'intento', 'nota', 'correctas', 'total', 'aprobado', 'duracion_seg', 'falladas'],
-  ],
-  Detalle: [
-    ['fecha', 'codigo', 'nombre', 'intento', 'id_pregunta', 'tema', 'respuesta', 'correcta', 'acierto'],
-  ],
-};
+// Todos los nombres, precios y condiciones de ejemplo son ficticios.
+function tablasIniciales_() {
+  const zona = Session.getScriptTimeZone();
+  const hoy = Utilities.formatDate(new Date(), zona, 'yyyy-MM-dd');
+  const ayer = fechaEjemplo_(hoy, -1);
+  const manana = fechaEjemplo_(hoy, 1);
+  const planes = [
+    ['Aster Finch', '8 GB of data', 'Hotspot unavailable', [31, 57, 79, 99]],
+    ['Aster Lark', '18 GB of data', 'Includes hotspot', [47, 86, 119, 149]],
+    ['Aster Heron', '32 GB of data', 'Includes hotspot and roaming', [63, 115, 159, 199]],
+  ];
+  const equipos = ['Pebblearc N1', 'Mossbeam Q2', 'Cloudreed V3'];
+
+  return {
+    Config: [
+      ['clave', 'valor'],
+      ['titulo', 'Sales training'],
+      ['codigo_semana', Utilities.getUuid().replace(/-/g, '').slice(0, 12).toUpperCase()],
+      ['nota_minima', 80],
+      ['mostrar_respuestas', 'SI'],
+      ['moneda', 'USD'],
+    ],
+    Contenido: [
+      ['orden', 'seccion', 'titulo', 'texto', 'desde', 'hasta'],
+      [1, 'Understand the customer', 'First contact', 'Ask which service the customer uses today.', '', ''],
+      [2, 'Understand the customer', 'Data needs', 'Ask how much data the customer uses and whether they need a hotspot.', '', ''],
+      [3, 'Understand the customer', 'Budget', 'Confirm the monthly budget and the number of lines needed.', '', ''],
+      [4, 'Explain the offer', 'Compare plans', 'Use the price for the number of lines the customer needs.', '', ''],
+      [5, 'Explain the offer', 'Check trade-in eligibility', 'Tier 1 requires a working device with an intact screen.', '', ''],
+      [6, 'Explain the offer', 'Review the terms', 'Before closing, confirm:\n- The monthly price\n- The trade-in requirements\n- Which discounts apply', '', ''],
+    ],
+    Planes: [
+      ['orden', 'producto', 'plan', 'incluye', 'notas', 'desde', 'hasta'],
+      ...planes.map(([plan, incluye, notas], indice) => [
+        indice + 1, 'Aster Mobile', plan, incluye, notas, '', '',
+      ]),
+    ],
+    Precios: [
+      ['orden', 'producto', 'plan', 'lineas', 'precio', 'notas', 'desde', 'hasta'],
+      ...planes.flatMap(([plan, , , precios], indicePlan) => precios.map((precio, indicePrecio) => [
+        indicePlan * precios.length + indicePrecio + 1, 'Aster Mobile', plan,
+        indicePrecio + 1, precio, '', '', '',
+      ])),
+    ],
+    PromosEquipos: [
+      ['orden', 'categoria', 'equipo', 'plan', 'trade_in', 'descuento', 'mensual', 'condicion', 'notas', 'desde', 'hasta'],
+      ...equipos.flatMap((equipo, indiceEquipo) => planes.flatMap(([plan], indicePlan) => {
+        const orden = (indiceEquipo * planes.length + indicePlan) * 2 + 1;
+        const descuento = 24 + indicePlan * 12;
+        const mensual = 15 + indiceEquipo * 4 - indicePlan;
+        return [
+          [orden, 'Phones', equipo, plan, 'None', descuento, mensual, '', '', '', orden === 1 ? ayer : ''],
+          [orden + 1, 'Phones', equipo, plan, 'Tier 1', descuento + 96, mensual - 8,
+            'Working device with an intact screen', '', orden === 1 ? manana : '', ''],
+        ];
+      })),
+    ],
+    Descuentos: [
+      ['orden', 'nombre', 'aplica_a', 'lineas', 'descuento', 'notas', 'desde', 'hasta'],
+      [1, 'Three-line credit', 'Aster Mobile', 3, '$7 off per month', 'New accounts only', '', ''],
+      [2, 'Paperless credit', 'Aster Mobile', '', '$3 off per month', 'Paperless billing required', '', ''],
+      [3, 'Referral credit', 'Aster Mobile', '', '$17 one-time credit', 'Applied after the referred line activates', '', ''],
+    ],
+    Preguntas: [
+      ['id', 'activa', 'tema', 'pregunta', 'a', 'b', 'c', 'd', 'correcta', 'explicacion', 'desde', 'hasta'],
+      ['P01', 'SI', 'Customer needs', 'What should you confirm before recommending a plan?', 'The monthly budget', 'The color of the phone', '', '', 'A', 'The budget helps you find a suitable plan.', '', ''],
+      ['P02', 'SI', 'Plans and prices', 'How much data comes with Aster Finch?', '18 GB', '8 GB', '32 GB', '', 'B', 'Aster Finch includes 8 GB of data.', '', ''],
+      ['P03', 'SI', 'Plans and prices', 'Which plan includes hotspot and roaming?', 'Aster Lark', 'Aster Finch', 'Aster Heron', '', 'C', 'Aster Heron includes both features.', '', ''],
+      ['P04', 'SI', 'Plans and prices', 'What is the monthly price of Aster Lark for two lines?', '$47', '$119', '$149', '$86', 'D', 'Two lines on Aster Lark cost $86 per month.', '', ''],
+      ['P05', 'SI', 'Phone deals', 'What qualifies a trade-in for Tier 1?', 'A working device with an intact screen', 'Any device with a cracked screen', '', '', 'A', 'Tier 1 requires a working device with an intact screen.', '', ''],
+      ['P06', 'SI', 'Phone deals', 'What is the monthly payment for Mossbeam Q2 on Aster Lark with no trade-in?', '$10', '$18', '$19', '', 'B', 'Mossbeam Q2 costs $18 per month with Aster Lark and no trade-in.', '', ''],
+      ['P07', 'SI', 'Discounts', 'What does the paperless credit require?', 'A trade-in', 'Three lines', 'Paperless billing', '', 'C', 'The paperless credit requires paperless billing.', '', ''],
+      ['P08', 'SI', 'Discounts', 'When is the referral credit applied?', 'Before the referred line activates', 'After the referred line activates', '', '', 'B', 'The referral credit applies after the referred line activates.', '', ''],
+    ],
+    Resultados: [
+      ['fecha', 'codigo', 'nombre', 'intento', 'nota', 'correctas', 'total', 'aprobado', 'duracion_seg', 'falladas'],
+    ],
+    Detalle: [
+      ['fecha', 'codigo', 'nombre', 'intento', 'id_pregunta', 'tema', 'respuesta', 'correcta', 'acierto'],
+    ],
+  };
+}
+
+function fechaEjemplo_(hoy, dias) {
+  // Desplaza la fecha del proyecto por días de calendario, incluso al cambiar el horario de verano.
+  const fecha = new Date(hoy + 'T00:00:00Z');
+  fecha.setUTCDate(fecha.getUTCDate() + dias);
+  return fecha.toISOString().slice(0, 10);
+}
 
 function setup() {
   const libro = SpreadsheetApp.getActiveSpreadsheet();
-  const lock = LockService.getScriptLock();
-  lock.waitLock(10000);
+  const bloqueo = LockService.getScriptLock();
+  bloqueo.waitLock(10000);
   try {
-    for (const [nombre, filas] of Object.entries(TABLAS_INICIALES)) {
+    const tablas = tablasIniciales_();
+    const nombres = [...Object.keys(tablas), 'Resumen'];
+    const hojasAdicionales = libro.getSheets().filter(hoja => !nombres.includes(hoja.getName()));
+    const [hojaInicial] = hojasAdicionales;
+
+    for (const [nombre, filas] of Object.entries(tablas)) {
       crearSiFalta_(libro, nombre, hoja => {
         hoja.getRange(1, 1, filas.length, filas[0].length).setValues(filas);
       });
     }
     crearSiFalta_(libro, 'Resumen', escribirResumen_);
+    if (hojasAdicionales.length === 1 &&
+        /^(Sheet1|Hoja 1)$/.test(hojaInicial.getName()) &&
+        hojaInicial.getLastRow() === 0) {
+      libro.deleteSheet(hojaInicial);
+      SpreadsheetApp.flush();
+    }
   } finally {
-    lock.releaseLock();
+    bloqueo.releaseLock();
   }
 }
 
@@ -84,23 +135,16 @@ function escribirResumen_(hoja) {
   const porPregunta = "select E, F, count(I), avg(I) where E <> '' group by E, F order by avg(I) label count(I) 'Respuestas', avg(I) 'Acierto'";
   const porTema = "select F, count(I), avg(I) where F <> '' group by F order by avg(I) label count(I) 'Respuestas', avg(I) 'Acierto'";
 
-  function formula(consulta, encabezados, sep) {
-    const titulos = encabezados.map(nombre => '"' + nombre + '"').join(sep);
-    const query = `QUERY(Detalle!A:I${sep}"${consulta}"${sep}1)`;
-    return `=IF(COUNT(Detalle!I2:I)${sep}${query}${sep}HSTACK(${titulos}))`;
+  function formula(consulta, encabezados) {
+    const titulos = encabezados.map(nombre => '"' + nombre + '"').join(',');
+    const consultaDetalle = `QUERY(Detalle!A:I,"${consulta}",1)`;
+    return `=IF(COUNT(Detalle!I2:I),${consultaDetalle},HSTACK(${titulos}))`;
   }
 
   hoja.getRange('D2:D').setNumberFormat('0%');
   hoja.getRange('H2:H').setNumberFormat('0%');
-  // Sheets usa distintos separadores según la configuración regional del libro.
-  for (const sep of [',', ';']) {
-    hoja.getRange('A1').setFormula(formula(porPregunta, ['id_pregunta', 'tema', 'Respuestas', 'Acierto'], sep));
-    hoja.getRange('F1').setFormula(formula(porTema, ['tema', 'Respuestas', 'Acierto'], sep));
-    SpreadsheetApp.flush();
-    const encabezados = hoja.getRange('A1:H1').getDisplayValues()[0];
-    if (encabezados[3] === 'Acierto' && encabezados[7] === 'Acierto') return;
-  }
-  throw new Error('Revisa las columnas de Detalle: no se pudieron calcular las consultas de Resumen.');
+  hoja.getRange('A1').setFormula(formula(porPregunta, ['id_pregunta', 'tema', 'Respuestas', 'Acierto']));
+  hoja.getRange('F1').setFormula(formula(porTema, ['tema', 'Respuestas', 'Acierto']));
 }
 
 function readTable(nombrePestana) {
