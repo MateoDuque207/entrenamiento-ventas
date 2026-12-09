@@ -62,7 +62,7 @@ entrada.addEventListener("submit", async evento => {
       return;
     }
     if (!material.ok) {
-      error.textContent = "Couldn't save your exam. Try again in a moment.";
+      error.textContent = "Couldn't load the training. Try again in a moment.";
       boton.textContent = "Try again";
       return;
     }
