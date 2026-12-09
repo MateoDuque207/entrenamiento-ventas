@@ -164,3 +164,107 @@ function readTable(nombrePestana) {
       columnas.flatMap((nombre, i) => nombre ? [[nombre, fila[i]]] : [])
     ));
 }
+
+function doGet(e) {
+  const config = Object.fromEntries(readTable('Config').map(fila => [
+    limpiarTexto_(fila.clave), fila.valor,
+  ]));
+  const codigo = e && e.parameter && e.parameter.codigo;
+  if (!codigoValido_(codigo, config.codigo_semana)) {
+    return responderJson_({ ok: false, error: 'codigo_invalido' });
+  }
+
+  const hoy = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd');
+  const zonaLibro = SpreadsheetApp.getActiveSpreadsheet().getSpreadsheetTimeZone();
+  const pestanas = ['Contenido', 'Planes', 'Precios', 'PromosEquipos', 'Descuentos', 'Preguntas'];
+  const tablas = Object.fromEntries(pestanas.map(nombre => [nombre, readTable(nombre).map(fila => {
+    // Conserva el día que se ve en el Sheet aunque el proyecto use otra zona horaria.
+    for (const campo of ['desde', 'hasta']) {
+      if (fila[campo] instanceof Date) {
+        fila[campo] = Utilities.formatDate(fila[campo], zonaLibro, 'yyyy-MM-dd');
+      }
+    }
+    return fila;
+  })]));
+  return responderJson_(construirContenidoPublico_(tablas, config, hoy));
+}
+
+function responderJson_(datos) {
+  return ContentService.createTextOutput(JSON.stringify(datos))
+    .setMimeType(ContentService.MimeType.JSON);
+}
+
+function limpiarTexto_(valor) {
+  return valor == null ? '' : String(valor).trim();
+}
+
+function codigoValido_(codigo, esperado) {
+  const recibido = limpiarTexto_(codigo).toUpperCase();
+  return recibido !== '' && recibido === limpiarTexto_(esperado).toUpperCase();
+}
+
+function leerNumero_(valor) {
+  if (typeof valor !== 'number' && typeof valor !== 'string') return null;
+  const texto = limpiarTexto_(valor);
+  const numero = Number(texto);
+  return texto !== '' && Number.isFinite(numero) ? numero : null;
+}
+
+function fechaValida_(texto) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(texto)) return false;
+  const fecha = new Date(texto + 'T00:00:00Z');
+  return Number.isFinite(fecha.getTime()) && fecha.toISOString().slice(0, 10) === texto;
+}
+
+function filaVigente_(fila, hoy) {
+  const desde = limpiarTexto_(fila.desde);
+  const hasta = limpiarTexto_(fila.hasta);
+  return (desde === '' || (fechaValida_(desde) && desde <= hoy)) &&
+    (hasta === '' || (fechaValida_(hasta) && hasta >= hoy));
+}
+
+function publicarFilas_(filas, hoy, camposTexto, camposNumericos = []) {
+  return filas
+    .filter(fila => filaVigente_(fila, hoy))
+    .sort((primera, segunda) =>
+      (leerNumero_(primera.orden) ?? Infinity) - (leerNumero_(segunda.orden) ?? Infinity))
+    .map(fila => Object.fromEntries([
+      ...camposTexto.map(campo => [campo, limpiarTexto_(fila[campo])]),
+      ...camposNumericos.map(campo => [campo, leerNumero_(fila[campo])]),
+    ]))
+    .filter(fila => camposNumericos.every(campo => fila[campo] !== null) &&
+      Object.values(fila).some(valor => valor !== ''));
+}
+
+function publicarPreguntas_(filas, hoy) {
+  return filas
+    .filter(fila => limpiarTexto_(fila.activa).toUpperCase() === 'SI' && filaVigente_(fila, hoy))
+    .map(fila => ({
+      id: limpiarTexto_(fila.id),
+      tema: limpiarTexto_(fila.tema),
+      pregunta: limpiarTexto_(fila.pregunta),
+      opciones: Object.fromEntries(
+        ['a', 'b', 'c', 'd']
+          .map(letra => [letra.toUpperCase(), limpiarTexto_(fila[letra])])
+          .filter(([, texto]) => texto !== '')
+      ),
+    }))
+    .filter(fila => fila.id && fila.pregunta && fila.opciones.A && fila.opciones.B);
+}
+
+function construirContenidoPublico_(tablas, config, hoy) {
+  return {
+    ok: true,
+    titulo: limpiarTexto_(config.titulo),
+    nota_minima: leerNumero_(config.nota_minima),
+    moneda: limpiarTexto_(config.moneda),
+    contenido: publicarFilas_(tablas.Contenido, hoy, ['seccion', 'titulo', 'texto']),
+    planes: publicarFilas_(tablas.Planes, hoy, ['producto', 'plan', 'incluye', 'notas']),
+    precios: publicarFilas_(tablas.Precios, hoy, ['producto', 'plan', 'notas'], ['lineas', 'precio'])
+      .filter(fila => Number.isInteger(fila.lineas)),
+    promos: publicarFilas_(tablas.PromosEquipos, hoy,
+      ['categoria', 'equipo', 'plan', 'trade_in', 'condicion', 'notas'], ['descuento', 'mensual']),
+    descuentos: publicarFilas_(tablas.Descuentos, hoy, ['nombre', 'aplica_a', 'lineas', 'descuento', 'notas']),
+    preguntas: publicarPreguntas_(tablas.Preguntas, hoy),
+  };
+}
