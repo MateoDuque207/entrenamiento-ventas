@@ -11,7 +11,13 @@
 <body>
   <main id="app">
     <h1 class="titulo-entrada">Sales training</h1>
-    <a class="boton principal" href="componentes.html">View component preview</a>
+    <form id="entrada" novalidate>
+      <label class="campo">Your first and last name<input id="nombre" autocomplete="name" required></label>
+      <label class="campo">This week's code<input id="codigo" autocomplete="off" spellcheck="false" required></label>
+      <p id="error" class="error" role="alert"></p>
+      <button class="boton principal" type="submit">Enter</button>
+    </form>
   </main>
+  <script type="module" src="js/app.js"></script>
 </body>
 </html>

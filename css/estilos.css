@@ -131,3 +131,6 @@ td:last-child { font-size: 20px; font-weight: 700; }
 .letra { padding-right: 14px; border-right: 2px solid var(--linea); font-weight: 700; }
 .opcion[aria-checked="true"] { border-color: var(--marca); }
 .opcion[aria-checked="true"] .letra { color: var(--marca); border-color: var(--marca); }
+
+#entrada .campo + .campo { margin-top: 16px; }
+#entrada button:disabled { opacity: .65; cursor: wait; }
