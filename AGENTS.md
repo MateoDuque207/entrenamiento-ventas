@@ -58,7 +58,7 @@ README.md
 - Antes de escribir en el Sheet, cualquier texto del usuario que empiece con `=`, `+`, `-`, `@`, tabulación o retorno de carro se guarda con `'` adelante (evita inyección de fórmulas).
 - Toda escritura al Sheet va dentro de `LockService.getScriptLock()`.
 - El backend valida: código correcto, nombre de 2 a 40 caracteres y una respuesta válida por cada pregunta activa.
-- El repo es público. Nada de datos reales del cliente, precios reales ni la URL o el ID del Sheet en el código. Los datos de ejemplo son inventados. La URL del script solo va en `js/config.js` y la pone Mateo.
+- El repo es público. Nada de datos reales del cliente, precios reales ni la URL o el ID del Sheet en el código. El material del cliente es confidencial: vive solo en su Sheet y nunca aparece en el repo, en issues, en PRs ni en capturas. Los datos de ejemplo son inventados y no usan nombres reales de planes ni de equipos. La URL del script solo va en `js/config.js` y la pone Mateo.
 
 ## Diseño (obligatorio)
 
@@ -66,7 +66,7 @@ README.md
 - Prohibido: emojis como íconos, degradados, sombras difusas, todas las tarjetas iguales, etiquetas en MAYÚSCULAS, flechas `→` en botones, frases de relleno ("Potencia tu aprendizaje").
 - Móvil primero: todo funciona y se ve bien desde 360 px. Áreas táctiles de 48 px como mínimo.
 - Foco visible con teclado. Respeta `prefers-reduced-motion`.
-- Los botones dicen lo que hacen: "Empezar examen", no "Continuar".
+- Todo texto que ve el vendedor va en inglés (textos exactos en `docs/SPEC.md`, sección "Textos de la interfaz"). El código, los comentarios y los commits van en español. Los botones dicen lo que hacen: "Start exam", no "Continue".
 - Sin `alert()`, `confirm()` ni `prompt()`.
 
 ## Cómo probar

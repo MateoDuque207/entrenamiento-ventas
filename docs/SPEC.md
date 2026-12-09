@@ -1,41 +1,61 @@
-# Spec v1: entrenamiento de ventas
+# Spec v2: entrenamiento de ventas
+
+## Cambios respecto a v1
+
+- La interfaz y el contenido van **en inglés**. Esta spec y el código van en español.
+- Los datos ya no son "planes con precio" y "equipos con precio de contado". Ahora son: planes, precios por número de líneas, **ofertas por equipo según el plan y la condición de trade-in**, y descuentos.
+- Cada fila puede tener fechas `desde` y `hasta`. Lo vencido o futuro no se muestra.
+- El código de la semana debe ser aleatorio y largo.
 
 ## Objetivo
 
-Que un vendedor nuevo aprenda los planes, equipos y condiciones que va a vender, y que el líder (JLez) sepa quién presentó el examen, con qué nota y en qué preguntas se equivoca la gente.
+Que un vendedor nuevo aprenda los planes, ofertas de equipos y descuentos que va a vender, y que el líder (JLez) sepa quién presentó el examen, con qué nota y en qué preguntas se equivoca la gente.
 
 ## Usuarios
 
 - **Vendedor nuevo.** Entra desde el celular con un link. Hasta unas 30 personas por semana.
-- **Admin (JLez).** No es técnico. Edita contenido y preguntas en el Google Sheet y ve los resultados ahí mismo.
+- **Admin (JLez).** No es técnico. Edita contenido, ofertas y preguntas en el Google Sheet y ve los resultados ahí mismo.
 - **Mantenimiento (Mateo).**
 
 ## Fuera de alcance en v1
 
 Cuentas con contraseña, app de tienda, panfletos, panel de admin web, certificados, varios idiomas, varias compañías a la vez.
 
+## Confidencialidad
+
+El material del cliente es confidencial. Vive solo en el Sheet de JLez. Nunca se escribe en el repo, en issues, en PRs ni en capturas. Todos los datos de ejemplo son inventados y no usan nombres reales de planes ni de equipos.
+
 ## Flujo
 
-1. **Entrada.** Nombre y código de la semana. Botón "Entrar", que llama al GET. Si el código es inválido, se muestra el error y no se avanza.
-2. **Información.** Una sección por pantalla, en el orden de abajo. Botones "Siguiente sección" y "Sección anterior". En la última sección el botón principal dice "Empezar examen".
-3. **Examen.** Una pregunta por pantalla, en orden aleatorio. Las opciones no se barajan. Barra de progreso y texto "Pregunta 4 de 15". "Siguiente pregunta" se habilita al elegir una opción. Se puede volver a la anterior y cambiar la respuesta. En la última pregunta el botón dice "Enviar examen".
-4. **Resultado.** Nota, si aprobó, cuántas correctas y la lista de preguntas falladas. Si `mostrar_respuestas = SI`, cada fallada muestra la respuesta correcta y la explicación. Botón "Volver a la información".
+1. **Entrada.** Nombre y código de la semana. Botón "Enter", que llama al GET. Si el código es inválido, se muestra el error y no se avanza.
+2. **Información.** Una sección por pantalla, en el orden de abajo. Botones "Next section" y "Previous section". En la última sección el botón principal dice "Start exam".
+3. **Examen.** Una pregunta por pantalla, en orden aleatorio. Las opciones no se barajan. Barra de progreso y texto "Question 4 of 15". "Next question" se habilita al elegir una opción. Se puede volver a la anterior y cambiar la respuesta. En la última pregunta el botón dice "Submit exam".
+4. **Resultado.** Nota, si aprobó, cuántas correctas y la lista de preguntas falladas. Si `mostrar_respuestas = SI`, cada fallada muestra la respuesta correcta y la explicación. Botón "Back to the material".
 
 El estado vive en variables de JS: si recarga la página, empieza de nuevo. El nombre se recuerda en `localStorage` solo como comodidad, envuelto en try/catch. Si falla, no pasa nada.
 
 ### Orden de las secciones de información
 
 1. Las secciones de la pestaña Contenido, según la columna `orden`.
-2. Una sección por cada `tipo` de la pestaña Planes ("Planes móviles", "Planes de internet"...).
-3. "Equipos", con todas las filas de Equipos.
-
-Si Planes o Equipos están vacías, esa sección no aparece.
+2. "Plans and prices", si Planes o Precios tienen filas vigentes.
+3. "Phone deals", si PromosEquipos tiene filas vigentes. Lleva el selector de condición (ver `docs/DISENO.md`).
+4. "Discounts", si Descuentos tiene filas vigentes.
 
 ## Google Sheet
 
 El Sheet de producción vive en la cuenta de Google de JLez. Mateo tiene acceso de editor y despliega el script. Para desarrollar se usa un Sheet de prueba en la cuenta de Mateo.
 
-La fila 1 de cada pestaña es el encabezado. El script busca las columnas **por nombre, no por posición**, así JLez puede moverlas sin romper nada.
+La fila 1 de cada pestaña es el encabezado. El script busca las columnas **por nombre, no por posición**, así JLez puede moverlas sin romper nada. Los nombres de las columnas van en español sin tildes; los valores que verá el vendedor van en inglés.
+
+### Vigencia (`desde` y `hasta`)
+
+Estas dos columnas existen en Contenido, Planes, Precios, PromosEquipos, Descuentos y Preguntas.
+
+- Vacías: la fila siempre se muestra.
+- `desde`: se muestra a partir de esa fecha, inclusive.
+- `hasta`: se muestra hasta esa fecha, inclusive.
+- Deben ser fechas reales (en Sheets: Formato > Número > Fecha) o texto `AAAA-MM-DD`. Si el valor no se puede leer, la fila **se oculta**: es mejor no mostrar una oferta que mostrar una vencida.
+- "Hoy" es la fecha en la zona horaria del proyecto de Apps Script. Se configura en Configuración del proyecto y por defecto se usa `America/New_York`.
 
 ### Config
 
@@ -43,50 +63,81 @@ Dos columnas: `clave` y `valor`.
 
 | clave | ejemplo | para qué |
 |---|---|---|
-| titulo | Entrenamiento de ventas | Título de la entrada |
-| codigo_semana | ABRIL1 | Código para entrar. JLez lo cambia cada semana |
+| titulo | Sales training | Título de la entrada |
+| codigo_semana | K7Q2-M9XB | Código para entrar. JLez lo cambia cada semana. Mínimo 8 caracteres aleatorios, no una palabra |
 | nota_minima | 80 | Porcentaje para aprobar |
 | mostrar_respuestas | SI | Si el vendedor ve las correctas al final |
-| moneda | COP | Código ISO para formatear precios |
+| moneda | USD | Código ISO para formatear precios |
 
 ### Contenido
 
 | columna | ejemplo |
 |---|---|
 | orden | 1 |
-| seccion | Cómo vender |
-| titulo | El primer contacto |
-| texto | Saluda, preséntate y pregunta qué plan tiene hoy. |
+| seccion | How to sell |
+| titulo | First contact |
+| texto | Greet the customer and ask what plan they have today. |
+| desde, hasta | |
 
-Cada fila es un bloque. Las filas con la misma `seccion` van en la misma pantalla. En `texto` se respetan los saltos de línea, y las líneas que empiezan con `- ` se muestran como lista.
+Cada fila es un bloque. Las filas con la misma `seccion` van en la misma pantalla. En `texto` se respetan los saltos de línea, y las líneas que empiezan con `- ` se muestran como lista. Aquí van las reglas de cada oferta: qué se acumula con qué, quién califica y qué equipos acepta el trade-in.
 
 ### Planes
 
-| columna | ejemplo | nota |
-|---|---|---|
-| orden | 1 | |
-| tipo | Móvil | Agrupa las secciones: Móvil, Internet, Hogar... |
-| nombre | Plan 20 GB | |
-| precio | 45900 | Solo el número, sin `$` ni puntos |
-| periodo | mes | Se muestra como "al mes" |
-| datos | 20 GB | Vacío = no se muestra |
-| minutos | Ilimitados | Vacío = no se muestra |
-| velocidad | | Para internet. Vacío = no se muestra |
-| contrato | NO | SI o NO |
-| duracion_contrato | | "12 meses". Solo si contrato = SI |
-| incluye | Redes sociales ilimitadas | Texto libre |
-| destacado | SI | Se muestra como etiqueta de oferta |
-
-### Equipos
+Qué incluye cada plan.
 
 | columna | ejemplo |
 |---|---|
 | orden | 1 |
-| modelo | Teléfono X 128 GB |
-| precio_contado | 899000 |
-| precio_con_plan | 499000 |
-| plan_requerido | Plan 20 GB |
-| notas | Hasta agotar existencias |
+| producto | Line A |
+| plan | Basic |
+| incluye | 5G data, no hotspot |
+| notas | |
+| desde, hasta | |
+
+### Precios
+
+Precio mensual por número de líneas.
+
+| columna | ejemplo | nota |
+|---|---|---|
+| orden | 1 | |
+| producto | Line A | |
+| plan | Basic | |
+| lineas | 2 | Número entero |
+| precio | 110 | Solo el número, en la moneda de Config |
+| notas | With port-in | |
+| desde, hasta | | |
+
+### PromosEquipos
+
+Una fila por equipo, plan y condición de trade-in.
+
+| columna | ejemplo | nota |
+|---|---|---|
+| orden | 1 | |
+| categoria | Phones A | Agrupa los equipos |
+| equipo | Orbit One | |
+| plan | Max | Debe coincidir con un `plan` de Planes |
+| trade_in | None | `None`, `Tier 1` o `Tier 2` |
+| descuento | 930 | Solo el número |
+| mensual | 0 | Pago mensual, solo el número |
+| condicion | With port-in | Opcional |
+| notas | | Opcional |
+| desde, hasta | | |
+
+### Descuentos
+
+Se muestran tal cual, como texto, para no forzar un formato.
+
+| columna | ejemplo |
+|---|---|
+| orden | 1 |
+| nombre | Group discount |
+| aplica_a | Line A |
+| lineas | 3 |
+| descuento | $10 off per month |
+| notas | New accounts only |
+| desde, hasta | |
 
 ### Preguntas
 
@@ -94,14 +145,15 @@ Cada fila es un bloque. Las filas con la misma `seccion` van en la misma pantall
 |---|---|---|
 | id | P01 | Único. Nunca reutilizar un id para otra pregunta |
 | activa | SI | NO = no sale en el examen |
-| tema | Planes | Para el resumen de errores |
-| pregunta | ¿Cuánto cuesta el Plan 20 GB al mes? | |
-| a | $39.900 | Obligatoria |
-| b | $45.900 | Obligatoria |
-| c | $52.900 | Opcional |
-| d | $59.900 | Opcional |
-| correcta | B | Letra de la opción correcta |
-| explicacion | El Plan 20 GB cuesta $45.900 al mes. | Solo se muestra si `mostrar_respuestas = SI` |
+| tema | Phone deals | Para el resumen de errores |
+| pregunta | Which plan gives the lowest monthly payment on Orbit One? | |
+| a | Basic | Obligatoria |
+| b | Plus | Obligatoria |
+| c | Max | Opcional |
+| d | | Opcional |
+| correcta | C | Letra de la opción correcta |
+| explicacion | Max has the biggest discount on Orbit One. | Solo se muestra si `mostrar_respuestas = SI` |
+| desde, hasta | | |
 
 ### Resultados (la escribe el script)
 
@@ -141,37 +193,36 @@ Por tema:
 =QUERY(Detalle!A:I, "select F, count(I), avg(I) where F <> '' group by F order by avg(I) label count(I) 'Respuestas', avg(I) 'Acierto'", 1)
 ```
 
-Si el Sheet usa configuración regional con coma decimal, Sheets cambia las comas por `;`. Hay que verificar que las fórmulas funcionen después de correr `setup()`.
+`setFormula` en Apps Script usa siempre comas como separador, sin importar la configuración regional del Sheet.
 
 ## API
 
 Una sola URL de aplicación web de Apps Script. Apps Script siempre responde 200, así que el éxito o el error van en el campo `ok` del JSON.
 
-### GET `?codigo=ABRIL1`
+### GET `?codigo=K7Q2-M9XB`
 
 Respuesta OK:
 
 ```json
 {
   "ok": true,
-  "titulo": "Entrenamiento de ventas",
+  "titulo": "Sales training",
   "nota_minima": 80,
-  "moneda": "COP",
-  "contenido": [
-    { "seccion": "Cómo vender", "titulo": "El primer contacto", "texto": "..." }
-  ],
-  "planes": [
+  "moneda": "USD",
+  "contenido": [{ "seccion": "How to sell", "titulo": "First contact", "texto": "..." }],
+  "planes": [{ "producto": "Line A", "plan": "Basic", "incluye": "5G data, no hotspot", "notas": "" }],
+  "precios": [{ "producto": "Line A", "plan": "Basic", "lineas": 1, "precio": 65, "notas": "" }],
+  "promos": [
     {
-      "tipo": "Móvil", "nombre": "Plan 20 GB", "precio": 45900, "periodo": "mes",
-      "datos": "20 GB", "minutos": "Ilimitados", "velocidad": "",
-      "contrato": false, "duracion_contrato": "", "incluye": "...", "destacado": true
+      "categoria": "Phones A", "equipo": "Orbit One", "plan": "Max", "trade_in": "None",
+      "descuento": 930, "mensual": 0, "condicion": "", "notas": ""
     }
   ],
-  "equipos": [
-    { "modelo": "...", "precio_contado": 899000, "precio_con_plan": 499000, "plan_requerido": "...", "notas": "..." }
+  "descuentos": [
+    { "nombre": "Group discount", "aplica_a": "Line A", "lineas": "3", "descuento": "$10 off per month", "notas": "" }
   ],
   "preguntas": [
-    { "id": "P01", "tema": "Planes", "pregunta": "...", "opciones": { "A": "...", "B": "...", "C": "...", "D": "..." } }
+    { "id": "P01", "tema": "Phone deals", "pregunta": "...", "opciones": { "A": "...", "B": "...", "C": "...", "D": "..." } }
   ]
 }
 ```
@@ -181,9 +232,10 @@ Error: `{ "ok": false, "error": "codigo_invalido" }`
 Reglas:
 
 - El código se compara sin espacios a los lados y sin importar mayúsculas.
-- Ignora filas vacías y preguntas con `activa = NO`.
+- Ignora filas vacías, preguntas con `activa = NO` y filas fuera de su vigencia (ver arriba). Las fechas no se envían.
 - Ordena por `orden`.
 - SI/NO sin importar mayúsculas. Quita espacios sobrantes de todo.
+- `lineas`, `precio`, `descuento` (en promos) y `mensual` salen como números. Si no se pueden convertir, la fila se omite.
 - Nunca incluye `correcta` ni `explicacion`.
 - Las opciones vacías (c, d) no se envían.
 
@@ -204,7 +256,7 @@ En el script se lee con `JSON.parse(e.postData.contents)`.
 Cuerpo:
 
 ```json
-{ "nombre": "Ana Gómez", "codigo": "ABRIL1", "respuestas": { "P01": "B", "P02": "A" }, "duracion_seg": 412 }
+{ "nombre": "Ana Gómez", "codigo": "K7Q2-M9XB", "respuestas": { "P01": "B", "P02": "A" }, "duracion_seg": 412 }
 ```
 
 Respuesta OK:
@@ -229,7 +281,7 @@ Errores: `codigo_invalido`, `nombre_invalido`, `respuestas_invalidas`, `error_in
 
 Reglas:
 
-- Se califican las preguntas activas en el momento del envío. `total` es cuántas hay.
+- Se califican las preguntas activas y vigentes en el momento del envío. `total` es cuántas hay.
 - Si falta la respuesta de una pregunta activa, o una letra no corresponde a una opción existente, responde `respuestas_invalidas`. Los ids que no existen o están inactivos se ignoran.
 - `nota = Math.round(correctas / total * 100)` y `aprobado = nota >= nota_minima`.
 - Escribe 1 fila en Resultados y 1 fila por pregunta en Detalle, todo dentro de `LockService.getScriptLock()` con `waitLock(10000)`. Si no consigue el lock, responde `error_interno`.
@@ -238,33 +290,46 @@ Reglas:
 ### Desplegar
 
 1. En el Sheet: Extensiones > Apps Script. Pega `Code.gs`, corre `setup()` una vez y acepta los permisos.
-2. Implementar > Nueva implementación > Aplicación web. Ejecutar como: yo. Quién tiene acceso: cualquier usuario.
-3. Copia la URL que termina en `/exec` y pégala en `js/config.js`.
-4. **Cada vez que cambies `Code.gs`:** Implementar > Administrar implementaciones > editar (lápiz) > Versión: nueva versión. Así la URL no cambia. Si creas una implementación nueva, la URL cambia y hay que actualizar `js/config.js`.
+2. Configuración del proyecto > Zona horaria: `America/New_York` (o la que se acuerde).
+3. Implementar > Nueva implementación > Aplicación web. Ejecutar como: yo. Quién tiene acceso: cualquier usuario.
+4. Copia la URL que termina en `/exec` y pégala en `js/config.js`.
+5. **Cada vez que cambies `Code.gs`:** Implementar > Administrar implementaciones > editar (lápiz) > Versión: nueva versión. Así la URL no cambia. Si creas una implementación nueva, la URL cambia y hay que actualizar `js/config.js`.
 
-## Textos de error
+## Textos de la interfaz
+
+Todo en inglés. Estos son los textos exactos.
 
 | caso | texto en pantalla |
 |---|---|
-| `codigo_invalido` | Ese código no es válido. Pídele a tu líder el código de esta semana. |
-| `nombre_invalido` | Escribe tu nombre y apellido (entre 2 y 40 caracteres). |
-| Sin conexión o más de 15 s sin respuesta | No se pudo conectar. Revisa tu internet e intenta otra vez. (+ botón "Intentar otra vez") |
-| `error_interno` | No se pudo guardar tu examen. Intenta otra vez en un momento. (+ botón "Intentar otra vez") |
+| Botones | Enter, Next section, Previous section, Start exam, Next question, Previous question, Submit exam, Back to the material, Try again |
+| Etiquetas de la entrada | Your first and last name, This week's code |
+| `codigo_invalido` | That code isn't valid. Ask your team lead for this week's code. |
+| `nombre_invalido` | Enter your first and last name (2 to 40 characters). |
+| Sin conexión o más de 15 s sin respuesta | Couldn't connect. Check your internet and try again. (+ botón "Try again") |
+| `error_interno` | Couldn't save your exam. Try again in a moment. (+ botón "Try again") |
+| Progreso | Section 2 of 5, Question 4 of 15 |
+| Resultado | Your score is 87%. You passed. / You didn't pass this time. / 13 of 15 correct. |
+| Falladas | Review these questions. You answered / Correct answer / Why |
 
-Si falla el envío del examen, las respuestas se quedan en memoria y "Intentar otra vez" reenvía sin repetir el examen. "Enviar examen" se desactiva mientras se envía, para evitar el doble envío.
+Si falla el envío del examen, las respuestas se quedan en memoria y "Try again" reenvía sin repetir el examen. "Submit exam" se desactiva mientras se envía, para evitar el doble envío.
+
+Los precios se formatean con `Intl.NumberFormat("en-US", { style: "currency", currency: moneda, minimumFractionDigits: 0, maximumFractionDigits: 2 })`, así salen `$0`, `$2.50` y `$930`.
 
 ## Criterios de aceptación de v1
 
 - Funciona en Chrome Android y Safari iOS recientes, desde 360 px de ancho.
 - Lighthouse en móvil: accesibilidad 90 o más.
 - JLez cambia un precio en el Sheet, recarga la página y ve el precio nuevo.
+- JLez pone `hasta` con la fecha de ayer en una oferta y esa oferta desaparece de la página.
 - JLez cambia `codigo_semana` y el código viejo deja de funcionar.
 - Un examen enviado aparece en Resultados y Detalle, y el Resumen se actualiza solo.
 
 ## Decisiones pendientes con JLez
 
+- Cuál versión de la tabla de trade-in de Samsung es la vigente (llegaron dos con números distintos).
+- Quién es la fuente única de lo vigente cada mes y quién actualiza el Sheet.
 - Nota mínima y número de preguntas.
 - Si los vendedores ven las respuestas correctas (`mostrar_respuestas`).
 - Si pueden repetir el examen. En v1 sí, y queda registrado el intento.
-- Moneda, logo y colores de la marca, con permiso para usarlos.
-- Si el contenido va solo en español.
+- Zona horaria para las fechas de vigencia.
+- Logo y colores de la marca, y si se pueden usar.
