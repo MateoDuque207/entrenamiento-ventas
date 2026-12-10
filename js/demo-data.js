@@ -70,6 +70,9 @@ const soluciones = {
   P08: { letra: "B", explicacion: "Pebble Wren has a Tier 2 offer with Pebble Grove." }
 };
 const intentos = new Map();
+const parametros = new URLSearchParams(globalThis.location?.search);
+const mostrarRespuestas = parametros.get("respuestas") !== "no";
+let simularFallo = parametros.get("falla") === "1";
 
 function codigoValido(codigo) {
   return typeof codigo === "string" && codigo.trim().toUpperCase() === "DEMO";
@@ -80,6 +83,10 @@ export function contenidoDemo(codigo) {
 }
 
 export function calificarDemo({ nombre, codigo, respuestas } = {}) {
+  if (simularFallo) {
+    simularFallo = false;
+    throw new TypeError("Fallo de red simulado");
+  }
   if (!codigoValido(codigo)) return { ok: false, error: "codigo_invalido" };
   nombre = typeof nombre === "string" ? nombre.trim() : "";
   const longitud = Array.from(nombre).length;
@@ -93,7 +100,8 @@ export function calificarDemo({ nombre, codigo, respuestas } = {}) {
     const solucion = soluciones[id];
     if (letra !== solucion.letra) {
       falladas.push({ id, pregunta, tu_respuesta: opciones[letra],
-        correcta: opciones[solucion.letra], explicacion: solucion.explicacion });
+        correcta: mostrarRespuestas ? opciones[solucion.letra] : null,
+        explicacion: mostrarRespuestas ? solucion.explicacion : null });
     }
   }
   const clave = nombre.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\s+/g, " ");

@@ -143,8 +143,8 @@ Resultado
 │ Ana, tu nota es        │
 │                        │
 │   ┌─○──────────┐       │
-│   │    87%     │       │  etiqueta: fondo --papel, borde --acierto si aprobó,
-│   └────────────┘       │  borde --fallo si no
+│   │    87%     │       │  etiqueta: fondo --acierto y números blancos si aprobó,
+│   └────────────┘       │  fondo --papel con borde --fallo si no
 │                        │
 │ Aprobaste.             │
 │ 13 de 15 correctas.    │
