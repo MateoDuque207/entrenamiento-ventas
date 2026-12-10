@@ -107,6 +107,7 @@ a:not(.boton) { color: var(--tinta); text-underline-offset: .2em; }
   display: flex; flex-direction: column; background: var(--rojo); color: var(--papel);
   padding: var(--e-4) var(--e-5) var(--e-5);
 }
+.presentacion > .marca-logo { display: none; }
 .titulo-entrada { margin-top: var(--e-2); font-size: clamp(40px, 7vw, 136px); line-height: .9; letter-spacing: -.035em; }
 .presentacion p { max-width: 30ch; margin-top: var(--e-3); font-weight: 500; line-height: 1.35; }
 .pasos { list-style: none; margin: var(--e-4) 0 0; padding: 0; }
@@ -264,10 +265,6 @@ tbody tr:nth-child(even) .rotulo { color: var(--tinta); }
 @keyframes aparecer {
   from { opacity: 0; transform: translateY(var(--e-2)); }
   to { opacity: 1; transform: translateY(0); }
-}
-
-@media (max-width: 599px) {
-  .presentacion > .marca-logo { display: none; }
 }
 
 @media (max-width: 439px) {

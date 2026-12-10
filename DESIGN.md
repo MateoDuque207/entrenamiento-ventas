@@ -8,6 +8,8 @@ Los textos visibles van en inglés. Este documento y el código, en español.
 
 New Employee Training Packet es una herramienta interna de capacitación para vendedores de telefonía.
 
+El producto no es oficial de ninguna marca ni se presenta como tal.
+
 El lenguaje visual se basa en estos elementos.
 
 - Fondo blanco y negro como base funcional; el rojo como señal de marca, no como relleno de todo.
@@ -16,7 +18,14 @@ El lenguaje visual se basa en estos elementos.
 - Botones en píldora: negro sobre blanco, y amarillo solo sobre campos rojos.
 - Bordes finos en vez de sombras.
 
-La identidad del producto se presenta con el texto «New Employee Training Packet» en `.marca-logo`.
+**Qué no tomamos**
+
+- Logotipos, iniciales, formas ni tipografías propietarias de terceros.
+- Fotografías o ilustraciones de terceros que identifiquen una marca.
+
+La tipografía del producto usa Inter Tight e Inter, ambas con licencia OFL.
+
+El espacio `.marca-logo` solo se llena con un archivo que entregue el cliente con su permiso por escrito. Mientras tanto, se muestra el texto «New Employee Training Packet».
 
 ## 2. Tokens
 
@@ -91,7 +100,7 @@ Regla de proporción por pantalla: blanco y negro ocupan casi todo; el rojo apar
 
 ## 4. Tipografía
 
-Usamos **Inter Tight** (titulares) e **Inter** (texto), las dos con licencia OFL, servidas desde Google Fonts. Se cargan solo los pesos 400, 500, 600, 700 y 800.
+No contamos con licencia para usar la tipografía propietaria de referencia. Usamos **Inter Tight** (titulares) e **Inter** (texto), ambas con licencia OFL y servidas desde Google Fonts. Se cargan solo los pesos 400, 500, 600, 700 y 800.
 
 | Token | Uso | Tamaño móvil / PC | Peso | Interlineado | Tracking |
 |---|---|---|---|---|---|
@@ -124,7 +133,7 @@ Reglas: los titulares van en sentence case, sin mayúsculas sostenidas. Las cifr
 - Alto `--alto-cabecera`, fondo blanco, filete inferior `--filete`.
 - A la izquierda, `.marca-logo` muestra «New Employee Training Packet» en `--fuente-titulo` 800. Mide 20 px y puede ocupar dos líneas en móvil dentro del alto de cabecera. Desde 1024 px mide 26 px con espaciado de -.035em.
 - Derecha, después de entrar: las iniciales del vendedor en un círculo negro de 32 px con texto blanco, y su nombre al lado (solo en PC).
-- En la portada, el encabezado se superpone al panel rojo con texto blanco (sin fondo).
+- En la portada, el nombre del producto aparece solo en el h1 del panel rojo.
 
 ## 7. Botones
 
@@ -206,7 +215,7 @@ La animación nunca retrasa la acción. El contenido, la selección y el foco ca
 
 | Ancho | Comportamiento |
 |---|---|
-| < 600 px | Una columna. Portada: banda roja arriba (sin el texto del encabezado, que repetiría el título) y formulario abajo. Índice del material oculto: se ve solo el progreso. Botones a ancho completo. Por debajo de 440 px, los chips de condición muestran "No trade-in", "Tier 1" y "Tier 2" en una sola línea. |
+| < 600 px | Una columna. Portada: banda roja arriba y formulario abajo. Índice del material oculto: se ve solo el progreso. Botones a ancho completo. Por debajo de 440 px, los chips de condición muestran "No trade-in", "Tier 1" y "Tier 2" en una sola línea. |
 | 600–1023 px | Una columna más ancha (máx. 720 px). Equipos según el ancho disponible. |
 | ≥ 1024 px | Portada en dos paneles. Material con índice lateral. Equipos en columnas flexibles. |
 
