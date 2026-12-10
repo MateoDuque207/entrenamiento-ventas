@@ -1,3 +1,4 @@
+import { icono, colocarIconos } from "./iconos.js";
 import { enviarExamen, getContenido } from "./api.js";
 
 const entrada = document.querySelector("#entrada");
@@ -6,6 +7,7 @@ const codigo = document.querySelector("#codigo");
 const error = document.querySelector("#error");
 const boton = entrada.querySelector("button");
 const estado = {};
+colocarIconos(document);
 
 try {
   nombre.value = localStorage.getItem("nombre") || "";
@@ -13,10 +15,14 @@ try {
 codigo.value = new URLSearchParams(location.search).get("codigo") || "";
 
 function marcarError(campo, mensaje) {
-  error.textContent = mensaje;
+  mostrarError(error, mensaje);
   campo.setAttribute("aria-invalid", "true");
   campo.setAttribute("aria-describedby", "error");
   campo.focus();
+}
+
+function mostrarError(nodo, mensaje) {
+  nodo.replaceChildren(icono("alert-circle"), elemento("span", mensaje));
 }
 
 function elemento(tipo, texto = "", clase = "") {
@@ -162,15 +168,14 @@ function etiquetaEquipo(equipo, ofertas, moneda) {
     for (const texto of [oferta.condicion, oferta.notas]) {
       if (texto) nombre.append(elemento("span", texto, "rotulo"));
     }
-    const detalle = elemento("dd", moneda(oferta.descuento) + " off");
-    detalle.append(elemento("br"), elemento("span", moneda(oferta.mensual) + "/mo", "importe"));
+    const detalle = elemento("dd");
+    detalle.append(elemento("strong", moneda(oferta.mensual) + "/mo", "importe"),
+      elemento("span", moneda(oferta.descuento) + " off", "rotulo"));
     fila.append(nombre, detalle);
     planes.append(fila);
   }
   tarjeta.append(planes);
-  const soporte = elemento("div", "", "soporte");
-  soporte.append(tarjeta);
-  return soporte;
+  return tarjeta;
 }
 
 function ofertasEquipos(promos, moneda) {
@@ -194,8 +199,12 @@ function ofertasEquipos(promos, moneda) {
     etiquetas.replaceChildren();
     for (const [categoria, filas] of agrupar(porCondicion.get(condicion), "categoria")) {
       const cuadricula = elemento("div", "", "cuadricula-equipos");
-      etiquetas.append(elemento("h2", categoria), cuadricula);
-      for (const [equipo, ofertas] of agrupar(filas, "equipo")) {
+      const equipos = agrupar(filas, "equipo");
+      const cabecera = elemento("div", "", "categoria");
+      cabecera.append(elemento("h2", categoria),
+        elemento("span", equipos.size + (equipos.size === 1 ? " phone" : " phones"), "rotulo"));
+      etiquetas.append(cabecera, cuadricula);
+      for (const [equipo, ofertas] of equipos) {
         cuadricula.append(etiquetaEquipo(equipo, ofertas, moneda));
       }
     }
@@ -253,13 +262,13 @@ function mostrarMaterial(material) {
     secciones.push({ titulo, mostrar: () => bloquesContenido(filas) });
   }
   if (material.planes.length || material.precios.length) {
-    secciones.push({ titulo: "Plans and prices", mostrar: () => tablasPlanes(material, moneda) });
+    secciones.push({ titulo: "Plans and prices", icono: "table", mostrar: () => tablasPlanes(material, moneda) });
   }
   if (material.promos.length) {
-    secciones.push({ titulo: "Phone deals", mostrar: () => ofertasEquipos(material.promos, moneda) });
+    secciones.push({ titulo: "Phone deals", icono: "smartphone", mostrar: () => ofertasEquipos(material.promos, moneda) });
   }
   if (material.descuentos.length) {
-    secciones.push({ titulo: "Discounts", mostrar: () => tablaDescuentos(material.descuentos) });
+    secciones.push({ titulo: "Discounts", icono: "badge-percent", mostrar: () => tablaDescuentos(material.descuentos) });
   }
 
   function mostrar(indice) {
@@ -276,6 +285,7 @@ function mostrarMaterial(material) {
       navegacion.setAttribute("aria-label", "Sections");
       for (const [posicion, destino] of secciones.entries()) {
         const enlace = elemento("button", destino.titulo);
+        enlace.prepend(icono(destino.icono || "book-open"));
         if (posicion === indice) enlace.setAttribute("aria-current", "step");
         enlace.addEventListener("click", () => mostrar(posicion));
         navegacion.append(enlace);
@@ -291,12 +301,16 @@ function mostrarMaterial(material) {
       siguiente.disabled = !material.preguntas.length;
       siguiente.addEventListener("click", () => iniciarExamen(material.preguntas));
     } else siguiente.addEventListener("click", () => mostrar(indice + 1));
-    contenido.append(siguiente);
+    const acciones = elemento("div", "", "navegacion");
+    siguiente.append(icono("arrow-right"));
     if (indice > 0) {
       const anterior = elemento("button", "Previous section", "boton secundario");
       anterior.addEventListener("click", () => mostrar(indice - 1));
-      contenido.append(anterior);
+      anterior.prepend(icono("arrow-left"));
+      acciones.append(anterior);
     }
+    acciones.append(siguiente);
+    contenido.append(acciones);
     titulo.focus();
     window.scrollTo(0, 0);
   }
@@ -372,9 +386,9 @@ function iniciarExamen(preguntas) {
           codigo_invalido: "That code isn't valid. Ask your team lead for this week's code.",
           nombre_invalido: "Enter your first and last name (2 to 40 characters)."
         };
-        aviso.textContent = mensajes[resultado.error] || "Couldn't save your exam. Try again in a moment.";
+        mostrarError(aviso, mensajes[resultado.error] || "Couldn't save your exam. Try again in a moment.");
       } catch {
-        aviso.textContent = "Couldn't connect. Check your internet and try again.";
+        mostrarError(aviso, "Couldn't connect. Check your internet and try again.");
       }
       enviando = false;
       siguiente.textContent = "Try again";
@@ -383,8 +397,14 @@ function iniciarExamen(preguntas) {
       siguiente.focus();
     }
     siguiente.addEventListener("click", ultima ? enviar : () => mostrarPregunta(indice + 1));
-    principal.replaceChildren(progreso, titulo, grupo, aviso, siguiente);
-    if (indice > 0) principal.append(anterior);
+    const acciones = elemento("div", "", "navegacion");
+    siguiente.append(icono("arrow-right"));
+    if (indice > 0) {
+      anterior.prepend(icono("arrow-left"));
+      acciones.append(anterior);
+    }
+    acciones.append(siguiente);
+    principal.replaceChildren(progreso, titulo, grupo, aviso, acciones);
     const rotulo = principal.querySelector("label");
     rotulo.tabIndex = -1;
     rotulo.focus();
@@ -393,18 +413,37 @@ function iniciarExamen(preguntas) {
   mostrarPregunta(0);
 }
 
+function lineaRevision(rotulo, respuesta, simbolo) {
+  const fila = elemento("div");
+  const termino = elemento("dt", rotulo);
+  if (simbolo) termino.prepend(icono(simbolo));
+  fila.append(termino, elemento("dd", respuesta));
+  return fila;
+}
+
 function mostrarResultado({ nota, aprobado, correctas, total, falladas }) {
   const principal = document.querySelector("#app");
   principal.className = "evaluacion";
-  const titulo = elemento("h1", "Your score is ");
+  const titulo = elemento("h1", "", aprobado ? "nota aprobada" : "nota no-aprobada");
   titulo.tabIndex = -1;
   titulo.setAttribute("aria-label", `Your score is ${nota}%.`);
-  const etiqueta = elemento("span", `${nota}%`, "etiqueta nota");
-  etiqueta.classList.add(aprobado ? "aprobada" : "no-aprobada");
-  titulo.append(etiqueta);
-  const mensaje = aprobado ? "You passed." : "You didn't pass this time.";
-  principal.replaceChildren(titulo, elemento("p", mensaje, "estado-nota"),
-    elemento("p", `${correctas} of ${total} correct.`));
+  const cifra = elemento("span", `${nota}%`);
+  cifra.setAttribute("aria-hidden", "true");
+  titulo.append(cifra);
+  const veredicto = elemento("p", aprobado ? "You passed." : "You didn't pass this time.", "estado-nota");
+  veredicto.prepend(icono(aprobado ? "check" : "alert-circle"));
+  principal.replaceChildren(elemento("p", "Your score", "sobretitulo"), titulo, veredicto,
+    elemento("p", `${correctas} of ${total} correct.`, "cuenta"));
+  if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    const inicio = performance.now();
+    function contar(ahora) {
+      const avance = Math.max(0, Math.min(1, (ahora - inicio) / 600));
+      cifra.textContent = Math.round(avance * nota) + "%";
+      if (avance < 1 && cifra.isConnected) requestAnimationFrame(contar);
+    }
+    cifra.textContent = "0%";
+    requestAnimationFrame(contar);
+  }
 
   if (falladas.length) {
     const lista = elemento("ul", "", "revision");
@@ -412,12 +451,12 @@ function mostrarResultado({ nota, aprobado, correctas, total, falladas }) {
       const item = elemento("li");
       item.append(elemento("h3", fallo.pregunta, "pregunta"));
       const detalle = elemento("dl");
-      detalle.append(elemento("dt", "You answered"), elemento("dd", fallo.tu_respuesta, "respuesta-fallada"));
+      detalle.append(lineaRevision("You answered", fallo.tu_respuesta, "x"));
       if (fallo.correcta != null) {
-        detalle.append(elemento("dt", "Correct answer"), elemento("dd", fallo.correcta, "respuesta-correcta"));
+        detalle.append(lineaRevision("Correct answer", fallo.correcta, "check"));
       }
       if (fallo.explicacion) {
-        detalle.append(elemento("dt", "Why"), elemento("dd", fallo.explicacion));
+        detalle.append(lineaRevision("Why", fallo.explicacion));
       }
       item.append(detalle);
       lista.append(item);
@@ -426,6 +465,7 @@ function mostrarResultado({ nota, aprobado, correctas, total, falladas }) {
   }
 
   const volver = elemento("button", "Back to the material", "boton principal");
+  volver.prepend(icono("arrow-left"));
   volver.addEventListener("click", () => mostrarMaterial(estado.material));
   principal.append(volver);
   titulo.focus();
@@ -440,7 +480,7 @@ entrada.addEventListener("submit", async evento => {
     campo.removeAttribute("aria-describedby");
   }
   error.textContent = "";
-  boton.textContent = "Enter";
+  boton.replaceChildren(elemento("span", "Enter"), icono("arrow-right"));
   const vendedor = nombre.value.trim();
   const clave = codigo.value.trim();
   const longitud = Array.from(vendedor).length;
@@ -457,18 +497,23 @@ entrada.addEventListener("submit", async evento => {
       return;
     }
     if (!material.ok) {
-      error.textContent = "Couldn't load the training. Try again in a moment.";
+      mostrarError(error, "Couldn't load the training. Try again in a moment.");
       boton.textContent = "Try again";
       return;
     }
+    const partes = vendedor.split(/\s+/);
+    const inicial = parte => Array.from(parte)[0];
+    const iniciales = inicial(partes[0]) + (partes.length > 1 ? inicial(partes.at(-1)) : "");
+    document.querySelector(".iniciales").textContent = iniciales.toLocaleUpperCase();
     document.querySelector("#vendedor").textContent = vendedor;
+    document.querySelector(".cabecera").hidden = false;
     Object.assign(estado, { nombre: vendedor, codigo: clave, material });
     try {
       localStorage.setItem("nombre", vendedor);
     } catch { /* La sesión sigue en memoria. */ }
     mostrarMaterial(material);
   } catch {
-    error.textContent = "Couldn't connect. Check your internet and try again.";
+    mostrarError(error, "Couldn't connect. Check your internet and try again.");
     boton.textContent = "Try again";
   } finally {
     boton.disabled = false;
