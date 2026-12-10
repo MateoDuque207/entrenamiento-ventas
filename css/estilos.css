@@ -95,6 +95,7 @@ a:not(.boton) { color: var(--tinta); text-underline-offset: .2em; }
 .franja { max-width: var(--ancho-max); padding-inline: var(--e-5); margin-inline: auto; }
 .franja { height: var(--alto-cabecera); display: flex; align-items: center; justify-content: space-between; gap: var(--e-4); }
 .marca-logo { font: 800 20px/1 var(--fuente-titulo); letter-spacing: -.02em; }
+.cabecera .marca-logo { text-wrap: balance; }
 .identidad { display: flex; align-items: center; gap: var(--e-3); min-width: 0; font-size: 15px; font-weight: 500; }
 .iniciales, .letra { display: grid; place-items: center; border-radius: var(--r-pildora); width: var(--e-6); height: var(--e-6); flex: none; }
 .iniciales { font-size: 13px; font-weight: 700; background: var(--tinta); color: var(--papel); }
@@ -106,7 +107,8 @@ a:not(.boton) { color: var(--tinta); text-underline-offset: .2em; }
   display: flex; flex-direction: column; background: var(--rojo); color: var(--papel);
   padding: var(--e-4) var(--e-5) var(--e-5);
 }
-.titulo-entrada { margin-top: var(--e-2); font-size: 52px; line-height: .9; letter-spacing: -.035em; }
+.presentacion > .marca-logo { display: none; }
+.titulo-entrada { margin-top: var(--e-2); font-size: clamp(40px, 7vw, 136px); line-height: .9; letter-spacing: -.035em; }
 .presentacion p { max-width: 30ch; margin-top: var(--e-3); font-weight: 500; line-height: 1.35; }
 .pasos { list-style: none; margin: var(--e-4) 0 0; padding: 0; }
 .pasos li {
@@ -265,10 +267,6 @@ tbody tr:nth-child(even) .rotulo { color: var(--tinta); }
   to { opacity: 1; transform: translateY(0); }
 }
 
-@media (max-width: 599px) {
-  .presentacion > .marca-logo { display: none; }
-}
-
 @media (max-width: 439px) {
   .prefijo-condicion { display: none; }
   .condicion { flex: auto; padding-inline: var(--e-2); }
@@ -282,7 +280,7 @@ tbody tr:nth-child(even) .rotulo { color: var(--tinta); }
 
 @media (min-width: 600px) {
   .presentacion { min-height: 40svh; padding: var(--e-5) var(--e-5) var(--e-6); }
-  .titulo-entrada { margin-top: auto; font-size: clamp(56px, 8.4vw, 136px); }
+  .titulo-entrada { margin-top: auto; }
   .presentacion p { margin-top: var(--e-5); font-size: 20px; }
   .pasos { display: grid; grid-template-columns: repeat(3, 1fr); margin-top: var(--e-6); }
   .pasos li { display: grid; padding: var(--e-4) var(--e-4) 0 0; font-size: 15px; }

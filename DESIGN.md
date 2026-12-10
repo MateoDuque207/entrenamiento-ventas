@@ -4,11 +4,13 @@ Fuente de verdad del frontend. Todo agente lo lee antes de tocar `index.html`, `
 
 Los textos visibles van en inglés. Este documento y el código, en español.
 
-## 1. Identidad y referencias
+## 1. Identidad
 
-La página es una herramienta interna de capacitación para vendedores de un programa que vende planes de Verizon. Usa el lenguaje visual de la marca con autorización del cliente, pero **no es un producto oficial de Verizon** y no se presenta como tal.
+New Employee Training Packet es una herramienta interna de capacitación para vendedores de telefonía.
 
-Lo que tomamos de la marca (refresh de junio de 2024):
+El producto no es oficial de ninguna marca ni se presenta como tal.
+
+El lenguaje visual se basa en estos elementos.
 
 - Fondo blanco y negro como base funcional; el rojo como señal de marca, no como relleno de todo.
 - Un amarillo neón muy saturado reservado para precios y ofertas.
@@ -16,15 +18,14 @@ Lo que tomamos de la marca (refresh de junio de 2024):
 - Botones en píldora: negro sobre blanco, y amarillo solo sobre campos rojos.
 - Bordes finos en vez de sombras.
 
-Lo que **no** tomamos:
+**Qué no tomamos**
 
-- El logo, la "V" ni el brillo amarillo del logo. Tampoco formas que los imiten.
-- La tipografía propietaria Verizon NHG (no tenemos licencia).
-- Fotografías o ilustraciones de la marca.
+- Logotipos, iniciales, formas ni tipografías propietarias de terceros.
+- Fotografías o ilustraciones de terceros que identifiquen una marca.
 
-**Logo.** Hay un espacio reservado en el encabezado (`.marca-logo`). Solo se llena con un archivo oficial que entregue el cliente, junto con su permiso por escrito. Mientras tanto se muestra el texto "Sales training".
+La tipografía del producto usa Inter Tight e Inter, ambas con licencia OFL.
 
-Referencias consultadas: comunicado oficial del refresh (verizon.com, 26/06/2024), verizon.com y verizon.com/business. Como apoyo, sin ser documentación oficial: designmdpro.app/websites/verizon, shadcn.io/design/verizon, cyen.co/verizon-rebrand y tiffanynewman.com/verizon.
+El espacio `.marca-logo` solo se llena con un archivo que entregue el cliente con su permiso por escrito. Mientras tanto, se muestra el texto «New Employee Training Packet».
 
 ## 2. Tokens
 
@@ -99,11 +100,11 @@ Regla de proporción por pantalla: blanco y negro ocupan casi todo; el rojo apar
 
 ## 4. Tipografía
 
-Verizon NHG no tiene licencia de uso libre. La reemplazamos con **Inter Tight** (titulares) e **Inter** (texto), las dos con licencia OFL, servidas desde Google Fonts. Se cargan solo los pesos 400, 500, 600, 700 y 800.
+No contamos con licencia para usar la tipografía propietaria de referencia. Usamos **Inter Tight** (titulares) e **Inter** (texto), ambas con licencia OFL y servidas desde Google Fonts. Se cargan solo los pesos 400, 500, 600, 700 y 800.
 
 | Token | Uso | Tamaño móvil / PC | Peso | Interlineado | Tracking |
 |---|---|---|---|---|---|
-| display | Título de la portada | 48 / 88 px | 800 | 0,95 | -0,03 em |
+| display | Título de la portada | `clamp(40px, 7vw, 136px)` | 800 | 0,9 | -0,035 em |
 | h1 | Título de cada pantalla | 36 / 56 px | 800 | 1,0 | -0,025 em |
 | h2 | Subtítulos | 24 / 32 px | 700 | 1,1 | -0,015 em |
 | h3 | Nombre de equipo, pregunta fallada | 18 / 20 px | 700 | 1,25 | -0,01 em |
@@ -130,9 +131,9 @@ Reglas: los titulares van en sentence case, sin mayúsculas sostenidas. Las cifr
 ## 6. Encabezado
 
 - Alto `--alto-cabecera`, fondo blanco, filete inferior `--filete`.
-- Izquierda: `.marca-logo` (logo oficial cuando exista) o el texto "Sales training" en `--fuente-titulo` 800, a 20 px y desde 1024 px a 26 px con espaciado de -.035em.
+- A la izquierda, `.marca-logo` muestra «New Employee Training Packet» en `--fuente-titulo` 800. Mide 20 px y puede ocupar dos líneas en móvil dentro del alto de cabecera. Desde 1024 px mide 26 px con espaciado de -.035em.
 - Derecha, después de entrar: las iniciales del vendedor en un círculo negro de 32 px con texto blanco, y su nombre al lado (solo en PC).
-- En la portada, el encabezado se superpone al panel rojo con texto blanco (sin fondo).
+- En la portada, el nombre del producto aparece solo en el h1 del panel rojo.
 
 ## 7. Botones
 
@@ -214,7 +215,7 @@ La animación nunca retrasa la acción. El contenido, la selección y el foco ca
 
 | Ancho | Comportamiento |
 |---|---|
-| < 600 px | Una columna. Portada: banda roja arriba (sin el texto del encabezado, que repetiría el título) y formulario abajo. Índice del material oculto: se ve solo el progreso. Botones a ancho completo. Por debajo de 440 px, los chips de condición muestran "No trade-in", "Tier 1" y "Tier 2" en una sola línea. |
+| < 600 px | Una columna. Portada: banda roja arriba y formulario abajo. Índice del material oculto: se ve solo el progreso. Botones a ancho completo. Por debajo de 440 px, los chips de condición muestran "No trade-in", "Tier 1" y "Tier 2" en una sola línea. |
 | 600–1023 px | Una columna más ancha (máx. 720 px). Equipos según el ancho disponible. |
 | ≥ 1024 px | Portada en dos paneles. Material con índice lateral. Equipos en columnas flexibles. |
 
@@ -231,7 +232,7 @@ Se prueba el material en 360, 390, 768, 1024, 1366, 1920 y 2560 px, y a 683 y 96
 - Más de un elemento neón por bloque; rojo en texto de párrafo.
 - Mayúsculas sostenidas con tracking amplio como etiqueta sobre cada título.
 - Componentes de librerías sin adaptar a estos tokens.
-- El logo, la V o cualquier forma que los imite.
+- Logotipos ajenos o formas que los imiten.
 
 ## 16. Criterios de aceptación visual
 

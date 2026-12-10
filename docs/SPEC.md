@@ -63,7 +63,7 @@ Dos columnas: `clave` y `valor`.
 
 | clave | ejemplo | para qué |
 |---|---|---|
-| titulo | Sales training | Título de la entrada |
+| titulo | New Employee Training Packet | Título del material si la sección no trae uno propio |
 | codigo_semana | K7Q2-M9XB | Código para entrar. JLez lo cambia cada semana. Mínimo 8 caracteres aleatorios, no una palabra |
 | nota_minima | 80 | Porcentaje para aprobar |
 | mostrar_respuestas | SI | Si el vendedor ve las correctas al final |
@@ -223,7 +223,7 @@ Respuesta OK:
 ```json
 {
   "ok": true,
-  "titulo": "Sales training",
+  "titulo": "New Employee Training Packet",
   "nota_minima": 80,
   "moneda": "USD",
   "contenido": [{ "seccion": "How to sell", "titulo": "First contact", "tipo": "texto", "texto": "..." }],
@@ -318,6 +318,7 @@ Todo en inglés. Estos son los textos exactos.
 
 | caso | texto en pantalla |
 |---|---|
+| Título de la pestaña, portada y marca del encabezado | New Employee Training Packet |
 | Botones | Enter, Next section, Previous section, Start exam, Next question, Previous question, Submit exam, Back to the material, Try again |
 | Etiquetas de la entrada | Your first and last name, This week's code |
 | `codigo_invalido` | That code isn't valid. Ask your team lead for this week's code. |
