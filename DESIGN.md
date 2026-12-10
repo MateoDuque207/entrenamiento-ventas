@@ -55,7 +55,7 @@ Todo color, radio, espacio y tiempo sale de estas variables. Nada de valores sue
 
   /* Radios */
   --r-control: 4px;     /* inputs */
-  --r-tarjeta: 12px;    /* tarjetas, opciones de respuesta */
+  --r-tarjeta: 6px;    /* tarjetas, opciones de respuesta */
   --r-pildora: 999px;   /* botones, chips */
 
   /* Movimiento */
@@ -64,6 +64,8 @@ Todo color, radio, espacio y tiempo sale de estas variables. Nada de valores sue
   --curva: cubic-bezier(.2, 0, 0, 1);
 
   /* Layout */
+  --ancho-riel: 18rem;
+  --ancho-comp: 82.5rem;
   --ancho-max: 1232px;
   --ancho-lectura: 720px;
   --alto-cabecera: 64px;
@@ -108,7 +110,10 @@ Reglas: los titulares van en sentence case, sin mayúsculas sostenidas. Las cifr
 - Grid de 12 columnas en PC con medianil de 24 px.
 - **Portada (PC, ≥ 1024 px):** dos paneles a pantalla completa. Panel de marca a la izquierda (7 columnas, fondo `--rojo`, alto completo) y panel de acceso a la derecha (5 columnas, fondo blanco). La composición es asimétrica a propósito: el peso visual está en el rojo y la acción en el blanco.
 - **Portada (móvil):** el panel rojo se vuelve una banda arriba (unos 45 % del alto de pantalla) y el formulario va debajo, en blanco.
-- **Material (PC):** índice lateral de 3 columnas (sticky) y contenido de 9. Phone deals usa una cuadrícula `auto-fill, minmax(280px, 1fr)` dentro del contenido.
+- Desde 1024 px el riel ocupa 18 rem en el borde izquierdo. Fondo niebla, filete derecho y posición sticky debajo del encabezado. El logo y el progreso tienen 1,5 rem de margen. El índice numera las secciones disponibles desde 01. Cada fila mide al menos 48 px. La activa tiene fondo blanco, texto 700 y filete rojo izquierdo de 3 px.
+- La composición se centra dentro del espacio disponible. Su ancho útil máximo es 82,5 rem y su padding lateral es `clamp(3rem, 4.5vw, 7.5rem)`. El h1 y su regla negra de 2 px abarcan la composición. La lectura llega a 45 rem. Desde 1500 px comparte fila con un margen de hasta 34 rem separado por 3,5 rem. Desde 2200 px la raíz del material escala al 120 % sobre la base de 16 px.
+- En material, h1 de 36/56 px, h2 de 28 px, h3 de 20 px y cuerpo de 17 px con interlineado 1,6. Sobre el título aparece el número de sección en sentence case, 15 px y tinta secundaria.
+- Previous y Next usan botones secundario y principal. En móvil Next aparece primero. La última sección conduce al examen.
 - **Examen y resultado (PC):** una columna de `--ancho-lectura` (720 px) centrada, sin tarjeta alrededor; el aire viene del fondo blanco.
 
 ## 6. Encabezado
@@ -141,27 +146,25 @@ En el móvil los botones principales ocupan el ancho completo. En PC tienen anch
 
 - Un solo set: **Lucide** (licencia ISC), copiado como SVG en línea dentro de `js/iconos.js`. Nada de CDN ni de fuentes de iconos.
 - Trazo 2 px, 20 o 24 px, `currentColor`, `aria-hidden="true"` (el texto al lado da el significado).
-- Íconos permitidos y su uso: `book-open` (material), `smartphone` (Phone deals), `table` (Plans and prices), `badge-percent` (Discounts), `list-checks` (examen), `check` (correcta), `x` (incorrecta), `alert-circle` (error), `arrow-right` (avanzar), `arrow-left` (volver), `quote` (guion), `info` (nota) y `repeat` (fin del ciclo).
+- El material usa check y x en las listas de recomendaciones y flechas y repeat para secuencias. El índice usa números.
 - Ningún emoji, en ninguna parte.
 
 ## 10. Contenedores
 
 - La regla es **pocos contenedores**: el contenido vive sobre el blanco de la página, separado por espacio y filetes.
-- Tarjeta solo para: letra de acrónimo, etiqueta de equipo, opción de respuesta y pregunta fallada. Fondo blanco, borde 1 px `--filete`, `--r-tarjeta`, sin sombra.
+- Tarjeta solo para: etiqueta de equipo, opción de respuesta y pregunta fallada. Fondo blanco, borde 1 px `--filete`, `--r-tarjeta`, sin sombra.
 - Etiqueta de equipo: nombre del equipo (h3), bloque del precio en `--neon` con borde 1 px negro, la línea "with {plan}" en `fino`, y las filas de planes separadas por filetes.
 - Tablas: sin bordes verticales, encabezado con filete inferior de 2 px `--tinta`, filas con filete `--filete`, cifras alineadas a la derecha en `tabular-nums`.
 
 ### Bloques del entrenamiento
 
-El título opcional es un h2 sobre el bloque. El texto libre alterna párrafos y viñetas. Los pasos llevan números de dos dígitos en Inter Tight junto al título en negrita y el detalle debajo.
+Los bloques conservan el orden del Sheet y su h2 opcional. Texto, pasos y diálogo ocupan la lectura. Una nota o un guion inmediatamente posterior a cualquiera de ellos o a una tabla comparte su fila en el margen desde 1500 px, sticky a 6 rem. Una segunda anotación sigue debajo. La pareja positivo/negativo tras un diálogo se apila en ese margen con check y x. Las demás parejas ocupan el ancho disponible con dos columnas desde 600 px.
 
-Cada tarjeta de acrónimo destaca la letra en Inter Tight, seguida por la palabra en negrita y la explicación. Por debajo de 600 px, las tarjetas se apilan. Dentro de cada tarjeta, la letra se centra verticalmente en una columna izquierda de 48 px y la palabra aparece encima de la explicación a la derecha. Desde 600 px, la letra aparece encima del texto y las tarjetas se distribuyen en fila cuando hay espacio. En el diálogo, Rep habla desde la derecha en blanco sobre `--tinta`. Los demás turnos van a la izquierda sobre `--niebla`. Las acotaciones van en cursiva y `--tinta-2`.
+El acrónimo abre con regla de 2 px y distribuye letras de 88 px en Inter Tight 800 en cuatro columnas con filetes verticales. Desde 600 hasta 1023 px usa dos columnas. En móvil cada fila tiene una letra de 64 px a la izquierda, palabra en negrita y explicación.
 
-El guion usa Inter Tight de 20 px en móvil y 24 px desde 1024 px, con peso 600 e interlineado 1,3. Lleva icono quote y filete izquierdo de 4 px en `--rojo`. Las listas positiva y negativa usan check en `--exito` y x en `--error`. Una pareja consecutiva comparte fila desde 600 px.
+El guion lleva fondo niebla, filete rojo de 4 px, padding de 24/32 px e Inter Tight 700 de 22/24 px. La nota usa niebla, filete negro de 4 px y texto de peso 400. Los pasos llevan números de 36 px y filetes finos. El diálogo alinea los nombres en 96 px junto al texto con filetes por turno. Rep usa tinta, los demás tinta secundaria y las acotaciones cursiva.
 
-Las cifras destacan en Inter Tight, con etiqueta debajo. En móvil ocupan dos columnas. Desde 600 px se leen de izquierda a derecha con flechas entre valores. El ciclo conecta los pasos con flechas y termina con repeat y el texto “Repeat” para indicar la vuelta al inicio.
-
-La nota combina info, texto en negrita y fondo `--niebla`. La tabla usa los filetes horizontales de esta sección y permite desplazamiento dentro del bloque cuando lo necesita.
+Acrónimo, cifras, ciclo y tabla pueden usar todo el ancho. Las cifras miden 56 px y forman dos columnas en móvil, sin flechas. Las tablas llegan a 1100 px con desplazamiento horizontal interno. Phone deals usa columnas auto-fill de al menos 280 px cuando hay espacio. Solo el precio lleva neón.
 
 ## 11. Estados interactivos
 
@@ -170,7 +173,7 @@ La nota combina info, texto en negrita y fondo `--niebla`. La tabla usa los file
 | Botón | Ver tabla de botones | Anillo global | — |
 | Chip de condición | Borde 2 px | Anillo global | Fondo `--rojo`, texto blanco |
 | Opción de respuesta | Borde `--tinta` | Anillo global | Borde 2 px `--tinta`, círculo de la letra relleno en negro con letra blanca |
-| Sección del índice | Texto subrayado | Anillo global | Barra de 4 px `--rojo` a la izquierda, texto 700 |
+| Sección del índice | Texto subrayado | Anillo global | Barra de 3 px `--rojo` a la izquierda, texto 700 |
 
 Anillo de foco global: `outline: 2px solid var(--tinta); outline-offset: 3px`. Sobre fondo rojo: `outline-color: var(--papel)`. Los títulos enfocados por código no muestran anillo (`:focus:not(:focus-visible)`).
 
@@ -194,10 +197,10 @@ Anillo de foco global: `outline: 2px solid var(--tinta); outline-offset: 3px`. S
 | Ancho | Comportamiento |
 |---|---|
 | < 600 px | Una columna. Portada: banda roja arriba (sin el texto del encabezado, que repetiría el título) y formulario abajo. Índice del material oculto: se ve solo el progreso. Botones a ancho completo. Por debajo de 440 px, los chips de condición muestran "No trade-in", "Tier 1" y "Tier 2" en una sola línea. |
-| 600–1023 px | Una columna más ancha (máx. 720 px). Phone deals en 2 columnas. |
-| ≥ 1024 px | Portada en dos paneles. Material con índice lateral. Phone deals en 2 o 3 columnas. |
+| 600–1023 px | Una columna más ancha (máx. 720 px). Equipos según el ancho disponible. |
+| ≥ 1024 px | Portada en dos paneles. Material con índice lateral. Equipos en columnas flexibles. |
 
-Se prueba siempre en 360, 768 y 1280 px.
+Se prueba el material en 360, 390, 768, 1024, 1366, 1920 y 2560 px, y a 683 y 960 px para representar el zoom del 200 %.
 
 ## 15. Patrones prohibidos
 
@@ -225,4 +228,5 @@ Un PR visual se aprueba solo si:
 7. Pasa el checklist de accesibilidad (sección 13) y Lighthouse Accesibilidad ≥ 95 en móvil.
 8. Ningún patrón de la sección 15.
 9. La lógica, la API, las validaciones y los textos de la spec no cambiaron.
-10. Mateo lo aprobó en su celular.
+10. El índice admite títulos de 60 caracteres y una cantidad variable de secciones. Las capturas demo cubren los tres pilotos a 390, 1366, 1920 y 2560 px, con la página completa en móvil.
+11. Mateo lo aprobó en su celular.

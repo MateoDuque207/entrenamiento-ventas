@@ -203,13 +203,13 @@ function mostrarMaterial(material) {
     secciones.push({ titulo, mostrar: () => bloquesContenido(filas) });
   }
   if (material.planes.length || material.precios.length) {
-    secciones.push({ titulo: "Plans and prices", icono: "table", mostrar: () => tablasPlanes(material, moneda) });
+    secciones.push({ titulo: "Plans and prices", mostrar: () => tablasPlanes(material, moneda) });
   }
   if (material.promos.length) {
-    secciones.push({ titulo: "Phone deals", icono: "smartphone", mostrar: () => ofertasEquipos(material.promos, moneda) });
+    secciones.push({ titulo: "Phone deals", mostrar: () => ofertasEquipos(material.promos, moneda) });
   }
   if (material.descuentos.length) {
-    secciones.push({ titulo: "Discounts", icono: "badge-percent", mostrar: () => tablaDescuentos(material.descuentos) });
+    secciones.push({ titulo: "Discounts", mostrar: () => tablaDescuentos(material.descuentos) });
   }
 
   function mostrar(indice) {
@@ -226,18 +226,18 @@ function mostrarMaterial(material) {
       navegacion.setAttribute("aria-label", "Sections");
       for (const [posicion, destino] of secciones.entries()) {
         const enlace = elemento("button", destino.titulo);
-        enlace.prepend(icono(destino.icono || "book-open"));
+        enlace.prepend(elemento("span", String(posicion + 1).padStart(2, "0")));
         if (posicion === indice) enlace.setAttribute("aria-current", "step");
         enlace.addEventListener("click", () => mostrar(posicion));
         navegacion.append(enlace);
       }
       lateral.append(crearProgreso("Section", indice + 1, secciones.length), navegacion);
-      contenido.append(titulo, seccion.mostrar());
+      contenido.append(elemento("div", "Section " + String(indice + 1).padStart(2, "0"), "numero-seccion"), titulo, seccion.mostrar());
     } else {
       contenido.append(titulo);
     }
     const ultima = indice + 1 >= secciones.length;
-    const siguiente = elemento("button", ultima ? "Start exam" : "Next section", "boton principal");
+    const siguiente = elemento("button", ultima ? "Start exam" : "Next", "boton principal");
     if (ultima) {
       siguiente.disabled = !material.preguntas.length;
       siguiente.addEventListener("click", () => iniciarExamen(material.preguntas));
@@ -245,7 +245,7 @@ function mostrarMaterial(material) {
     const acciones = elemento("div", "", "navegacion");
     siguiente.append(icono("arrow-right"));
     if (indice > 0) {
-      const anterior = elemento("button", "Previous section", "boton secundario");
+      const anterior = elemento("button", "Previous", "boton secundario");
       anterior.addEventListener("click", () => mostrar(indice - 1));
       anterior.prepend(icono("arrow-left"));
       acciones.append(anterior);

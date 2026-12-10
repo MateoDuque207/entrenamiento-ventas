@@ -124,7 +124,7 @@ function cuerpoBloque({ tipo, titulo, texto }) {
     case "nota": {
       const cita = tipo === "guion";
       const bloque = elemento(cita ? "blockquote" : "p", "", "bloque-" + tipo);
-      bloque.append(icono(cita ? "quote" : "info"), elemento("span", texto));
+      bloque.append(elemento("span", texto));
       return bloque;
     }
     case "pasos": case "acronimo": case "cifras": case "ciclo": case "positivo": case "negativo":
@@ -146,11 +146,25 @@ export function bloquesContenido(filas) {
     const bloque = bloqueContenido(filas[i]);
     const tipo = filas[i].tipo;
     const siguiente = filas[i + 1]?.tipo;
+    const anterior = filas[i - 1]?.tipo;
+    const alMargen = ["nota", "guion"].includes(tipo) &&
+      ["texto", "pasos", "tabla", "dialogo"].includes(anterior);
+    if (["acronimo", "cifras", "ciclo", "tabla"].includes(tipo)) bloque.classList.add("ancho");
     if ((tipo === "positivo" && siguiente === "negativo") ||
         (tipo === "negativo" && siguiente === "positivo")) {
       const pareja = elemento("div", "", "pareja");
       pareja.append(bloque, bloqueContenido(filas[++i]));
-      bloques.append(pareja);
+      if (tipo === "positivo" && anterior === "dialogo") {
+        pareja.classList.add("lado");
+        bloques.lastChild.append(pareja);
+      } else bloques.append(pareja);
+    } else if (alMargen) {
+      bloque.classList.add("lado");
+      bloques.lastChild.append(bloque);
+    } else if (["texto", "pasos", "tabla", "dialogo"].includes(tipo)) {
+      const fila = elemento("div", "", "fila-material");
+      fila.append(bloque);
+      bloques.append(fila);
     } else bloques.append(bloque);
   }
   return bloques;
