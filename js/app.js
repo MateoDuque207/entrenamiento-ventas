@@ -352,11 +352,7 @@ function iniciarExamen(preguntas) {
           nombre: estado.nombre, codigo: estado.codigo, respuestas, duracion_seg: duracion
         });
         if (resultado.ok) {
-          const nota = elemento("h1", `Your score is ${resultado.nota}%.`);
-          nota.tabIndex = -1;
-          principal.replaceChildren(nota);
-          nota.focus();
-          window.scrollTo(0, 0);
+          mostrarResultado(resultado);
           return;
         }
         const mensajes = {
@@ -382,6 +378,44 @@ function iniciarExamen(preguntas) {
     window.scrollTo(0, 0);
   }
   mostrarPregunta(0);
+}
+
+function mostrarResultado({ nota, aprobado, correctas, total, falladas }) {
+  const principal = document.querySelector("#app");
+  const titulo = elemento("h1", "Your score is ");
+  titulo.tabIndex = -1;
+  titulo.setAttribute("aria-label", `Your score is ${nota}%.`);
+  const etiqueta = elemento("span", `${nota}%`, "etiqueta nota");
+  etiqueta.classList.add(aprobado ? "aprobada" : "no-aprobada");
+  titulo.append(etiqueta);
+  const mensaje = aprobado ? "You passed." : "You didn't pass this time.";
+  principal.replaceChildren(titulo, elemento("p", mensaje, "estado-nota"),
+    elemento("p", `${correctas} of ${total} correct.`));
+
+  if (falladas.length) {
+    const lista = elemento("ul", "", "revision");
+    for (const fallo of falladas) {
+      const item = elemento("li");
+      item.append(elemento("h3", fallo.pregunta, "pregunta"));
+      const detalle = elemento("dl");
+      detalle.append(elemento("dt", "You answered"), elemento("dd", fallo.tu_respuesta, "respuesta-fallada"));
+      if (fallo.correcta != null) {
+        detalle.append(elemento("dt", "Correct answer"), elemento("dd", fallo.correcta, "respuesta-correcta"));
+      }
+      if (fallo.explicacion) {
+        detalle.append(elemento("dt", "Why"), elemento("dd", fallo.explicacion));
+      }
+      item.append(detalle);
+      lista.append(item);
+    }
+    principal.append(elemento("h2", "Review these questions."), lista);
+  }
+
+  const volver = elemento("button", "Back to the material", "boton principal");
+  volver.addEventListener("click", () => mostrarMaterial(estado.material));
+  principal.append(volver);
+  titulo.focus();
+  window.scrollTo(0, 0);
 }
 
 entrada.addEventListener("submit", async evento => {

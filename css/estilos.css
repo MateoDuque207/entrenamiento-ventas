@@ -160,3 +160,30 @@ td:last-child, th:last-child { text-align: right; }
   .descuentos td { display: grid; grid-template-columns: 5rem 1fr; padding-block: 3px; }
   .campo-descuento { display: block; }
 }
+
+.nota {
+  display: block;
+  width: fit-content;
+  margin-top: 12px;
+  font: 800 72px/1.05 var(--cartel);
+  transform-origin: 25px 16px;
+}
+.nota.aprobada { background: var(--acierto); color: var(--papel); }
+.nota.no-aprobada { clip-path: none; border: 2px solid var(--fallo); }
+.estado-nota { font-size: 20px; font-weight: 700; }
+.revision { list-style: none; padding: 0; }
+.revision li { padding: 16px 0; border-top: 1px solid var(--linea); }
+.revision dl, .revision dd { margin: 0; }
+.revision dt { font-size: 14px; color: var(--tinta-suave); }
+.revision dd + dt { margin-top: 8px; }
+.respuesta-fallada { color: var(--fallo); }
+.respuesta-correcta { color: var(--acierto); }
+
+@media (prefers-reduced-motion: no-preference) {
+  .nota { animation: caer-etiqueta 500ms ease-out; }
+  @keyframes caer-etiqueta {
+    0% { transform: translateY(-24px) rotate(-6deg); }
+    60% { transform: rotate(4deg); }
+    100% { transform: rotate(0); }
+  }
+}
