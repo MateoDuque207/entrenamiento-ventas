@@ -1,4 +1,4 @@
-import { getContenido } from "./api.js";
+import { enviarExamen, getContenido } from "./api.js";
 
 const entrada = document.querySelector("#entrada");
 const nombre = document.querySelector("#nombre");
@@ -200,7 +200,7 @@ function ofertasEquipos(promos, moneda) {
     }
   }
 
-  for (const [indice, condicion] of condiciones.entries()) {
+  for (const condicion of condiciones) {
     const boton = elemento("button", "No trade-in", "condicion");
     boton.value = condicion;
     boton.setAttribute("role", "radio");
@@ -209,19 +209,37 @@ function ofertasEquipos(promos, moneda) {
       boton.setAttribute("aria-label", "Trade-in " + condicion);
     }
     boton.addEventListener("click", () => elegir(condicion));
-    boton.addEventListener("keydown", evento => {
-      const pasos = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 };
-      const paso = pasos[evento.key];
-      if (!paso) return;
-      evento.preventDefault();
-      const siguiente = (indice + paso + condiciones.length) % condiciones.length;
-      elegir(condiciones[siguiente]);
-      grupo.children[siguiente].focus();
-    });
     grupo.append(boton);
   }
+  habilitarFlechas(grupo);
   if (condiciones.length) elegir(condiciones[0]);
   return seccion;
+}
+
+function habilitarFlechas(grupo) {
+  grupo.addEventListener("keydown", evento => {
+    const pasos = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 };
+    const paso = pasos[evento.key];
+    if (!paso) return;
+    evento.preventDefault();
+    const botones = Array.from(grupo.children);
+    const indice = botones.indexOf(evento.target);
+    const siguiente = botones[(indice + paso + botones.length) % botones.length];
+    siguiente.focus();
+    siguiente.click();
+  });
+}
+
+function crearProgreso(tipo, actual, total) {
+  const progreso = document.createDocumentFragment();
+  const rotulo = elemento("label", `${tipo} ${actual} of ${total}`, "rotulo");
+  rotulo.htmlFor = "avance";
+  const avance = elemento("progress", "", "progreso");
+  avance.id = "avance";
+  avance.max = total;
+  avance.value = actual;
+  progreso.append(rotulo, avance);
+  return progreso;
 }
 
 function mostrarMaterial(material) {
@@ -251,20 +269,16 @@ function mostrarMaterial(material) {
     titulo.tabIndex = -1;
     principal.append(elemento("p", "Hi, " + estado.nombre));
     if (seccion) {
-      const rotulo = elemento("label", `Section ${indice + 1} of ${secciones.length}`, "rotulo");
-      rotulo.htmlFor = "avance";
-      const avance = elemento("progress", "", "progreso");
-      avance.id = "avance";
-      avance.max = secciones.length;
-      avance.value = indice + 1;
-      principal.append(rotulo, avance, titulo, seccion.mostrar());
+      principal.append(crearProgreso("Section", indice + 1, secciones.length), titulo, seccion.mostrar());
     } else {
       principal.append(titulo);
     }
     const ultima = indice + 1 >= secciones.length;
     const siguiente = elemento("button", ultima ? "Start exam" : "Next section", "boton principal");
-    if (ultima) siguiente.disabled = true; // El issue 8 conecta el examen.
-    else siguiente.addEventListener("click", () => mostrar(indice + 1));
+    if (ultima) {
+      siguiente.disabled = !material.preguntas.length;
+      siguiente.addEventListener("click", () => iniciarExamen(material.preguntas));
+    } else siguiente.addEventListener("click", () => mostrar(indice + 1));
     principal.append(siguiente);
     if (indice > 0) {
       const anterior = elemento("button", "Previous section", "boton secundario");
@@ -275,6 +289,99 @@ function mostrarMaterial(material) {
     window.scrollTo(0, 0);
   }
   mostrar(0);
+}
+
+function iniciarExamen(preguntas) {
+  const orden = [...preguntas];
+  for (let i = orden.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [orden[i], orden[j]] = [orden[j], orden[i]];
+  }
+  const inicio = performance.now();
+  const respuestas = Object.create(null);
+  const principal = document.querySelector("#app");
+  let duracion;
+  let enviando = false;
+
+  function mostrarPregunta(indice) {
+    const { id, pregunta, opciones } = orden[indice];
+    const ultima = indice === orden.length - 1;
+    const progreso = crearProgreso("Question", indice + 1, orden.length);
+    const titulo = elemento("h1", pregunta, "pregunta");
+    titulo.id = "pregunta";
+    const grupo = elemento("div", "", "opciones");
+    grupo.setAttribute("role", "radiogroup");
+    grupo.setAttribute("aria-labelledby", titulo.id);
+    const siguiente = elemento("button", ultima ? "Submit exam" : "Next question", "boton principal");
+    siguiente.disabled = !respuestas[id];
+    const anterior = elemento("button", "Previous question", "boton secundario");
+    anterior.addEventListener("click", () => mostrarPregunta(indice - 1));
+    const aviso = elemento("p", "", "error");
+    aviso.setAttribute("role", "alert");
+
+    const primeraLetra = Object.keys(opciones)[0];
+    for (const [letra, texto] of Object.entries(opciones)) {
+      const opcion = elemento("button", "", "opcion");
+      opcion.value = letra;
+      opcion.append(elemento("span", letra, "letra"), elemento("span", texto));
+      opcion.setAttribute("role", "radio");
+      opcion.setAttribute("aria-checked", String(respuestas[id] === letra));
+      opcion.tabIndex = letra === (respuestas[id] || primeraLetra) ? 0 : -1;
+      opcion.addEventListener("click", () => {
+        if (respuestas[id] !== letra) duracion = undefined;
+        respuestas[id] = letra;
+        for (const boton of grupo.children) {
+          boton.setAttribute("aria-checked", String(boton === opcion));
+          boton.tabIndex = boton === opcion ? 0 : -1;
+        }
+        siguiente.disabled = false;
+      });
+      grupo.append(opcion);
+    }
+    habilitarFlechas(grupo);
+
+    async function enviar() {
+      if (enviando) return;
+      enviando = true;
+      siguiente.disabled = anterior.disabled = true;
+      for (const opcion of grupo.children) opcion.disabled = true;
+      aviso.textContent = "";
+      duracion ??= Math.round((performance.now() - inicio) / 1000);
+      try {
+        const resultado = await enviarExamen({
+          nombre: estado.nombre, codigo: estado.codigo, respuestas, duracion_seg: duracion
+        });
+        if (resultado.ok) {
+          const nota = elemento("h1", `Your score is ${resultado.nota}%.`);
+          nota.tabIndex = -1;
+          principal.replaceChildren(nota);
+          nota.focus();
+          window.scrollTo(0, 0);
+          return;
+        }
+        const mensajes = {
+          codigo_invalido: "That code isn't valid. Ask your team lead for this week's code.",
+          nombre_invalido: "Enter your first and last name (2 to 40 characters)."
+        };
+        aviso.textContent = mensajes[resultado.error] || "Couldn't save your exam. Try again in a moment.";
+      } catch {
+        aviso.textContent = "Couldn't connect. Check your internet and try again.";
+      }
+      enviando = false;
+      siguiente.textContent = "Try again";
+      siguiente.disabled = anterior.disabled = false;
+      for (const opcion of grupo.children) opcion.disabled = false;
+      siguiente.focus();
+    }
+    siguiente.addEventListener("click", ultima ? enviar : () => mostrarPregunta(indice + 1));
+    principal.replaceChildren(progreso, titulo, grupo, aviso, siguiente);
+    if (indice > 0) principal.append(anterior);
+    const rotulo = principal.querySelector("label");
+    rotulo.tabIndex = -1;
+    rotulo.focus();
+    window.scrollTo(0, 0);
+  }
+  mostrarPregunta(0);
 }
 
 entrada.addEventListener("submit", async evento => {
