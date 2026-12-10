@@ -193,9 +193,10 @@ function ofertasEquipos(promos, moneda) {
     }
     etiquetas.replaceChildren();
     for (const [categoria, filas] of agrupar(porCondicion.get(condicion), "categoria")) {
-      etiquetas.append(elemento("h2", categoria));
+      const cuadricula = elemento("div", "", "cuadricula-equipos");
+      etiquetas.append(elemento("h2", categoria), cuadricula);
       for (const [equipo, ofertas] of agrupar(filas, "equipo")) {
-        etiquetas.append(etiquetaEquipo(equipo, ofertas, moneda));
+        cuadricula.append(etiquetaEquipo(equipo, ofertas, moneda));
       }
     }
   }
@@ -263,15 +264,26 @@ function mostrarMaterial(material) {
 
   function mostrar(indice) {
     const principal = document.querySelector("#app");
-    principal.replaceChildren();
+    principal.className = "material";
+    const lateral = elemento("div", "", "lateral");
+    const contenido = elemento("div", "", "contenido-material");
+    principal.replaceChildren(lateral, contenido);
     const seccion = secciones[indice];
     const titulo = elemento("h1", seccion?.titulo || material.titulo);
     titulo.tabIndex = -1;
-    principal.append(elemento("p", "Hi, " + estado.nombre));
     if (seccion) {
-      principal.append(crearProgreso("Section", indice + 1, secciones.length), titulo, seccion.mostrar());
+      const navegacion = elemento("nav", "", "indice-material");
+      navegacion.setAttribute("aria-label", "Sections");
+      for (const [posicion, destino] of secciones.entries()) {
+        const enlace = elemento("button", destino.titulo);
+        if (posicion === indice) enlace.setAttribute("aria-current", "step");
+        enlace.addEventListener("click", () => mostrar(posicion));
+        navegacion.append(enlace);
+      }
+      lateral.append(crearProgreso("Section", indice + 1, secciones.length), navegacion);
+      contenido.append(titulo, seccion.mostrar());
     } else {
-      principal.append(titulo);
+      contenido.append(titulo);
     }
     const ultima = indice + 1 >= secciones.length;
     const siguiente = elemento("button", ultima ? "Start exam" : "Next section", "boton principal");
@@ -279,11 +291,11 @@ function mostrarMaterial(material) {
       siguiente.disabled = !material.preguntas.length;
       siguiente.addEventListener("click", () => iniciarExamen(material.preguntas));
     } else siguiente.addEventListener("click", () => mostrar(indice + 1));
-    principal.append(siguiente);
+    contenido.append(siguiente);
     if (indice > 0) {
       const anterior = elemento("button", "Previous section", "boton secundario");
       anterior.addEventListener("click", () => mostrar(indice - 1));
-      principal.append(anterior);
+      contenido.append(anterior);
     }
     titulo.focus();
     window.scrollTo(0, 0);
@@ -300,6 +312,7 @@ function iniciarExamen(preguntas) {
   const inicio = performance.now();
   const respuestas = Object.create(null);
   const principal = document.querySelector("#app");
+  principal.className = "evaluacion";
   let duracion;
   let enviando = false;
 
@@ -382,6 +395,7 @@ function iniciarExamen(preguntas) {
 
 function mostrarResultado({ nota, aprobado, correctas, total, falladas }) {
   const principal = document.querySelector("#app");
+  principal.className = "evaluacion";
   const titulo = elemento("h1", "Your score is ");
   titulo.tabIndex = -1;
   titulo.setAttribute("aria-label", `Your score is ${nota}%.`);
@@ -447,6 +461,7 @@ entrada.addEventListener("submit", async evento => {
       boton.textContent = "Try again";
       return;
     }
+    document.querySelector("#vendedor").textContent = vendedor;
     Object.assign(estado, { nombre: vendedor, codigo: clave, material });
     try {
       localStorage.setItem("nombre", vendedor);
