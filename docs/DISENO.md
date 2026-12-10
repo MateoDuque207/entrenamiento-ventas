@@ -12,17 +12,17 @@ Todos como variables en `:root`. No se usa ningún otro color.
 
 | variable | hex | uso |
 |---|---|---|
-| `--piso` | `#E9ECEF` | Fondo general. Gris frío, como el piso de una tienda |
-| `--papel` | `#FFFFFF` | Superficies, etiquetas, opciones |
-| `--tinta` | `#172033` | Texto principal. Azul tinta, no negro |
-| `--tinta-suave` | `#5A6478` | Texto secundario |
-| `--linea` | `#C8CED8` | Bordes y parte vacía de la barra de progreso |
-| `--marca` | `#2350C8` | Color de la compañía: botón principal, progreso, opción elegida. Es lo único que se cambia para otra marca |
-| `--oferta` | `#FFD23F` | Amarillo de etiqueta de oferta. Solo en el pago mensual más bajo de cada etiqueta de equipo y en la nota aprobada |
-| `--acierto` | `#1A7A43` | Aprobado, respuesta correcta |
-| `--fallo` | `#C8324B` | No aprobado, respuesta fallada, errores |
+| `--piso` | `#F6F6F6` | Fondo general |
+| `--papel` | `#FFFFFF` | Tarjetas, etiquetas y texto sobre fondos negros o de oferta |
+| `--tinta` | `#000000` | Texto principal |
+| `--tinta-suave` | `#595959` | Texto secundario |
+| `--linea` | `#8C8C8C` | Bordes, separadores y tramo vacío del progreso |
+| `--marca` | `#000000` | Fondo del botón principal, texto del secundario, progreso, opción elegida del examen y foco |
+| `--oferta` | `#EE0000` | Fondo del precio destacado y de la condición de trade-in elegida, con texto blanco |
+| `--acierto` | `#1A7A43` | Aprobado y respuesta correcta |
+| `--fallo` | `#B00020` | No aprobado, respuesta fallada y errores, siempre acompañados de texto |
 
-Contraste: el texto blanco sobre `--marca`, `--acierto` y `--fallo` pasa AA, igual que `--tinta` sobre `--oferta` y `--tinta-suave` sobre `--papel` y `--piso`.
+El foco de teclado usa un contorno negro de 2 px con 3 px de separación.
 
 ## Tipografía
 
@@ -126,7 +126,7 @@ Examen
 │ │A │ 6 meses         │ │  mínimo 64 px de alto
 │ └──┴─────────────────┘ │
 │ ┌──┬─────────────────┐ │
-│ │B │ 12 meses        │ │  elegida: borde y letra en --marca
+│ │B │ 12 meses        │ │  elegida: fondo --marca, texto --papel
 │ └──┴─────────────────┘ │
 │ ...                    │
 │ [ Siguiente pregunta ] │  desactivado hasta elegir
@@ -143,8 +143,8 @@ Resultado
 │ Ana, tu nota es        │
 │                        │
 │   ┌─○──────────┐       │
-│   │    87%     │       │  etiqueta: fondo --oferta si aprobó,
-│   └────────────┘       │  --papel con borde --fallo si no
+│   │    87%     │       │  etiqueta: fondo --papel, borde --acierto si aprobó,
+│   └────────────┘       │  borde --fallo si no
 │                        │
 │ Aprobaste.             │
 │ 13 de 15 correctas.    │
@@ -175,7 +175,7 @@ Entre pantallas no hay animación; solo se sube al inicio de la página. Las res
 
 ## Marca
 
-No se usan el logo ni los colores exactos de la operadora sin permiso por escrito. Si JLez trae material oficial, se cambia `--marca` y se pone el logo en la Entrada. Nada más cambia.
+El cliente ha autorizado los colores de la marca. El logo solo se usa con el archivo oficial y permiso por escrito.
 
 ## Checklist antes de aprobar un PR visual
 

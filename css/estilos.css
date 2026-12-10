@@ -1,13 +1,13 @@
 :root {
-  --piso: #E9ECEF;
+  --piso: #F6F6F6;
   --papel: #FFFFFF;
-  --tinta: #172033;
-  --tinta-suave: #5A6478;
-  --linea: #C8CED8;
-  --marca: #2350C8;
-  --oferta: #FFD23F;
+  --tinta: #000000;
+  --tinta-suave: #595959;
+  --linea: #8C8C8C;
+  --marca: #000000;
+  --oferta: #EE0000;
   --acierto: #1A7A43;
-  --fallo: #C8324B;
+  --fallo: #B00020;
   --texto: "Atkinson Hyperlegible", Arial, sans-serif;
   --cartel: "Big Shoulders Display", "Arial Narrow", sans-serif;
   --radio-etiqueta: 6px;
@@ -38,7 +38,7 @@ h1[tabindex="-1"]:focus:not(:focus-visible) { outline: none; }
   .titulo-entrada { font-size: 64px; }
 }
 button, input { font: inherit; color: inherit; }
-:focus-visible { outline: 3px solid var(--marca); outline-offset: 3px; }
+:focus-visible { outline: 2px solid var(--marca); outline-offset: 3px; }
 .boton, .condicion, .opcion { cursor: pointer; }
 .boton {
   display: flex;
@@ -84,7 +84,7 @@ button, input { font: inherit; color: inherit; }
 @media (max-width: 440px) {
   .prefijo-condicion { display: none; }
 }
-.condicion[aria-checked="true"] { background: var(--marca); color: var(--papel); border-color: var(--marca); font-weight: 700; }
+.condicion[aria-checked="true"] { background: var(--oferta); color: var(--papel); border-color: var(--oferta); font-weight: 700; }
 .soporte { filter: drop-shadow(0 3px 0 var(--linea)); }
 .etiqueta {
   position: relative;
@@ -104,7 +104,7 @@ button, input { font: inherit; color: inherit; }
   background: var(--piso);
 }
 .equipo, .pregunta { font: 700 20px/1.3 var(--texto); margin: 0 0 16px; }
-.precio { display: inline-block; padding: 2px 10px; background: var(--oferta); font-weight: 800; font-size: 72px; }
+.precio { display: inline-block; padding: 2px 10px; background: var(--oferta); color: var(--papel); font-weight: 800; font-size: 72px; }
 .precio small { font-size: 20px; }
 .planes { margin: 16px 0; }
 .fila-plan { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; border-top: 1px solid var(--linea); padding: 8px 0; }
@@ -130,8 +130,8 @@ td:last-child, th:last-child { text-align: right; }
   background: var(--papel);
 }
 .letra { padding-right: 14px; border-right: 2px solid var(--linea); font-weight: 700; }
-.opcion[aria-checked="true"] { border-color: var(--marca); }
-.opcion[aria-checked="true"] .letra { color: var(--marca); border-color: var(--marca); }
+.opcion[aria-checked="true"] { background: var(--marca); color: var(--papel); border-color: var(--marca); }
+.opcion[aria-checked="true"] .letra { border-color: var(--papel); }
 
 #entrada .campo + .campo { margin-top: 16px; }
 #entrada button:disabled { opacity: .65; cursor: wait; }
