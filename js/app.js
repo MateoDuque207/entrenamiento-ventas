@@ -66,7 +66,7 @@ function bloquesContenido(filas) {
 
 function tabla(titulo, columnas, filas) {
   const tabla = elemento("table");
-  tabla.append(elemento("caption", titulo));
+  if (titulo) tabla.append(elemento("caption", titulo));
   const cabecera = tabla.createTHead().insertRow();
   for (const columna of columnas) {
     const celda = elemento("th", columna);
@@ -79,13 +79,46 @@ function tabla(titulo, columnas, filas) {
     const nombre = elemento("th", valores[0]);
     nombre.scope = "row";
     fila.append(nombre);
-    for (const valor of valores.slice(1)) fila.append(elemento("td", valor));
+    for (const valor of valores.slice(1)) {
+      const celda = fila.insertCell();
+      if (valor instanceof Node) celda.append(valor);
+      else celda.textContent = valor;
+    }
   }
   return tabla;
 }
 
 function conNotas(texto, notas) {
-  return [texto, notas].filter(Boolean).join(" · ");
+  const contenido = elemento("div");
+  if (texto instanceof Node) contenido.append(texto);
+  else contenido.textContent = texto;
+  if (notas) contenido.append(elemento("span", notas, "rotulo"));
+  return contenido;
+}
+
+function compararPrecios(producto, precios, moneda) {
+  const planes = [...agrupar(precios, "plan").keys()];
+  const porLineas = agrupar(precios, "lineas");
+  const filas = [];
+  for (const lineas of [...porLineas.keys()].sort((a, b) => a - b)) {
+    const porPlan = agrupar(porLineas.get(lineas), "plan");
+    const fila = [lineas];
+    for (const plan of planes) {
+      const valores = document.createDocumentFragment();
+      for (const tarifa of porPlan.get(plan) || []) {
+        valores.append(conNotas(elemento("span", moneda(tarifa.precio), "importe"), tarifa.notas));
+      }
+      fila.push(valores.childElementCount ? valores : "—");
+    }
+    filas.push(fila);
+  }
+  const titulo = producto + " monthly prices";
+  const contenedor = elemento("div", "", "comparativa");
+  contenedor.tabIndex = 0;
+  contenedor.setAttribute("role", "region");
+  contenedor.setAttribute("aria-label", titulo);
+  contenedor.append(tabla(titulo, ["Lines", ...planes], filas));
+  return contenedor;
 }
 
 function tablasPlanes(material, moneda) {
@@ -95,24 +128,31 @@ function tablasPlanes(material, moneda) {
       filas.map(fila => [fila.plan, conNotas(fila.incluye, fila.notas)])));
   }
   for (const [producto, precios] of agrupar(material.precios, "producto")) {
-    for (const [plan, filas] of agrupar(precios, "plan")) {
-      tablas.append(tabla(conNotas(producto, plan), ["Lines", "Monthly price"],
-        filas.map(fila => [fila.lineas, conNotas(moneda.format(fila.precio), fila.notas)])));
-    }
+    tablas.append(compararPrecios(producto, precios, moneda));
   }
   return tablas;
 }
 
 function tablaDescuentos(filas) {
-  return tabla("Discounts", ["Offer", "Applies to", "Lines", "Discount"],
+  const columnas = ["Offer", "Applies to", "Lines", "Discount"];
+  const descuentos = tabla("", columnas,
     filas.map(fila => [fila.nombre, fila.aplica_a, fila.lineas, conNotas(fila.descuento, fila.notas)]));
+  descuentos.className = "descuentos";
+  for (const fila of descuentos.tBodies[0].rows) {
+    for (const celda of Array.from(fila.cells).slice(1)) {
+      const etiqueta = elemento("span", columnas[celda.cellIndex], "campo-descuento rotulo");
+      etiqueta.setAttribute("aria-hidden", "true");
+      celda.prepend(etiqueta);
+    }
+  }
+  return descuentos;
 }
 
 function etiquetaEquipo(equipo, ofertas, moneda) {
   ofertas.sort((a, b) => a.mensual - b.mensual || b.descuento - a.descuento);
   const mejor = ofertas[0];
   const tarjeta = elemento("article", "", "etiqueta");
-  const precio = elemento("p", moneda.format(mejor.mensual), "precio");
+  const precio = elemento("p", moneda(mejor.mensual), "precio");
   precio.append(elemento("small", " /mo"));
   tarjeta.append(elemento("h3", equipo, "equipo"), precio, elemento("p", "with " + mejor.plan, "rotulo"));
   const planes = elemento("dl", "", "planes");
@@ -122,8 +162,8 @@ function etiquetaEquipo(equipo, ofertas, moneda) {
     for (const texto of [oferta.condicion, oferta.notas]) {
       if (texto) nombre.append(elemento("span", texto, "rotulo"));
     }
-    const detalle = elemento("dd", moneda.format(oferta.descuento) + " off");
-    detalle.append(elemento("br"), elemento("span", moneda.format(oferta.mensual) + "/mo", "importe"));
+    const detalle = elemento("dd", moneda(oferta.descuento) + " off");
+    detalle.append(elemento("br"), elemento("span", moneda(oferta.mensual) + "/mo", "importe"));
     fila.append(nombre, detalle);
     planes.append(fila);
   }
@@ -185,9 +225,10 @@ function ofertasEquipos(promos, moneda) {
 }
 
 function mostrarMaterial(material) {
-  const moneda = new Intl.NumberFormat("en-US", {
-    style: "currency", currency: material.moneda, minimumFractionDigits: 0, maximumFractionDigits: 2
-  });
+  const opciones = { style: "currency", currency: material.moneda };
+  const enteros = new Intl.NumberFormat("en-US", { ...opciones, maximumFractionDigits: 0, minimumFractionDigits: 0 });
+  const fracciones = new Intl.NumberFormat("en-US", { ...opciones, minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const moneda = valor => (Number.isInteger(valor) ? enteros : fracciones).format(valor);
   const secciones = [];
   for (const [titulo, filas] of agrupar(material.contenido, "seccion")) {
     secciones.push({ titulo, mostrar: () => bloquesContenido(filas) });
