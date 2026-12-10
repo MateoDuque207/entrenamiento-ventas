@@ -76,7 +76,7 @@ Todo color, radio, espacio y tiempo sale de estas variables. Nada de valores sue
   /* Layout */
   --escala-material: 1;
   --ancho-riel: 18rem;
-  --ancho-comp: 82.5rem;
+  --ancho-comp: 90rem;       /* en .material desde 1024 px; base de 82.5rem */
   --ancho-max: 1232px;
   --ancho-lectura: 720px;
   --alto-cabecera: 64px;
@@ -145,11 +145,13 @@ Reglas: los titulares van en sentence case, sin mayúsculas sostenidas. Las cifr
 
 En el móvil los botones principales ocupan el ancho completo. En PC tienen ancho automático (mínimo 200 px) y van alineados a la izquierda.
 
+Durante la carga, el botón de acceso conserva el fondo deshabilitado `--filete` y usa texto `--tinta`, con contraste de 14,96:1.
+
 ## 8. Formularios
 
 - Label arriba, `etiqueta` 15 px 700.
 - Input: alto 52 px, fondo blanco, borde 1 px `--tinta`, `--r-control`, padding 0 16 px, texto 17 px.
-- Foco: borde 2 px `--tinta` y anillo de foco global.
+- Foco visible: el borde de 1 px y un trazo interior de 1 px en `--tinta` forman un solo trazo, sin anillo externo ni cambios de tamaño. El trazo interior usa `box-shadow` con una transición de 150 ms y `--curva`. El contraste sobre blanco es 21:1.
 - Error: borde 2 px `--error`, icono de alerta de 16 px y el mensaje debajo en `--error` 14 px. El mensaje se anuncia con `role="alert"`.
 - El código semanal se muestra en mayúsculas con `letter-spacing: .08em` y `font-variant-numeric: tabular-nums`.
 
@@ -165,7 +167,7 @@ En el móvil los botones principales ocupan el ancho completo. En PC tienen anch
 - La regla es **pocos contenedores**: el contenido vive sobre el blanco de la página, separado por espacio y filetes.
 - Tarjeta solo para: etiqueta de equipo, opción de respuesta y pregunta fallada. Fondo blanco, borde 1 px `--filete`, `--r-tarjeta`, sin sombra.
 - Etiqueta de equipo: nombre del equipo (h3), bloque del precio en `--neon` con borde 1 px negro, la línea "with {plan}" en `fino`, y las filas de planes separadas por filetes.
-- Tablas: sin bordes verticales, encabezado con filete inferior de 2 px `--tinta`, filas con filete `--filete`, cifras alineadas a la derecha en `tabular-nums`.
+- Tablas: sin bordes verticales, encabezado con filete inferior de 2 px `--tinta`, filas con filete `--filete`, cifras alineadas a la derecha en `tabular-nums`. En material, los títulos de tabla y el texto de la primera columna se alinean con los h2.
 
 ### Bloques del entrenamiento
 
@@ -182,6 +184,7 @@ Acrónimo, cifras, ciclo y tabla pueden usar todo el ancho. Las cifras miden 56 
 | Elemento | Hover | Foco (teclado) | Elegido / activo |
 |---|---|---|---|
 | Botón | Ver tabla de botones | Anillo global | — |
+| Input | — | Trazo interior de 1 px `--tinta` junto al borde, sin anillo externo | Borde de 2 px `--error` si el campo es inválido |
 | Chip de condición | Borde 2 px | Anillo global | Fondo `--rojo`, texto blanco |
 | Opción de respuesta | Borde `--tinta` | Anillo global | Borde 2 px `--tinta`, círculo de la letra relleno en negro con letra blanca |
 | Sección del índice | Subrayado sobre `--riel-hover` | Anillo blanco | Fondo `--riel-activo`, barra izquierda de 3 px `--rojo`, número blanco y texto blanco 700 |
