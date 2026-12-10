@@ -1,5 +1,5 @@
 const material = {
-  ok: true, titulo: "Sales training", moneda: "USD", nota_minima: 80,
+  ok: true, titulo: "New Employee Training Packet", moneda: "USD", nota_minima: 80,
   contenido: [
     { seccion: "Welcome", titulo: "Before you practice", tipo: "texto", texto: "Pair up for a short practice round.\n- Choose a rep and a customer.\n- Swap roles after each conversation." },
     { seccion: "Welcome", titulo: "", tipo: "nota", texto: "Keep a tally on paper while your partner speaks." },
