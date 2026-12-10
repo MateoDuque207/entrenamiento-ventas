@@ -306,7 +306,8 @@ Todo en inglés. Estos son los textos exactos.
 | `codigo_invalido` | That code isn't valid. Ask your team lead for this week's code. |
 | `nombre_invalido` | Enter your first and last name (2 to 40 characters). |
 | Sin conexión o más de 15 s sin respuesta | Couldn't connect. Check your internet and try again. (+ botón "Try again") |
-| `error_interno` | Couldn't save your exam. Try again in a moment. (+ botón "Try again") |
+| `error_interno` al cargar el material | Couldn't load the training. Try again in a moment. (+ botón "Try again") |
+| `error_interno` al enviar el examen | Couldn't save your exam. Try again in a moment. (+ botón "Try again") |
 | Progreso | Section 2 of 5, Question 4 of 15 |
 | Resultado | Your score is 87%. You passed. / You didn't pass this time. / 13 of 15 correct. |
 | Falladas | Review these questions. You answered / Correct answer / Why |
