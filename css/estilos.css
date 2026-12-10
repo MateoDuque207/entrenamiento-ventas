@@ -252,3 +252,41 @@ tbody tr:nth-child(even) .rotulo { color: var(--tinta); }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; }
 }
+
+.bloque { margin-top: var(--e-6); min-width: 0; overflow-wrap: anywhere; }
+.bloque h2 { margin-bottom: var(--e-4); }
+.lista-bloque { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--e-4); }
+.grande { display: block; font: 800 40px/1 var(--fuente-titulo); letter-spacing: -.03em; }
+.lista-pasos li { display: grid; grid-template-columns: auto 1fr; column-gap: var(--e-4); align-content: start; border-top: 1px solid var(--filete); padding-top: var(--e-3); }
+.lista-pasos .grande { grid-row: span 2; font-variant-numeric: tabular-nums; }
+.lista-acronimo li { padding: var(--e-4); border: 1px solid var(--filete); border-radius: var(--r-tarjeta); }
+.lista-acronimo .grande { font-size: 56px; margin-bottom: var(--e-3); }
+.dialogo { display: grid; gap: var(--e-3); }
+.turno { justify-self: start; max-width: 85%; padding: var(--e-3) var(--e-4); border-radius: var(--r-tarjeta); background: var(--niebla); }
+.turno strong { display: block; }
+.turno.rep { justify-self: end; color: var(--papel); background: var(--tinta); }
+.acotacion { font-style: italic; color: var(--tinta-2); }
+.bloque-guion, .bloque-nota, .lista-positivo li, .lista-negativo li, .lista-ciclo li { display: flex; align-items: baseline; gap: var(--e-2); }
+.bloque .ico { flex-shrink: 0; align-self: flex-start; }
+.bloque-guion { margin: 0; border-left: 4px solid var(--rojo); padding-left: var(--e-4); font: 600 20px/1.3 var(--fuente-titulo); }
+.bloque-nota { background: var(--niebla); padding: var(--e-4); font-weight: 700; }
+.bloque-guion span, .bloque-nota span { white-space: pre-line; }
+.lista-positivo .ico { color: var(--exito); }
+.lista-negativo .ico { color: var(--error); }
+.lista-cifras { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.lista-cifras li { position: relative; }
+.lista-cifras .ico { display: none; }
+.lista-ciclo { display: flex; flex-wrap: wrap; align-items: center; }
+.lista-ciclo li { align-items: center; }
+.tabla-bloque { overflow-x: auto; }
+.tabla-bloque .numerica { text-align: right; font-variant-numeric: tabular-nums; }
+@media (min-width: 600px) {
+  .lista-acronimo, .lista-cifras { grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr)); }
+  .lista-cifras li { padding-right: var(--e-5); }
+  .lista-cifras .ico { display: block; position: absolute; right: 0; top: var(--e-3); }
+  .pareja { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--e-5); }
+}
+
+@media (min-width: 1024px) {
+  .bloque-guion { font-size: 24px; }
+}

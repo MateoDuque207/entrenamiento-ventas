@@ -21,13 +21,13 @@ function tablasIniciales_() {
       ['moneda', 'USD'],
     ],
     Contenido: [
-      ['orden', 'seccion', 'titulo', 'texto', 'desde', 'hasta'],
-      [1, 'Understand the customer', 'First contact', 'Ask which service the customer uses today.', '', ''],
-      [2, 'Understand the customer', 'Data needs', 'Ask how much data the customer uses and whether they need a hotspot.', '', ''],
-      [3, 'Understand the customer', 'Budget', 'Confirm the monthly budget and the number of lines needed.', '', ''],
-      [4, 'Explain the offer', 'Compare plans', 'Use the price for the number of lines the customer needs.', '', ''],
-      [5, 'Explain the offer', 'Check trade-in eligibility', 'Tier 1 requires a working device with an intact screen.', '', ''],
-      [6, 'Explain the offer', 'Review the terms', 'Before closing, confirm:\n- The monthly price\n- The trade-in requirements\n- Which discounts apply', '', ''],
+      ['orden', 'seccion', 'titulo', 'tipo', 'texto', 'desde', 'hasta'],
+      [1, 'Understand the customer', 'First contact', 'texto', 'Ask which service the customer uses today.', '', ''],
+      [2, 'Understand the customer', 'Data needs', 'texto', 'Ask how much data the customer uses and whether they need a hotspot.', '', ''],
+      [3, 'Understand the customer', 'Budget', 'texto', 'Confirm the monthly budget and the number of lines needed.', '', ''],
+      [4, 'Explain the offer', 'Compare plans', 'texto', 'Use the price for the number of lines the customer needs.', '', ''],
+      [5, 'Explain the offer', 'Check trade-in eligibility', 'texto', 'Tier 1 requires a working device with an intact screen.', '', ''],
+      [6, 'Explain the offer', 'Review the terms', 'texto', 'Before closing, confirm:\n- The monthly price\n- The trade-in requirements\n- Which discounts apply', '', ''],
     ],
     Planes: [
       ['orden', 'producto', 'plan', 'incluye', 'notas', 'desde', 'hasta'],
@@ -108,6 +108,8 @@ function setup() {
         hoja.getRange(1, 1, filas.length, filas[0].length).setValues(filas);
       });
     }
+    asegurarTipoContenido_(libro.getSheetByName('Contenido'));
+    SpreadsheetApp.flush();
     crearSiFalta_(libro, 'Resumen', escribirResumen_);
     if (hojasAdicionales.length === 1 &&
         /^(Sheet1|Hoja 1)$/.test(hojaInicial.getName()) &&
@@ -118,6 +120,16 @@ function setup() {
   } finally {
     bloqueo.releaseLock();
   }
+}
+
+function asegurarTipoContenido_(hoja) {
+  const columnas = hoja.getRange(1, 1, 1, hoja.getLastColumn()).getValues()[0]
+    .map(nombre => String(nombre).trim());
+  if (columnas.includes('tipo')) return;
+  const titulo = columnas.indexOf('titulo') + 1;
+  if (!titulo) throw new Error('Contenido necesita la columna titulo');
+  hoja.insertColumnAfter(titulo);
+  hoja.getRange(1, titulo + 1).setValue('tipo');
 }
 
 function crearSiFalta_(libro, nombre, inicializar) {
@@ -269,12 +281,16 @@ function publicarPreguntas_(filas, hoy) {
 }
 
 function construirContenidoPublico_(tablas, config, hoy) {
+  const tipos = ['texto', 'pasos', 'acronimo', 'dialogo', 'guion', 'positivo', 'negativo',
+    'cifras', 'ciclo', 'nota', 'tabla'];
   return {
     ok: true,
     titulo: limpiarTexto_(config.titulo),
     nota_minima: leerNumero_(config.nota_minima),
     moneda: limpiarTexto_(config.moneda),
-    contenido: publicarFilas_(tablas.Contenido, hoy, ['seccion', 'titulo', 'texto']),
+    contenido: publicarFilas_(tablas.Contenido, hoy, ['seccion', 'titulo', 'tipo', 'texto'])
+      .filter(fila => fila.seccion || fila.titulo || fila.texto)
+      .map(fila => ({ ...fila, tipo: tipos.includes(fila.tipo) ? fila.tipo : 'texto' })),
     planes: publicarFilas_(tablas.Planes, hoy, ['producto', 'plan', 'incluye', 'notas']),
     precios: publicarFilas_(tablas.Precios, hoy, ['producto', 'plan', 'notas'], ['lineas', 'precio'])
       .filter(fila => Number.isInteger(fila.lineas)),

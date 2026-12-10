@@ -1,3 +1,4 @@
+import { elemento, tabla, bloquesContenido } from "./bloques.js";
 import { icono, colocarIconos } from "./iconos.js";
 import { enviarExamen, getContenido } from "./api.js";
 
@@ -25,13 +26,6 @@ function mostrarError(nodo, mensaje) {
   nodo.replaceChildren(icono("alert-circle"), elemento("span", mensaje));
 }
 
-function elemento(tipo, texto = "", clase = "") {
-  const nodo = document.createElement(tipo);
-  nodo.textContent = texto;
-  if (clase) nodo.className = clase;
-  return nodo;
-}
-
 function agrupar(filas, campo) {
   const grupos = new Map();
   for (const fila of filas) {
@@ -39,59 +33,6 @@ function agrupar(filas, campo) {
     grupos.get(fila[campo]).push(fila);
   }
   return grupos;
-}
-
-function bloquesContenido(filas) {
-  const bloques = document.createDocumentFragment();
-  for (const { titulo, texto } of filas) {
-    if (titulo) bloques.append(elemento("h2", titulo));
-    let lista;
-    let parrafo;
-    for (const linea of texto.split(/\r\n?|\n/)) {
-      if (linea.startsWith("- ")) {
-        if (!lista) {
-          lista = elemento("ul");
-          bloques.append(lista);
-        }
-        lista.append(elemento("li", linea.slice(2)));
-        parrafo = null;
-      } else {
-        if (!parrafo) {
-          parrafo = elemento("p");
-          bloques.append(parrafo);
-        } else {
-          parrafo.append(elemento("br"));
-        }
-        parrafo.append(elemento("span", linea));
-        lista = null;
-      }
-    }
-  }
-  return bloques;
-}
-
-function tabla(titulo, columnas, filas) {
-  const tabla = elemento("table");
-  if (titulo) tabla.append(elemento("caption", titulo));
-  const cabecera = tabla.createTHead().insertRow();
-  for (const columna of columnas) {
-    const celda = elemento("th", columna);
-    celda.scope = "col";
-    cabecera.append(celda);
-  }
-  const cuerpo = tabla.createTBody();
-  for (const valores of filas) {
-    const fila = cuerpo.insertRow();
-    const nombre = elemento("th", valores[0]);
-    nombre.scope = "row";
-    fila.append(nombre);
-    for (const valor of valores.slice(1)) {
-      const celda = fila.insertCell();
-      if (valor instanceof Node) celda.append(valor);
-      else celda.textContent = valor;
-    }
-  }
-  return tabla;
 }
 
 function conNotas(texto, notas) {

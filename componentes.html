@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#FFFFFF">
   <title>Component preview · Sales training</title>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&amp;family=Inter+Tight:wght@700;800&amp;display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&amp;family=Inter+Tight:wght@600;700;800&amp;display=swap">
   <link rel="stylesheet" href="css/estilos.css">
 </head>
 <body>
@@ -102,9 +102,13 @@
       </label>
       <p id="error-codigo" class="error" role="alert"><i data-icono="alert-circle"></i>That code isn't valid. Ask your team lead for this week's code.</p>
     </section>
+    <section id="bloques"><h2>Training blocks</h2></section>
   </main>
   <script type="module">
     import { colocarIconos } from "./js/iconos.js";
+    import { bloquesContenido } from "./js/bloques.js";
+    import { contenidoDemo } from "./js/demo-data.js";
+    document.querySelector("#bloques").append(bloquesContenido(contenidoDemo("DEMO").contenido));
     colocarIconos(document);
     for (const enlace of document.querySelectorAll("[data-destino]")) {
       enlace.addEventListener("click", () => {
