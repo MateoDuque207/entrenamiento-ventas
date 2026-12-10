@@ -7,7 +7,7 @@ Reglas para cualquier agente que trabaje en este repo (Codex, Claude Code, Jules
 Web de entrenamiento para vendedores nuevos de un programa de ventas de telefonía. El vendedor entra con su nombre y el código de la semana, lee la información (planes, equipos, condiciones) y presenta un examen. Los resultados quedan en un Google Sheet, que también es donde el cliente edita el contenido y las preguntas.
 
 - Qué hace y cómo: `docs/SPEC.md`
-- Cómo se ve: `docs/DISENO.md`
+- Cómo se ve: `DESIGN.md`
 - Tareas: `docs/ISSUES.md`
 
 Si este archivo y la spec se contradicen, para y pregunta.
@@ -45,7 +45,7 @@ README.md
 1. Un issue = una rama = un PR. Rama: `issue-<n>-<tema>`, por ejemplo `issue-4-calificar`.
 2. Toca solo los archivos que nombra el issue. Si necesitas otro, dilo en el PR.
 3. Dos agentes nunca trabajan al mismo tiempo sobre los mismos archivos. Backend (`apps-script/`, `tests/`) y frontend (`index.html`, `css/`, `js/`) sí pueden ir en paralelo.
-4. No agregues librerías, CDNs ni dependencias. La única excepción son las dos fuentes de Google Fonts de `docs/DISENO.md`.
+4. No agregues librerías, CDNs ni dependencias. La única excepción son las dos fuentes de Google Fonts de `DESIGN.md`.
 5. Si algo de la spec no está claro, pregunta en vez de inventar.
 6. Commits en español y en presente: `agrega pantalla de examen`.
 7. Cada PR dice qué cambió, cómo probarlo y qué criterios del issue cumple. Si es visual, trae capturas a 360 px de ancho.
@@ -62,7 +62,7 @@ README.md
 
 ## Diseño (obligatorio)
 
-- Sigue `docs/DISENO.md`. Colores, fuentes y radios son variables CSS en `:root`. No inventes colores.
+- Sigue `DESIGN.md`. Colores, fuentes y radios son variables CSS en `:root`. No inventes colores.
 - Prohibido: emojis como íconos, degradados, sombras difusas, todas las tarjetas iguales, etiquetas en MAYÚSCULAS, flechas `→` en botones, frases de relleno ("Potencia tu aprendizaje").
 - Móvil primero: todo funciona y se ve bien desde 360 px. Áreas táctiles de 48 px como mínimo.
 - Foco visible con teclado. Respeta `prefers-reduced-motion`.

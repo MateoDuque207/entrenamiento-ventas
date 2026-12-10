@@ -3,25 +3,42 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#000000">
+  <meta name="theme-color" content="#FFFFFF">
   <title>Component preview · Sales training</title>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&amp;family=Big+Shoulders+Display:wght@700;800&amp;display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&amp;family=Inter+Tight:wght@700;800&amp;display=swap">
   <link rel="stylesheet" href="css/estilos.css">
 </head>
 <body>
-  <main>
+  <header class="cabecera">
+    <div class="franja"><strong class="marca-logo">Sales training</strong>
+      <span class="identidad"><span class="iniciales" aria-hidden="true">DU</span><span id="vendedor">Demo User</span></span>
+    </div>
+  </header>
+  <main class="vitrina">
+    <h1>Component preview</h1>
+    <section class="presentacion" aria-label="Training steps">
+      <ol class="pasos">
+        <li><span>01</span><i data-icono="book-open"></i>Read the material</li>
+        <li><span>02</span><i data-icono="list-checks"></i>Take the quiz</li>
+        <li><span>03</span><i data-icono="check"></i>See your score</li>
+      </ol>
+    </section>
     <section id="ofertas" aria-labelledby="titulo-ofertas">
       <label class="rotulo" for="avance">Section 2 of 5</label>
       <progress class="progreso" id="avance" value="2" max="5"></progress>
-      <h1 id="titulo-ofertas">Phone deals</h1>
+      <nav class="indice-material" aria-label="Sections">
+        <button type="button" data-destino="ofertas" aria-current="step"><i data-icono="smartphone"></i>Phone deals</button>
+        <button type="button" data-destino="precios"><i data-icono="table"></i>Plans and prices</button>
+      </nav>
+      <h2 id="titulo-ofertas">Phone deals</h2>
       <span class="rotulo" id="rotulo-condicion">Trade-in condition</span>
       <div class="condiciones" role="radiogroup" aria-labelledby="rotulo-condicion">
         <button class="condicion" role="radio" aria-checked="true" data-condicion="None">No trade-in</button>
         <button class="condicion" role="radio" aria-checked="false" tabindex="-1" data-condicion="Tier 1" aria-label="Trade-in Tier 1"><span class="prefijo-condicion">Trade-in </span>Tier 1</button>
         <button class="condicion" role="radio" aria-checked="false" tabindex="-1" data-condicion="Tier 2" aria-label="Trade-in Tier 2"><span class="prefijo-condicion">Trade-in </span>Tier 2</button>
       </div>
-      <h2>Field phones</h2>
-      <div class="soporte" aria-live="polite">
+      <div class="categoria"><h3>Field phones</h3><span class="rotulo">1 phone</span></div>
+      <div class="cuadricula-equipos" aria-live="polite">
         <article class="etiqueta">
           <h3 class="equipo" id="equipo"></h3>
           <p class="precio"><span id="mensual"></span><small> /mo</small></p>
@@ -30,7 +47,7 @@
           <p class="rotulo">With a new line</p>
         </article>
       </div>
-      <a class="boton principal" href="#precios">Next section</a>
+      <a class="boton principal" href="#precios">Next section <i data-icono="arrow-right"></i></a>
     </section>
     <section id="precios">
       <h2>Plans and prices</h2>
@@ -43,8 +60,8 @@
           <tr><th scope="row">Fern Path</th><td>$31</td></tr>
         </tbody>
       </table>
-      <a class="boton principal" href="#examen">Start exam</a>
-      <a class="boton secundario" href="#ofertas">Previous section</a>
+      <a class="boton principal" href="#examen">Start exam <i data-icono="arrow-right"></i></a>
+      <a class="boton secundario" href="#ofertas"><i data-icono="arrow-left"></i>Previous section</a>
     </section>
     <section id="examen">
       <h2>Practice question</h2>
@@ -56,27 +73,58 @@
       </div>
       <a class="boton secundario" href="#precios">Back to the material</a>
     </section>
+    <section class="evaluacion" aria-label="Result">
+      <p class="sobretitulo">Your score</p>
+      <h2 class="nota aprobada">88%</h2>
+      <p class="estado-nota"><i data-icono="check"></i>You passed.</p>
+      <p class="cuenta">7 of 8 correct.</p>
+      <h3>Review these questions.</h3>
+      <ul class="revision"><li>
+        <h3>Which plan costs $47 per month for one line?</h3>
+        <dl>
+          <div><dt><i data-icono="x"></i>You answered</dt><dd>Fern Path</dd></div>
+          <div><dt><i data-icono="check"></i>Correct answer</dt><dd>Fern Brook</dd></div>
+          <div><dt>Why</dt><dd>One Fern Brook line costs $47.</dd></div>
+        </dl>
+      </li></ul>
+      <a href="#ofertas" class="boton principal"><i data-icono="arrow-left"></i>Back to the material</a>
+    </section>
+    <section aria-label="Failed result">
+      <p class="sobretitulo">Your score</p>
+      <h2 class="nota no-aprobada"><i data-icono="alert-circle"></i>50%</h2>
+      <p class="estado-nota"><i data-icono="alert-circle"></i>You didn't pass this time.</p>
+      <p class="cuenta">4 of 8 correct.</p>
+    </section>
     <section>
       <h2>Entry fields</h2>
       <label class="campo" for="codigo">This week's code
         <input id="codigo" type="text" value="Sample" aria-invalid="true" aria-describedby="error-codigo">
       </label>
-      <p id="error-codigo" class="error">That code isn't valid. Ask your team lead for this week's code.</p>
+      <p id="error-codigo" class="error" role="alert"><i data-icono="alert-circle"></i>That code isn't valid. Ask your team lead for this week's code.</p>
     </section>
   </main>
   <script type="module">
+    import { colocarIconos } from "./js/iconos.js";
+    colocarIconos(document);
+    for (const enlace of document.querySelectorAll("[data-destino]")) {
+      enlace.addEventListener("click", () => {
+        document.querySelector("[aria-current]").removeAttribute("aria-current");
+        enlace.setAttribute("aria-current", "step");
+        document.getElementById(enlace.dataset.destino).scrollIntoView();
+      });
+    }
     const ofertas = {
       None: { equipo: 'Mossbeam Q2', filas: [['Fern Ridge', 168, 7], ['Fern Brook', 120, 11], ['Fern Path', 72, 15]] },
       'Tier 1': { equipo: 'Mossbeam Q2', filas: [['Fern Ridge', 252, 0], ['Fern Brook', 222, 2.5], ['Fern Path', 168, 7]] },
       'Tier 2': { equipo: 'Reedlight N4', filas: [['Fern Brook', 204, 4]] },
     };
-    const moneda = new Intl.NumberFormat('en-US', {
-      style: 'currency', currency: 'USD', minimumFractionDigits: 0, maximumFractionDigits: 2,
-    });
+    const enteros = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 });
+    const fracciones = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", minimumFractionDigits: 2 });
+    const moneda = valor => (Number.isInteger(valor) ? enteros : fracciones).format(valor);
     function mostrarOferta(condicion) {
       const { equipo, filas } = ofertas[condicion];
       document.querySelector('#equipo').textContent = equipo;
-      document.querySelector('#mensual').textContent = moneda.format(filas[0][2]);
+      document.querySelector('#mensual').textContent = moneda(filas[0][2]);
       document.querySelector('#mejor-plan').textContent = 'with ' + filas[0][0];
       const planes = document.querySelector('#planes');
       planes.replaceChildren();
@@ -88,8 +136,11 @@
         const detalle = document.createElement('dd');
         const importe = document.createElement('span');
         importe.className = 'importe';
-        importe.textContent = moneda.format(mensual) + '/mo';
-        detalle.append(moneda.format(descuento) + ' off', document.createElement('br'), importe);
+        importe.textContent = moneda(mensual) + '/mo';
+        const ahorro = document.createElement('span');
+        ahorro.className = 'rotulo';
+        ahorro.textContent = moneda(descuento) + ' off';
+        detalle.append(importe, ahorro);
         fila.append(nombre, detalle);
         planes.append(fila);
       }

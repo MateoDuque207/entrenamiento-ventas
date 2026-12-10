@@ -3,31 +3,41 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#000000">
+  <meta name="theme-color" content="#FFFFFF">
   <title>Sales training</title>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&amp;family=Big+Shoulders+Display:wght@700;800&amp;display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&amp;family=Inter+Tight:wght@700;800&amp;display=swap">
   <link rel="stylesheet" href="css/estilos.css">
 </head>
 <body class="aplicacion">
-  <header class="cabecera">
+  <header class="cabecera" hidden>
     <div class="franja">
-      <strong>Sales training</strong>
-      <span id="vendedor"></span>
+      <strong class="marca-logo">Sales training</strong>
+      <span class="identidad"><span class="iniciales" aria-hidden="true"></span><span id="vendedor"></span></span>
     </div>
   </header>
   <main id="app" class="portada">
     <div class="presentacion">
-      <h1 class="titulo-entrada">Sales training</h1>
+      <span class="marca-logo">Sales training</span>
+      <h1 class="titulo-entrada">Sales<br>training</h1>
       <p>Learn this month's plans and phone deals, then take a short quiz.</p>
+      <ol class="pasos">
+        <li><span aria-hidden="true">01</span><i data-icono="book-open"></i>Read the material</li>
+        <li><span aria-hidden="true">02</span><i data-icono="list-checks"></i>Take the quiz</li>
+        <li><span aria-hidden="true">03</span><i data-icono="check"></i>See your score</li>
+      </ol>
     </div>
-    <form id="entrada" novalidate>
-      <label class="campo">Your first and last name<input id="nombre" autocomplete="name" required></label>
-      <label class="campo">This week's code<input id="codigo" autocomplete="off" spellcheck="false" required></label>
-      <p id="error" class="error" role="alert"></p>
-      <button class="boton principal" type="submit">Enter</button>
-    </form>
+    <div class="panel-acceso">
+      <form id="entrada" novalidate>
+        <h2>Start your training</h2>
+        <p class="ayuda">Use the code your team lead sent you this week.</p>
+        <label class="campo">Your first and last name<input id="nombre" autocomplete="name" required></label>
+        <label class="campo">This week's code<input id="codigo" autocomplete="off" spellcheck="false" required></label>
+        <p id="error" class="error" role="alert"></p>
+        <button class="boton principal" type="submit">Enter <i data-icono="arrow-right"></i></button>
+        <p class="pie-acceso">Questions? Ask your team lead.</p>
+      </form>
+    </div>
   </main>
-  <footer class="pie">Questions? Ask your team lead.</footer>
   <script type="module" src="js/app.js"></script>
 </body>
 </html>
