@@ -280,6 +280,14 @@ tbody tr:nth-child(even) .rotulo { color: var(--tinta); }
 .lista-ciclo li { align-items: center; }
 .tabla-bloque { overflow-x: auto; }
 .tabla-bloque .numerica { text-align: right; font-variant-numeric: tabular-nums; }
+@media (width < 600px) {
+  .lista-acronimo li {
+    display: grid;
+    grid-template-columns: var(--e-7) minmax(0, 1fr);
+    column-gap: var(--e-3);
+  }
+  .lista-acronimo .grande { grid-row: span 2; align-self: center; margin-bottom: 0; }
+}
 @media (min-width: 600px) {
   .lista-acronimo, .lista-cifras { grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr)); }
   .lista-cifras li { padding-right: var(--e-5); }
