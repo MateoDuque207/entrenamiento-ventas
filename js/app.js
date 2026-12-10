@@ -7,6 +7,9 @@ const nombre = document.querySelector("#nombre");
 const codigo = document.querySelector("#codigo");
 const error = document.querySelector("#error");
 const boton = entrada.querySelector("button");
+const avisoCarga = elemento("p", "", "aviso-carga");
+avisoCarga.setAttribute("role", "status");
+boton.after(avisoCarga);
 const estado = {};
 colocarIconos(document);
 
@@ -430,7 +433,13 @@ entrada.addEventListener("submit", async evento => {
     return;
   }
   boton.disabled = true;
+  boton.setAttribute("aria-busy", "true");
+  boton.replaceChildren(elemento("span", "Loading your training…"), icono("loader-circle"));
   nombre.readOnly = codigo.readOnly = true;
+  const temporizadorCarga = setTimeout(() => {
+    avisoCarga.textContent = "Still loading. This can take a few seconds.";
+  }, 4000);
+  let reintentar = false;
   try {
     const material = await getContenido(clave);
     if (material.error === "codigo_invalido") {
@@ -439,7 +448,7 @@ entrada.addEventListener("submit", async evento => {
     }
     if (!material.ok) {
       mostrarError(error, "Couldn't load the training. Try again in a moment.");
-      boton.textContent = "Try again";
+      reintentar = true;
       return;
     }
     const partes = vendedor.split(/\s+/);
@@ -455,8 +464,13 @@ entrada.addEventListener("submit", async evento => {
     mostrarMaterial(material);
   } catch {
     mostrarError(error, "Couldn't connect. Check your internet and try again.");
-    boton.textContent = "Try again";
+    reintentar = true;
   } finally {
+    clearTimeout(temporizadorCarga);
+    avisoCarga.textContent = "";
+    boton.removeAttribute("aria-busy");
+    if (reintentar) boton.textContent = "Try again";
+    else boton.replaceChildren(elemento("span", "Enter"), icono("arrow-right"));
     boton.disabled = false;
     nombre.readOnly = codigo.readOnly = false;
   }

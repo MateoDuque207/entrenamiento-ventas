@@ -188,6 +188,8 @@ Anillo de foco global: `outline: 2px solid var(--tinta); outline-offset: 3px`. S
 
 ## 12. Transiciones
 
+Al solicitar el material, el botón de entrada se deshabilita y marca `aria-busy="true"`. Muestra «Loading your training…» con el icono Lucide `loader-circle`, que gira cada 800 ms con velocidad lineal. Con movimiento reducido, el icono queda fijo. Si la espera supera 4 segundos, debajo del botón aparece «Still loading. This can take a few seconds.» en una región con `role="status"`. Al finalizar o fallar, desaparece el aviso y el botón recupera su estado interactivo.
+
 - Cambios de estado: color, borde y fondo en `--t-rapido`, con `--curva`.
 - Al cambiar de pantalla: el contenido entra con opacidad de 0 a 1 y un desplazamiento de 8 px en `--t-normal`. Solo eso.
 - Resultado: la nota cuenta de 0 a su valor en 600 ms, una sola vez.
