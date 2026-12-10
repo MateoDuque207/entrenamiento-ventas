@@ -155,7 +155,7 @@ En el móvil los botones principales ocupan el ancho completo. En PC tienen anch
 
 El título opcional es un h2 sobre el bloque. El texto libre alterna párrafos y viñetas. Los pasos llevan números de dos dígitos en Inter Tight junto al título en negrita y el detalle debajo.
 
-Cada tarjeta de acrónimo destaca la letra en Inter Tight, seguida por la palabra en negrita y la explicación. Las tarjetas se apilan en móvil y se distribuyen en fila cuando hay espacio. En el diálogo, Rep habla desde la derecha en blanco sobre `--tinta`. Los demás turnos van a la izquierda sobre `--niebla`. Las acotaciones van en cursiva y `--tinta-2`.
+Cada tarjeta de acrónimo destaca la letra en Inter Tight, seguida por la palabra en negrita y la explicación. Por debajo de 600 px, las tarjetas se apilan. Dentro de cada tarjeta, la letra se centra verticalmente en una columna izquierda de 48 px y la palabra aparece encima de la explicación a la derecha. Desde 600 px, la letra aparece encima del texto y las tarjetas se distribuyen en fila cuando hay espacio. En el diálogo, Rep habla desde la derecha en blanco sobre `--tinta`. Los demás turnos van a la izquierda sobre `--niebla`. Las acotaciones van en cursiva y `--tinta-2`.
 
 El guion usa Inter Tight de 20 px en móvil y 24 px desde 1024 px, con peso 600 e interlineado 1,3. Lleva icono quote y filete izquierdo de 4 px en `--rojo`. Las listas positiva y negativa usan check en `--exito` y x en `--error`. Una pareja consecutiva comparte fila desde 600 px.
 
