@@ -34,8 +34,10 @@
   --r-pildora: 999px;   /* botones, chips */
 
   /* Movimiento */
+  --t-instante: 100ms;
   --t-rapido: 150ms;
   --t-normal: 200ms;
+  --t-lento: 280ms;
   --curva: cubic-bezier(.2, 0, 0, 1);
 
   /* Layout */
@@ -65,14 +67,20 @@ button { cursor: pointer; }
 .presentacion :focus-visible { outline-color: var(--papel); }
 
 .boton, .condicion, .opcion, .campo input {
-  transition: background-color var(--t-rapido) var(--curva), border-color var(--t-rapido) var(--curva), transform var(--t-rapido) var(--curva);
+  transition-property: background-color, border-color, transform;
+  transition-duration: var(--t-rapido);
+  transition-timing-function: var(--curva);
 }
 .boton, .condicion {
   display: inline-flex; align-items: center; justify-content: center; gap: var(--e-2);
   min-height: var(--e-7); border: 1px solid var(--tinta); border-radius: var(--r-pildora);
   padding: 0 calc(var(--e-5) + var(--e-1)); font: 700 15px/1.2 var(--fuente-texto); letter-spacing: .01em;
 }
-.boton { width: 100%; text-decoration: none; }
+.opcion { transition-property: background-color, border-color, transform, color; }
+.boton {
+  width: 100%; text-decoration: none;
+  transition-duration: var(--t-rapido), var(--t-rapido), var(--t-instante);
+}
 .principal { background: var(--tinta); color: var(--papel); }
 .principal:hover { background: color-mix(in srgb, var(--tinta) 80%, var(--papel)); }
 .secundario, .condicion { color: var(--tinta); background: var(--papel); }
@@ -351,12 +359,28 @@ tbody tr:nth-child(even) .rotulo { color: var(--tinta); }
   html:has(.material) { --escala-material: 1.2; font-size: 120%; }
 }
 
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .boton :is(.ico-arrow-left, .ico-arrow-right) { transition: transform var(--t-rapido) var(--curva); }
+  .boton:not(:disabled):hover .ico-arrow-right { transform: translateX(3px); }
+  .boton:not(:disabled):hover .ico-arrow-left { transform: translateX(-3px); }
+}
+
+@keyframes revelarPrecios {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
 @keyframes girar {
   to { transform: rotate(360deg); }
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .contenido-material, .evaluacion > *, .panel-acceso { animation: aparecer var(--t-normal) var(--curva); }
+  .contenido-material, .evaluacion > *, .presentacion, .panel-acceso { animation: aparecer var(--t-normal) var(--curva); }
+  .panel-acceso { animation-delay: 50ms; animation-fill-mode: backwards; }
+  .cambio-condicion { animation: revelarPrecios 160ms var(--curva); }
+  .indice-material button { transition: background-color var(--t-rapido) var(--curva), color var(--t-rapido) var(--curva); }
+  .progreso::-webkit-progress-value { transition: width var(--t-lento) var(--curva); }
+  .progreso::-moz-progress-bar { transition: width var(--t-lento) var(--curva); }
   #entrada .ico-loader-circle { animation: girar 800ms linear infinite; }
 }
 

@@ -59,8 +59,10 @@ Todo color, radio, espacio y tiempo sale de estas variables. Nada de valores sue
   --r-pildora: 999px;   /* botones, chips */
 
   /* Movimiento */
+  --t-instante: 100ms;
   --t-rapido: 150ms;
   --t-normal: 200ms;
+  --t-lento: 280ms;
   --curva: cubic-bezier(.2, 0, 0, 1);
 
   --riel-fondo: #080808;
@@ -186,14 +188,16 @@ Acrónimo, cifras, ciclo y tabla pueden usar todo el ancho. Las cifras miden 56 
 
 Anillo de foco global: `outline: 2px solid var(--tinta); outline-offset: 3px`. Sobre fondo rojo: `outline-color: var(--papel)`. Los títulos enfocados por código no muestran anillo (`:focus:not(:focus-visible)`).
 
-## 12. Transiciones
+## 12. Movimiento
 
-Al solicitar el material, el botón de entrada se deshabilita y marca `aria-busy="true"`. Muestra «Loading your training…» con el icono Lucide `loader-circle`, que gira cada 800 ms con velocidad lineal. Con movimiento reducido, el icono queda fijo. Si la espera supera 4 segundos, debajo del botón aparece «Still loading. This can take a few seconds.» en una región con `role="status"`. Al finalizar o fallar, desaparece el aviso y el botón recupera su estado interactivo.
+La animación nunca retrasa la acción. El contenido, la selección y el foco cambian al activar el control. La curva principal es `--curva` (`cubic-bezier(.2, 0, 0, 1)`).
 
-- Cambios de estado: color, borde y fondo en `--t-rapido`, con `--curva`.
-- Al cambiar de pantalla: el contenido entra con opacidad de 0 a 1 y un desplazamiento de 8 px en `--t-normal`. Solo eso.
-- Resultado: la nota cuenta de 0 a su valor en 600 ms, una sola vez.
-- Con `prefers-reduced-motion: reduce` no hay desplazamientos ni conteos; los cambios son inmediatos.
+- Los estados de controles y del índice cambian de color en `--t-rapido` (150 ms). Al pulsar, el botón escala a .98 en `--t-instante` (100 ms). Con un puntero que admite hover, la flecha avanza 3 px en su dirección en 150 ms.
+- La portada entra una vez con opacidad y 8 px de desplazamiento en `--t-normal` (200 ms). El panel de acceso empieza 50 ms después. Las secciones y el examen usan la misma entrada.
+- El relleno nativo de progreso pasa del valor anterior al actual en `--t-lento` (280 ms) cuando el navegador interpola su ancho. La pista conserva sus dimensiones.
+- Cambiar de condición revela las etiquetas mediante opacidad en 160 ms. Los precios aparecen con su valor final. La nota del examen cuenta una vez durante 600 ms.
+- Durante la carga, el botón deshabilitado indica `aria-busy="true"` y el loader gira cada 800 ms con velocidad lineal. A los cuatro segundos aparece el aviso de espera en la región de estado. Al finalizar se retira el aviso.
+- Con `prefers-reduced-motion: reduce`, el loader permanece fijo, las transiciones y entradas se omiten y tanto progreso como nota muestran el valor final de inmediato. El desplazamiento de la página nunca dispara animaciones.
 
 ## 13. Accesibilidad
 

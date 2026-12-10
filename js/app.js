@@ -11,6 +11,10 @@ const avisoCarga = elemento("p", "", "aviso-carga");
 avisoCarga.setAttribute("role", "status");
 boton.after(avisoCarga);
 const estado = {};
+const progresoAnterior = new Map();
+// Firefox actualiza el relleno nativo sin interpolar su ancho.
+const animaProgreso = CSS.supports("selector(::-webkit-progress-value)");
+const movimientoReducido = matchMedia("(prefers-reduced-motion: reduce)");
 colocarIconos(document);
 
 try {
@@ -129,18 +133,20 @@ function ofertasEquipos(promos, moneda) {
   const grupo = elemento("div", "", "condiciones");
   grupo.setAttribute("role", "radiogroup");
   grupo.setAttribute("aria-labelledby", rotulo.id);
-  const etiquetas = elemento("div");
+  let etiquetas = elemento("div");
   seccion.append(rotulo, grupo, etiquetas);
   const porCondicion = agrupar(promos, "trade_in");
   const condiciones = ["None", "Tier 1", "Tier 2"].filter(valor => porCondicion.has(valor));
 
-  function elegir(condicion) {
+  function elegir(condicion, animar = false) {
     for (const boton of grupo.children) {
       const elegido = boton.value === condicion;
       boton.setAttribute("aria-checked", String(elegido));
       boton.tabIndex = elegido ? 0 : -1;
     }
-    etiquetas.replaceChildren();
+    const nuevas = elemento("div", "", animar ? "cambio-condicion" : "");
+    etiquetas.replaceWith(nuevas);
+    etiquetas = nuevas;
     for (const [categoria, filas] of agrupar(porCondicion.get(condicion), "categoria")) {
       const cuadricula = elemento("div", "", "cuadricula-equipos");
       const equipos = agrupar(filas, "equipo");
@@ -162,7 +168,7 @@ function ofertasEquipos(promos, moneda) {
       boton.replaceChildren(elemento("span", "Trade-in ", "prefijo-condicion"), elemento("span", condicion));
       boton.setAttribute("aria-label", "Trade-in " + condicion);
     }
-    boton.addEventListener("click", () => elegir(condicion));
+    boton.addEventListener("click", () => elegir(condicion, boton.getAttribute("aria-checked") !== "true"));
     grupo.append(boton);
   }
   habilitarFlechas(grupo);
@@ -191,12 +197,24 @@ function crearProgreso(tipo, actual, total) {
   const avance = elemento("progress", "", "progreso");
   avance.id = "avance";
   avance.max = total;
+  const anterior = progresoAnterior.get(tipo) ?? actual;
+  progresoAnterior.set(tipo, actual);
   avance.value = actual;
+  if (animaProgreso && anterior !== actual && !movimientoReducido.matches) {
+    avance.setAttribute("aria-valuenow", String(actual));
+    avance.value = anterior;
+    requestAnimationFrame(() => {
+      if (!avance.isConnected) return;
+      avance.getBoundingClientRect(); // Establece el ancho inicial del relleno nativo.
+      avance.value = actual;
+    });
+  }
   progreso.append(rotulo, avance);
   return progreso;
 }
 
 function mostrarMaterial(material) {
+  progresoAnterior.delete("Section");
   const opciones = { style: "currency", currency: material.moneda };
   const enteros = new Intl.NumberFormat("en-US", { ...opciones, maximumFractionDigits: 0, minimumFractionDigits: 0 });
   const fracciones = new Intl.NumberFormat("en-US", { ...opciones, minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -215,26 +233,31 @@ function mostrarMaterial(material) {
     secciones.push({ titulo: "Discounts", mostrar: () => tablaDescuentos(material.descuentos) });
   }
 
+  const principal = document.querySelector("#app");
+  principal.className = "material";
+  const lateral = elemento("div", "", "lateral");
+  const navegacion = elemento("nav", "", "indice-material");
+  navegacion.setAttribute("aria-label", "Sections");
+  for (const [posicion, destino] of secciones.entries()) {
+    const enlace = elemento("button", destino.titulo);
+    enlace.prepend(elemento("span", String(posicion + 1).padStart(2, "0")));
+    enlace.addEventListener("click", () => mostrar(posicion));
+    navegacion.append(enlace);
+  }
+  const zonaProgreso = elemento("div");
+  if (secciones.length) lateral.append(zonaProgreso, navegacion);
+  principal.replaceChildren(lateral);
   function mostrar(indice) {
-    const principal = document.querySelector("#app");
-    principal.className = "material";
-    const lateral = elemento("div", "", "lateral");
     const contenido = elemento("div", "", "contenido-material");
-    principal.replaceChildren(lateral, contenido);
+    lateral.nextElementSibling?.remove();
+    principal.append(contenido);
     const seccion = secciones[indice];
     const titulo = elemento("h1", seccion?.titulo || material.titulo);
     titulo.tabIndex = -1;
     if (seccion) {
-      const navegacion = elemento("nav", "", "indice-material");
-      navegacion.setAttribute("aria-label", "Sections");
-      for (const [posicion, destino] of secciones.entries()) {
-        const enlace = elemento("button", destino.titulo);
-        enlace.prepend(elemento("span", String(posicion + 1).padStart(2, "0")));
-        if (posicion === indice) enlace.setAttribute("aria-current", "step");
-        enlace.addEventListener("click", () => mostrar(posicion));
-        navegacion.append(enlace);
-      }
-      lateral.append(crearProgreso("Section", indice + 1, secciones.length), navegacion);
+      navegacion.querySelector("[aria-current]")?.removeAttribute("aria-current");
+      navegacion.children[indice].setAttribute("aria-current", "step");
+      zonaProgreso.replaceChildren(crearProgreso("Section", indice + 1, secciones.length));
       contenido.append(elemento("div", "Section " + String(indice + 1).padStart(2, "0"), "numero-seccion"), titulo, seccion.mostrar());
     } else {
       contenido.append(titulo);
@@ -262,6 +285,7 @@ function mostrarMaterial(material) {
 }
 
 function iniciarExamen(preguntas) {
+  progresoAnterior.delete("Question");
   const orden = [...preguntas];
   for (let i = orden.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
