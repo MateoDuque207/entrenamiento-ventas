@@ -123,12 +123,19 @@ a:not(.boton) { color: var(--tinta); text-underline-offset: .2em; }
 .ayuda { margin-top: var(--e-2); font-size: 15px; }
 .campo { display: grid; gap: var(--e-2); margin-top: var(--e-4); font: 700 15px/1.2 var(--fuente-texto); }
 .campo input { min-width: 0; width: 100%; height: calc(var(--e-7) + var(--e-1)); padding-inline: var(--e-4); background: var(--papel); border: 1px solid var(--tinta); border-radius: var(--r-control); font-size: 17px; font-weight: 400; }
-.campo input:focus { border-width: 2px; }
+.campo input { transition-property: background-color, border-color, transform, box-shadow; }
+.campo input:focus-visible {
+  outline: none;
+  border-color: var(--tinta);
+  box-shadow: inset 0 0 0 1px var(--tinta);
+}
 .campo input[aria-invalid="true"] { border: 2px solid var(--error); }
+.campo input[aria-invalid="true"]:focus-visible { box-shadow: none; }
 #codigo, .codigo { text-transform: uppercase; letter-spacing: .08em; font-variant-numeric: tabular-nums; }
 .error:not(:empty) { display: flex; gap: var(--e-2); align-items: baseline; color: var(--error); margin-top: var(--e-2); font-size: 14px; }
 .error .ico { align-self: flex-start; width: var(--e-4); height: var(--e-4); }
 #entrada .boton { width: 100%; margin-top: var(--e-5); }
+#entrada .boton[aria-busy="true"] { color: var(--tinta); }
 .aviso-carga:not(:empty) { margin-top: var(--e-2); color: var(--tinta-2); font-size: 14px; }
 .pie-acceso { margin-top: var(--e-5); border-top: 1px solid var(--filete); padding-top: var(--e-4); font-size: 13px; }
 
