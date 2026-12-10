@@ -429,7 +429,6 @@ function mostrarResultado({ nota, aprobado, correctas, total, falladas }) {
   titulo.setAttribute("aria-label", `Your score is ${nota}%.`);
   const cifra = elemento("span", `${nota}%`);
   cifra.setAttribute("aria-hidden", "true");
-  if (!aprobado) titulo.append(icono("alert-circle"));
   titulo.append(cifra);
   const veredicto = elemento("p", aprobado ? "You passed." : "You didn't pass this time.", "estado-nota");
   veredicto.prepend(icono(aprobado ? "check" : "alert-circle"));

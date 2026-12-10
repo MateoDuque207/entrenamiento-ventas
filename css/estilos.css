@@ -42,7 +42,7 @@ body { margin: 0; background: var(--papel); color: var(--tinta); font: 400 16px/
 h1, h2, h3, p, dl, dd { margin: 0; }
 h1, h2, h3, .precio, .importe, .nota { font-family: var(--fuente-titulo); }
 h1 { font-size: 36px; font-weight: 800; line-height: 1; letter-spacing: -.025em; }
-h2 { font-size: 24px; line-height: 1.1; letter-spacing: -.015em; }
+h2, h1.pregunta { font-weight: 700; font-size: 24px; line-height: 1.1; letter-spacing: -.015em; }
 h3 { font-size: 18px; line-height: 1.25; letter-spacing: -.01em; }
 p { max-width: 70ch; }
 main { overflow-wrap: anywhere; }
@@ -125,7 +125,7 @@ a:not(.boton) { color: var(--tinta); text-underline-offset: .2em; }
 .progreso::-moz-progress-bar { background: var(--rojo); }
 #rotulo-condicion { margin-top: var(--e-6); font-weight: 700; color: var(--tinta); }
 .condiciones { display: flex; gap: var(--e-2); flex-wrap: wrap; margin-top: var(--e-3); }
-.condicion { padding-inline: var(--e-4); }
+.condicion { display: inline-block; padding-inline: var(--e-4); }
 .condicion:hover { outline: 1px solid var(--tinta); outline-offset: calc(var(--e-1) / -2); }
 .condicion:focus-visible { outline: 2px solid var(--tinta); outline-offset: calc(var(--e-1) * .75); }
 .condicion[aria-checked="true"] { border-color: var(--rojo); background: var(--rojo); color: var(--papel); }
@@ -221,7 +221,7 @@ tbody tr:nth-child(even) .rotulo { color: var(--tinta); }
 @media (min-width: 1024px) {
   body { font-size: 17px; }
   h1 { font-size: 56px; }
-  h2 { font-size: 32px; }
+  h2, h1.pregunta { font-size: 32px; }
   h3 { font-size: 20px; }
   .portada { grid-template-columns: 7fr 5fr; }
   .presentacion { padding: var(--e-5) var(--e-7) var(--e-7); }
