@@ -121,6 +121,7 @@ a:not(.boton) { color: var(--tinta); text-underline-offset: .2em; }
 .error:not(:empty) { display: flex; gap: var(--e-2); align-items: baseline; color: var(--error); margin-top: var(--e-2); font-size: 14px; }
 .error .ico { align-self: flex-start; width: var(--e-4); height: var(--e-4); }
 #entrada .boton { width: 100%; margin-top: var(--e-5); }
+.aviso-carga:not(:empty) { margin-top: var(--e-2); color: var(--tinta-2); font-size: 14px; }
 .pie-acceso { margin-top: var(--e-5); border-top: 1px solid var(--filete); padding-top: var(--e-4); font-size: 13px; }
 
 .evaluacion { padding-block: var(--e-5) var(--e-8); }
@@ -350,8 +351,13 @@ tbody tr:nth-child(even) .rotulo { color: var(--tinta); }
   html:has(.material) { --escala-material: 1.2; font-size: 120%; }
 }
 
+@keyframes girar {
+  to { transform: rotate(360deg); }
+}
+
 @media (prefers-reduced-motion: no-preference) {
   .contenido-material, .evaluacion > *, .panel-acceso { animation: aparecer var(--t-normal) var(--curva); }
+  #entrada .ico-loader-circle { animation: girar 800ms linear infinite; }
 }
 
 @media (prefers-reduced-motion: reduce) {
