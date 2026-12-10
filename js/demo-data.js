@@ -1,13 +1,44 @@
+const planesDemo = [
+  { plan: "Pebble Six", incluye: "6 GB of data", precios: [37, 68, 93, 116] },
+  { plan: "Pebble Grove", incluye: "18 GB of data and hotspot access", precios: [49, 91, 126, 156] },
+  { plan: "Pebble Summit", incluye: "40 GB of data and hotspot access", precios: [63, 118, 165, 208] }
+];
+
+function ofertas(categoria, equipo, condicion, importes) {
+  return importes.map(([plan, descuento, mensual]) => ({
+    categoria, equipo, plan, trade_in: condicion, descuento, mensual,
+    condicion: "With a new line", notas: ""
+  }));
+}
+
 const material = {
   ok: true, titulo: "Sales training", moneda: "USD", nota_minima: 80,
-  contenido: [{ seccion: "First contact", titulo: "Ask about usage",
-    texto: "Ask how many phone lines the customer needs." }],
-  planes: [{ producto: "Sample line", plan: "Pebble Six", incluye: "6 GB of data", notas: "" }],
-  precios: [{ producto: "Sample line", plan: "Pebble Six", lineas: 1, precio: 37, notas: "" }],
-  promos: [{ categoria: "Sample phones", equipo: "Pebble Kite", plan: "Pebble Six",
-    trade_in: "None", descuento: 73, mensual: 9, condicion: "", notas: "" }],
-  descuentos: [{ nombre: "Pair discount", aplica_a: "Sample line", lineas: "2",
-    descuento: "$4 off per month", notas: "" }],
+  contenido: [
+    { seccion: "First contact", titulo: "Ask about usage",
+      texto: "Ask how many phone lines the customer needs.\nFind out how each person uses their phone." },
+    { seccion: "First contact", titulo: "Compare the plans",
+      texto: "Ask about these needs:\n- Monthly data\n- Hotspot access\nUse the answers to narrow down the plans." },
+    { seccion: "Trade-in checks", titulo: "Check the device",
+      texto: "Tier 1 devices power on and have an intact screen.\nTier 2 devices power on but have screen damage." }
+  ],
+  planes: planesDemo.map(({ plan, incluye }) => ({ producto: "Sample line", plan, incluye, notas: "" })),
+  precios: planesDemo.flatMap(({ plan, precios }) => precios.map((precio, indice) => ({
+    producto: "Sample line", plan, lineas: indice + 1, precio, notas: ""
+  }))),
+  promos: [
+    ...ofertas("Field phones", "Pebble Kite", "None", [
+      ["Pebble Six", 73, 9], ["Pebble Grove", 121, 5], ["Pebble Summit", 151, 2.5]
+    ]),
+    ...ofertas("Field phones", "Pebble Kite", "Tier 1", [["Pebble Summit", 181, 0]]),
+    ...ofertas("Field phones", "Pebble Lark", "None", [["Pebble Six", 61, 12]]),
+    ...ofertas("Pocket phones", "Pebble Wren", "None", [["Pebble Grove", 97, 8]]),
+    ...ofertas("Pocket phones", "Pebble Wren", "Tier 2", [["Pebble Grove", 145, 4]])
+  ],
+  descuentos: [
+    { nombre: "Pair discount", aplica_a: "Sample line", lineas: "2", descuento: "$4 off per month", notas: "" },
+    { nombre: "Trio discount", aplica_a: "Pebble Grove", lineas: "3", descuento: "$7 off per month", notas: "New lines only" },
+    { nombre: "Group discount", aplica_a: "Pebble Summit", lineas: "4", descuento: "$11 off per month", notas: "" }
+  ],
   preguntas: [{ id: "P01", tema: "Plans", pregunta: "How much data comes with Pebble Six?",
     opciones: { A: "3 GB", B: "6 GB" } }]
 };

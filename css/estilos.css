@@ -30,9 +30,10 @@ main {
 }
 section + section { border-top: 2px solid var(--linea); margin-top: 40px; padding-top: 32px; }
 h1, h2, h3, p { margin: 0; }
-h1, h2, h3, .precio, td:last-child { font-family: var(--cartel); line-height: 1.05; }
+h1, h2, h3, .precio { font-family: var(--cartel); line-height: 1.05; }
 h1, h2, h3 { font-size: 28px; margin: 24px 0 16px; }
-.titulo-entrada { font-size: 44px; }
+#app h1[tabindex="-1"], .titulo-entrada { font-size: 44px; }
+h1[tabindex="-1"]:focus:not(:focus-visible) { outline: none; }
 @media (min-width: 768px) {
   .titulo-entrada { font-size: 64px; }
 }
@@ -115,7 +116,7 @@ caption, th, td { text-align: left; padding: 8px 4px; }
 caption { font-weight: 700; }
 th, td { border-bottom: 1px solid var(--linea); }
 td:last-child, th:last-child { text-align: right; }
-td:last-child { font-size: 20px; font-weight: 700; }
+
 .opciones { display: grid; gap: 8px; }
 .opcion {
   display: flex;
@@ -134,3 +135,27 @@ td:last-child { font-size: 20px; font-weight: 700; }
 
 #entrada .campo + .campo { margin-top: 16px; }
 #entrada button:disabled { opacity: .65; cursor: wait; }
+
+.soporte + .soporte, table + table { margin-top: 20px; }
+.boton.principal:disabled { opacity: .65; }
+
+.comparativa { overflow-x: auto; margin-top: 20px; }
+.comparativa th:not(:first-child), .comparativa td { min-width: 5.25rem; text-align: right; }
+.comparativa .importe { white-space: nowrap; }
+.campo-descuento { display: none; }
+
+@media (max-width: 440px) {
+  .descuentos thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .descuentos tbody, .descuentos tr { display: block; }
+  .descuentos tr { padding: 12px 0; border-bottom: 1px solid var(--linea); }
+  .descuentos th, .descuentos td { border: 0; text-align: left; }
+  .descuentos th { display: block; font-size: 20px; }
+  .descuentos td { display: grid; grid-template-columns: 5rem 1fr; padding-block: 3px; }
+  .campo-descuento { display: block; }
+}

@@ -314,7 +314,7 @@ Todo en inglés. Estos son los textos exactos.
 
 Si falla el envío del examen, las respuestas se quedan en memoria y "Try again" reenvía sin repetir el examen. "Submit exam" se desactiva mientras se envía, para evitar el doble envío.
 
-Los precios se formatean con `Intl.NumberFormat("en-US", { style: "currency", currency: moneda, minimumFractionDigits: 0, maximumFractionDigits: 2 })`, así salen `$0`, `$2.50` y `$930`.
+Los precios se formatean con `Intl.NumberFormat("en-US", { style: "currency", currency: moneda, minimumFractionDigits: decimales, maximumFractionDigits: decimales })`. Se usa `decimales = Number.isInteger(valor) ? 0 : 2` para mostrar importes como `$0`, `$2.50` y `$930`.
 
 ## Criterios de aceptación de v1
 
