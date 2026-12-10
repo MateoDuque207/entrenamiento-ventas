@@ -134,3 +134,6 @@ td:last-child { font-size: 20px; font-weight: 700; }
 
 #entrada .campo + .campo { margin-top: 16px; }
 #entrada button:disabled { opacity: .65; cursor: wait; }
+
+.soporte + .soporte, table + table { margin-top: 20px; }
+.boton.principal:disabled { opacity: .65; }
