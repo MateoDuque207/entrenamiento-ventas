@@ -63,7 +63,16 @@ Todo color, radio, espacio y tiempo sale de estas variables. Nada de valores sue
   --t-normal: 200ms;
   --curva: cubic-bezier(.2, 0, 0, 1);
 
+  --riel-fondo: #080808;
+  --riel-activo: #262626;
+  --riel-hover: #1A1A1A;
+  --riel-texto: #FFFFFF;
+  --riel-texto-2: #C4C4C4;
+  --riel-numero: #A0A0A0;
+  --riel-pista: #3A3A3A;
+
   /* Layout */
+  --escala-material: 1;
   --ancho-riel: 18rem;
   --ancho-comp: 82.5rem;
   --ancho-max: 1232px;
@@ -110,8 +119,8 @@ Reglas: los titulares van en sentence case, sin mayúsculas sostenidas. Las cifr
 - Grid de 12 columnas en PC con medianil de 24 px.
 - **Portada (PC, ≥ 1024 px):** dos paneles a pantalla completa. Panel de marca a la izquierda (7 columnas, fondo `--rojo`, alto completo) y panel de acceso a la derecha (5 columnas, fondo blanco). La composición es asimétrica a propósito: el peso visual está en el rojo y la acción en el blanco.
 - **Portada (móvil):** el panel rojo se vuelve una banda arriba (unos 45 % del alto de pantalla) y el formulario va debajo, en blanco.
-- Desde 1024 px el riel ocupa 18 rem en el borde izquierdo. Fondo niebla, filete derecho y posición sticky debajo del encabezado. El logo y el progreso tienen 1,5 rem de margen. El índice numera las secciones disponibles desde 01. Cada fila mide al menos 48 px. La activa tiene fondo blanco, texto 700 y filete rojo izquierdo de 3 px.
-- La composición se centra dentro del espacio disponible. Su ancho útil máximo es 82,5 rem y su padding lateral es `clamp(3rem, 4.5vw, 7.5rem)`. El h1 y su regla negra de 2 px abarcan la composición. La lectura llega a 45 rem. Desde 1500 px comparte fila con un margen de hasta 34 rem separado por 3,5 rem. Desde 2200 px la raíz del material escala al 120 % sobre la base de 16 px.
+- Desde 1024 px el riel negro ocupa 18 rem y queda fijo con posición sticky bajo la cabecera blanca. La marca de cabecera mide 26 px con espaciado de letras de -.035em. El rótulo usa `--riel-texto-2` y la pista de progreso usa `--riel-pista` con valor rojo. Cada fila del índice mide al menos 48 px, con texto blanco y número en `--riel-numero`.
+- En escritorio la composición se ancla a la izquierda. El material usa `--ancho-comp: 90rem` y un margen interior de 4,25 rem (68 px con raíz de 16 px). El h1 y su regla negra de 2 px abarcan la composición. La lectura llega a 45 rem. Desde 1500 px comparte fila con un margen de hasta 34 rem separado por 3,5 rem. Desde 2200 px la raíz del material escala al 120 % sobre la base de 16 px y el margen interior alcanza 81,6 px. Los espacios editoriales definidos en píxeles usan el multiplicador `--escala-material`, que pasa de 1 a 1,2 en ese mismo umbral.
 - En material, h1 de 36/56 px, h2 de 28 px, h3 de 20 px y cuerpo de 17 px con interlineado 1,6. Sobre el título aparece el número de sección en sentence case, 15 px y tinta secundaria.
 - Previous section y Next section usan botones secundario y principal. En móvil Next section aparece primero. La última sección conduce al examen.
 - **Examen y resultado (PC):** una columna de `--ancho-lectura` (720 px) centrada, sin tarjeta alrededor; el aire viene del fondo blanco.
@@ -119,7 +128,7 @@ Reglas: los titulares van en sentence case, sin mayúsculas sostenidas. Las cifr
 ## 6. Encabezado
 
 - Alto `--alto-cabecera`, fondo blanco, filete inferior `--filete`.
-- Izquierda: `.marca-logo` (logo oficial cuando exista) o el texto "Sales training" en `--fuente-titulo` 800, 20 px.
+- Izquierda: `.marca-logo` (logo oficial cuando exista) o el texto "Sales training" en `--fuente-titulo` 800, a 20 px y desde 1024 px a 26 px con espaciado de -.035em.
 - Derecha, después de entrar: las iniciales del vendedor en un círculo negro de 32 px con texto blanco, y su nombre al lado (solo en PC).
 - En la portada, el encabezado se superpone al panel rojo con texto blanco (sin fondo).
 
@@ -173,7 +182,7 @@ Acrónimo, cifras, ciclo y tabla pueden usar todo el ancho. Las cifras miden 56 
 | Botón | Ver tabla de botones | Anillo global | — |
 | Chip de condición | Borde 2 px | Anillo global | Fondo `--rojo`, texto blanco |
 | Opción de respuesta | Borde `--tinta` | Anillo global | Borde 2 px `--tinta`, círculo de la letra relleno en negro con letra blanca |
-| Sección del índice | Texto subrayado | Anillo global | Barra de 3 px `--rojo` a la izquierda, texto 700 |
+| Sección del índice | Subrayado sobre `--riel-hover` | Anillo blanco | Fondo `--riel-activo`, barra izquierda de 3 px `--rojo`, número blanco y texto blanco 700 |
 
 Anillo de foco global: `outline: 2px solid var(--tinta); outline-offset: 3px`. Sobre fondo rojo: `outline-color: var(--papel)`. Los títulos enfocados por código no muestran anillo (`:focus:not(:focus-visible)`).
 

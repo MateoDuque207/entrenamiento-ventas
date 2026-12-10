@@ -12,6 +12,14 @@
   --exito: #008331;         /* aprobado y respuesta correcta */
   --error: #D0001B;         /* errores; siempre con icono y texto */
 
+  --riel-fondo: #080808;
+  --riel-activo: #262626;
+  --riel-hover: #1A1A1A;
+  --riel-texto: #FFFFFF;
+  --riel-texto-2: #C4C4C4;
+  --riel-numero: #A0A0A0;
+  --riel-pista: #3A3A3A;
+
   /* Tipografía */
   --fuente-titulo: "Inter Tight", "Helvetica Neue", Arial, sans-serif;
   --fuente-texto: "Inter", "Helvetica Neue", Arial, sans-serif;
@@ -298,21 +306,26 @@ tbody tr:nth-child(even) .rotulo { color: var(--tinta); }
   #entrada { max-width: 400px; }
   #entrada .boton, .pie-acceso { margin-top: var(--e-6); }
   .franja { padding-inline: var(--e-7); }
+  .cabecera .marca-logo { font-size: 26px; letter-spacing: -.035em; }
+  .material .lateral .rotulo { color: var(--riel-texto-2); }
+  .material .lateral .progreso { background: var(--riel-pista); }
+  .material .lateral .progreso::-webkit-progress-bar { background: var(--riel-pista); }
+  .material .lateral :focus-visible { outline-color: var(--riel-texto); }
   .indice-material { display: grid; margin-top: var(--e-5); padding-block: var(--e-1); gap: calc(var(--e-1) * var(--escala-material)); }
-  .indice-material button { display: flex; align-items: center; gap: var(--e-3); min-height: var(--e-7); padding: var(--e-3) var(--e-4); background: transparent; text-align: left; border: 0; border-left: 3px solid transparent; min-width: 0; overflow-wrap: anywhere; font-size: 15px; }
-  .indice-material button > span { flex: 0 0 2ch; font: 700 13px/1 var(--fuente-titulo); font-variant-numeric: tabular-nums; color: var(--tinta-2); }
-  .indice-material button[aria-current] > span { color: var(--tinta); }
-  .indice-material button:hover { text-decoration: underline; }
-  .indice-material button[aria-current] { border-color: var(--rojo); background: var(--papel); font-weight: 700; }
+  .indice-material button { display: flex; align-items: center; gap: var(--e-3); min-height: var(--e-7); padding: var(--e-3) var(--e-4); background: transparent; color: var(--riel-texto); text-align: left; border: 0; border-left: 3px solid transparent; min-width: 0; overflow-wrap: anywhere; font-size: 15px; }
+  .indice-material button > span { flex: 0 0 2ch; font: 700 13px/1 var(--fuente-titulo); font-variant-numeric: tabular-nums; color: var(--riel-numero); }
+  .indice-material button[aria-current] > span { color: var(--riel-texto); }
+  .indice-material button:hover { background: var(--riel-hover); text-decoration: underline; }
+  .indice-material button[aria-current] { border-color: var(--rojo); background: var(--riel-activo); font-weight: 700; }
   .cuadricula-equipos { grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); }
   .precio { font-size: 64px; }
   .evaluacion { padding-block: var(--e-8); }
   .navegacion { margin-top: var(--e-8); }
   .bloque-guion { font-size: 24px; }
   body:has(.material) .franja { max-width: none; padding-inline: calc(var(--e-5) * var(--escala-material)); }
-  .material { grid-template-columns: var(--ancho-riel) minmax(0,1fr); }
-  .material .lateral { position: sticky; align-self: start; overflow-y: auto; top: var(--alto-cabecera); height: calc(100dvh - var(--alto-cabecera)); padding: calc(var(--e-6) * var(--escala-material)) calc(var(--e-5) * var(--escala-material)); background: var(--niebla); border-right: 1px solid var(--filete); }
-  .contenido-material { --margen: clamp(calc(var(--e-7) * var(--escala-material)),4.5vw,7.5rem); padding-block-start: calc(var(--e-7) * var(--escala-material)); }
+  .material { --ancho-comp: 90rem; grid-template-columns: var(--ancho-riel) minmax(0,1fr); }
+  .material .lateral { position: sticky; align-self: start; overflow-y: auto; top: var(--alto-cabecera); height: calc(100dvh - var(--alto-cabecera)); padding: calc(var(--e-6) * var(--escala-material)) calc(var(--e-5) * var(--escala-material)); background: var(--riel-fondo); }
+  .contenido-material { --margen: 4.25rem; margin-inline: 0 auto; padding-block-start: calc(var(--e-7) * var(--escala-material)); }
   .material h1 { font-size: 3.5rem; }
   .lista-acronimo { grid-template-columns: repeat(4,minmax(0,1fr)); }
   .lista-acronimo li { border-bottom: 0; }
