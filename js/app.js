@@ -438,7 +438,7 @@ function mostrarResultado({ nota, aprobado, correctas, total, falladas }) {
   if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
     const inicio = performance.now();
     function contar(ahora) {
-      const avance = Math.min(1, (ahora - inicio) / 600);
+      const avance = Math.max(0, Math.min(1, (ahora - inicio) / 600));
       cifra.textContent = Math.round(avance * nota) + "%";
       if (avance < 1 && cifra.isConnected) requestAnimationFrame(contar);
     }
