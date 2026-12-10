@@ -2,7 +2,17 @@ const material = {
   ok: true, titulo: "Sales training", moneda: "USD", nota_minima: 80,
   contenido: [
     { seccion: "Welcome", titulo: "Before you practice", tipo: "texto", texto: "Pair up for a short practice round.\n- Choose a rep and a customer.\n- Swap roles after each conversation." },
+    { seccion: "Welcome", titulo: "", tipo: "nota", texto: "Keep a tally on paper while your partner speaks." },
     { seccion: "Welcome", titulo: "One practice round", tipo: "cifras", texto: "6 | Greetings\n3 | Conversations\n1 | Agreed follow-up" },
+    { seccion: "Welcome", titulo: "Practice log", tipo: "tabla", texto: "Activity | Minutes\nConversation | 4\nFeedback | 2" },
+    { seccion: "Welcome", titulo: "Compare your notes", tipo: "texto", texto: "After the round, name one question that helped you understand your partner." },
+    { seccion: "Practice method", titulo: "Work through PACE", tipo: "acronimo", texto: "P | Prepare | Choose one question.\nA | Ask | Invite a specific example.\nC | Check | Repeat what you heard.\nE | End | Agree on a next step." },
+    { seccion: "Practice method", titulo: "Find a starting point", tipo: "pasos", texto: "Listen | Ask about a recent experience.\nClarify | Check which detail matters most." },
+    { seccion: "Practice method", titulo: "", tipo: "guion", texto: "Could you walk me through the last time that happened?" },
+    { seccion: "Practice method", titulo: "Practice exchange", tipo: "dialogo", texto: "Rep: What would you change about your current setup?\nPause for a moment.\nCustomer: I would like fewer interruptions." },
+    { seccion: "Practice method", titulo: "Try this", tipo: "positivo", texto: "Ask what interrupts their day.\nGive them time to answer." },
+    { seccion: "Practice method", titulo: "Avoid this", tipo: "negativo", texto: "Guess the cause.\nJump straight to a price." },
+    { seccion: "Practice method", titulo: "", tipo: "nota", texto: "Switch roles and practice with a different example." },
     { seccion: "Your first conversation", titulo: "Open with ASK", tipo: "acronimo", texto: "A | Ask | Ask permission to talk.\nS | Study | Listen for one priority.\nK | Keep | Keep your pitch tied to that priority." },
     { seccion: "Your first conversation", titulo: "Build a short pitch", tipo: "pasos", texto: "Listen | Ask what takes the most effort today.\nConnect | Describe one change that would help.\nPause" },
     { seccion: "Your first conversation", titulo: "", tipo: "guion", texto: "You mentioned spending your evenings sorting requests. Would it help to see how you could group them in one place?" },
@@ -13,7 +23,20 @@ const material = {
     { seccion: "Closing", titulo: "Practice with a partner", tipo: "ciclo", texto: "Role-play\nShare one observation\nSwap roles" },
     { seccion: "Closing", titulo: "", tipo: "nota", texto: "Close by confirming who will do what and when." }
   ],
-  planes: [], precios: [], promos: [], descuentos: [],
+  planes: ["Practice A", "Practice B"].map((plan, i) => ({
+    producto: "Training lines", plan, incluye: i ? "Two practice lines" : "One practice line"
+  })),
+  precios: [
+    { producto: "Training lines", plan: "Practice A", lineas: 1, precio: 17 },
+    { producto: "Training lines", plan: "Practice B", lineas: 2, precio: 29 }
+  ],
+  promos: ["Sample One", "Sample Two", "Sample Three", "Sample Four"].flatMap((equipo, i) =>
+    ["None", "Tier 1", "Tier 2"].flatMap((trade_in, nivel) =>
+      ["Practice A", "Practice B"].map((plan, j) => ({
+        categoria: "Practice phones", equipo, trade_in, plan,
+        mensual: 7 + i * 3 - nivel - j, descuento: 12 + nivel * 4 + j
+      })))),
+  descuentos: [],
   preguntas: [
     { id: "P01", tema: "Welcome", pregunta: "When should partners swap roles?", opciones: {"A": "After each conversation", "B": "After six rounds"} },
     { id: "P02", tema: "Welcome", pregunta: "How many greetings are in the practice round?", opciones: {"A": "Three", "B": "Six"} },

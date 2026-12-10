@@ -19,16 +19,22 @@ export function tabla(titulo, columnas, filas) {
   const cuerpo = tabla.createTBody();
   for (const valores of filas) {
     const fila = cuerpo.insertRow();
-    const nombre = elemento("th", valores[0]);
-    nombre.scope = "row";
-    fila.append(nombre);
-    for (const valor of valores.slice(1)) {
-      const celda = fila.insertCell();
+    for (const [indice, valor] of valores.entries()) {
+      const celda = elemento(indice === 0 ? "th" : "td");
+      if (indice === 0) celda.scope = "row";
       if (valor instanceof Node) celda.append(valor);
       else {
         celda.textContent = valor;
-        if (typeof valor === "string" && /^[-+]?\d+(?:[.,]\d+)?%?$/.test(valor)) celda.classList.add("numerica");
+        if (/^[-+]?\d+(?:[.,]\d+)?%?$/.test(celda.textContent.trim())) celda.classList.add("numerica");
       }
+      fila.append(celda);
+    }
+  }
+  for (const titulo of cabecera.cells) {
+    const celdas = Array.from(cuerpo.rows, fila => fila.cells[titulo.cellIndex])
+      .filter(celda => celda && celda.textContent.trim() && celda.textContent !== "—");
+    if (celdas.length && celdas.every(celda => celda.classList.contains("numerica"))) {
+      titulo.classList.add("numerica");
     }
   }
   return tabla;
@@ -124,7 +130,7 @@ function cuerpoBloque({ tipo, titulo, texto }) {
     case "nota": {
       const cita = tipo === "guion";
       const bloque = elemento(cita ? "blockquote" : "p", "", "bloque-" + tipo);
-      bloque.append(icono(cita ? "quote" : "info"), elemento("span", texto));
+      bloque.append(elemento("span", texto));
       return bloque;
     }
     case "pasos": case "acronimo": case "cifras": case "ciclo": case "positivo": case "negativo":
@@ -146,11 +152,25 @@ export function bloquesContenido(filas) {
     const bloque = bloqueContenido(filas[i]);
     const tipo = filas[i].tipo;
     const siguiente = filas[i + 1]?.tipo;
+    const anterior = filas[i - 1]?.tipo;
+    const alMargen = ["nota", "guion"].includes(tipo) &&
+      ["texto", "pasos", "tabla", "dialogo"].includes(anterior);
+    if (["acronimo", "cifras", "ciclo", "tabla"].includes(tipo)) bloque.classList.add("ancho");
     if ((tipo === "positivo" && siguiente === "negativo") ||
         (tipo === "negativo" && siguiente === "positivo")) {
       const pareja = elemento("div", "", "pareja");
       pareja.append(bloque, bloqueContenido(filas[++i]));
-      bloques.append(pareja);
+      if (anterior === "dialogo") {
+        pareja.classList.add("lado");
+        bloques.lastChild.append(pareja);
+      } else bloques.append(pareja);
+    } else if (alMargen) {
+      bloque.classList.add("lado");
+      bloques.lastChild.append(bloque);
+    } else if (["texto", "pasos", "tabla", "dialogo"].includes(tipo)) {
+      const fila = elemento("div", "", "fila-material");
+      fila.append(bloque);
+      bloques.append(fila);
     } else bloques.append(bloque);
   }
   return bloques;
