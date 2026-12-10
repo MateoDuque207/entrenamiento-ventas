@@ -31,7 +31,7 @@ El foco de teclado usa un contorno negro de 2 px con 3 px de separación.
 
 Las dos salen de Google Fonts con `display=swap`.
 
-Escala en móvil: 14, 16, 20, 28, 44 y 72 px. El texto va a 16 px con interlineado 1.5. Los títulos condensados llevan interlineado 1.05. En escritorio, el título de la entrada sube a 64 px y nada más cambia.
+Escala en móvil: 14, 16, 20, 28, 44 y 72 px. El texto va a 16 px con interlineado 1.5. Los títulos condensados llevan interlineado 1.05. En escritorio, el título de la entrada sube a 64 px.
 
 Siempre en sentence case. Nada de etiquetas en mayúsculas sostenidas.
 
@@ -40,8 +40,21 @@ Siempre en sentence case. Nada de etiquetas en mayúsculas sostenidas.
 - Radios por jerarquía: etiqueta 6 px, inputs y botones 10 px, opciones del examen 14 px.
 - Una sola sombra en todo el sitio, la de la etiqueta de plan: `0 3px 0 var(--linea)`, dura, como cartón.
 - Bordes de 2 px en inputs y opciones.
-- Contenido en una columna de máximo 480 px de ancho, centrada en escritorio. Texto alineado a la izquierda.
+- Por debajo de 1024 px, contenido en una columna centrada de máximo 480 px. Texto alineado a la izquierda.
 - Márgenes laterales de 20 px en móvil.
+
+## Distribución en escritorio
+
+La franja negra permanece fija arriba en todas las pantallas. Lleva “Sales training” a la izquierda y, tras entrar, el nombre del vendedor a la derecha. Mide 40 px de alto en móvil y tableta, y 64 px en escritorio. El pie de página dice “Questions? Ask your team lead.”
+
+A partir de 1024 px:
+
+- La entrada ocupa hasta 1120 px en dos columnas. La izquierda presenta el título y la frase “Learn this month's plans and phone deals, then take a short quiz.” La derecha contiene el formulario en una tarjeta blanca.
+- El material comparte ese ancho. En la columna izquierda, de 240 px, el progreso y el índice permanecen visibles al desplazarse. Se puede saltar a cualquier sección; una barra negra señala la actual. En móvil se conserva el progreso sobre el contenido y se oculta el índice.
+- Las tablas llenan la columna derecha. “Lines” se mantiene en una línea. Cada categoría de equipos tiene una cuadrícula de columnas de al menos 300 px. En móvil y tableta las etiquetas se apilan.
+- El examen y el resultado se centran en tarjetas blancas de hasta 720 px, con 40 px de espacio interior.
+
+La respuesta elegida conserva el fondo blanco. Un borde negro de 2 px y la letra blanca en un círculo negro indican la selección.
 
 ## La etiqueta de equipo
 
@@ -126,7 +139,7 @@ Examen
 │ │A │ 6 meses         │ │  mínimo 64 px de alto
 │ └──┴─────────────────┘ │
 │ ┌──┬─────────────────┐ │
-│ │B │ 12 meses        │ │  elegida: fondo --marca, texto --papel
+│ │B │ 12 meses        │ │  elegida: fondo blanco, borde negro y letra blanca en círculo negro
 │ └──┴─────────────────┘ │
 │ ...                    │
 │ [ Siguiente pregunta ] │  desactivado hasta elegir
