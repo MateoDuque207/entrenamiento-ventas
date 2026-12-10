@@ -102,9 +102,13 @@
       </label>
       <p id="error-codigo" class="error" role="alert"><i data-icono="alert-circle"></i>That code isn't valid. Ask your team lead for this week's code.</p>
     </section>
+    <section id="bloques"><h2>Training blocks</h2></section>
   </main>
   <script type="module">
     import { colocarIconos } from "./js/iconos.js";
+    import { bloquesContenido } from "./js/bloques.js";
+    import { contenidoDemo } from "./js/demo-data.js";
+    document.querySelector("#bloques").append(bloquesContenido(contenidoDemo("DEMO").contenido));
     colocarIconos(document);
     for (const enlace of document.querySelectorAll("[data-destino]")) {
       enlace.addEventListener("click", () => {

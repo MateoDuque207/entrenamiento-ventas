@@ -70,7 +70,7 @@ test('el JSON respeta el esquema público y excluye fechas, configuración priva
   const respuesta = publicar(tablas);
   assert.deepEqual(respuesta, {
     ok: true, titulo: 'Sales practice', nota_minima: 80, moneda: 'USD',
-    contenido: [{ seccion: 'Welcome', titulo: 'First call', texto: 'Review:\n- Budget\n- Data' }],
+    contenido: [{ tipo: 'texto', seccion: 'Welcome', titulo: 'First call', texto: 'Review:\n- Budget\n- Data' }],
     planes: [{ producto: 'Moonfern Mobile', plan: 'Moonfern Reed', incluye: '9 GB', notas: '' }],
     precios: [{ producto: 'Moonfern Mobile', plan: 'Moonfern Reed', lineas: 2, precio: 43.5, notas: '' }],
     promos: [{
@@ -331,4 +331,29 @@ test('el POST guarda por encabezados bajo bloqueo y devuelve solo datos público
   assert.equal(ocupado, false);
   assert.equal(tablas.Resultados.length, 2);
   assert.equal(tablas.Detalle.length, 6);
+});
+
+test('publica todos los tipos y usa texto para tipos ausentes o desconocidos', () => {
+  const tipos = ['texto', 'pasos', 'acronimo', 'dialogo', 'guion', 'positivo', 'negativo',
+    'cifras', 'ciclo', 'nota', 'tabla'];
+  const tablas = crearTablas();
+  tablas.Contenido = [...tipos, undefined, '', 'otro'].map(tipo => ({ tipo, texto: 'Sample' }));
+  tablas.Contenido.push({ tipo: 'tabla' });
+  assert.deepEqual(publicar(tablas).contenido.map(fila => fila.tipo), [...tipos, 'texto', 'texto', 'texto']);
+});
+
+test('migra Contenido una sola vez aunque las columnas estén reordenadas', () => {
+  const filas = [['texto', 'titulo', 'seccion'], ['First line', 'Opening', 'Welcome']];
+  const hoja = {
+    getLastColumn: () => filas[0].length,
+    getRange: (fila, columna) => ({
+      getValues: () => [filas[0]],
+      setValue: valor => { filas[fila - 1][columna - 1] = valor; },
+    }),
+    insertColumnAfter: columna => filas.forEach(fila => fila.splice(columna, 0, '')),
+  };
+  const migrar = runInNewContext(codigoFuente + '\nasegurarTipoContenido_');
+  migrar(hoja);
+  migrar(hoja);
+  assert.deepEqual(filas, [['texto', 'titulo', 'tipo', 'seccion'], ['First line', 'Opening', '', 'Welcome']]);
 });

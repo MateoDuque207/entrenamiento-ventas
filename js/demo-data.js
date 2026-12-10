@@ -1,73 +1,40 @@
-const planesDemo = [
-  { plan: "Pebble Six", incluye: "6 GB of data", precios: [37, 68, 93, 116] },
-  { plan: "Pebble Grove", incluye: "18 GB of data and hotspot access", precios: [49, 91, 126, 156] },
-  { plan: "Pebble Summit", incluye: "40 GB of data and hotspot access", precios: [63, 118, 165, 208] }
-];
-
-function ofertas(categoria, equipo, condicion, importes) {
-  return importes.map(([plan, descuento, mensual]) => ({
-    categoria, equipo, plan, trade_in: condicion, descuento, mensual,
-    condicion: "With a new line", notas: ""
-  }));
-}
-
 const material = {
   ok: true, titulo: "Sales training", moneda: "USD", nota_minima: 80,
   contenido: [
-    { seccion: "First contact", titulo: "Ask about usage",
-      texto: "Ask how many phone lines the customer needs.\nFind out how each person uses their phone." },
-    { seccion: "First contact", titulo: "Compare the plans",
-      texto: "Ask about these needs:\n- Monthly data\n- Hotspot access\nUse the answers to narrow down the plans." },
-    { seccion: "Trade-in checks", titulo: "Check the device",
-      texto: "Tier 1 devices power on and have an intact screen.\nTier 2 devices power on but have screen damage." }
+    { seccion: "Welcome", titulo: "Before you practice", tipo: "texto", texto: "Pair up for a short practice round.\n- Choose a rep and a customer.\n- Swap roles after each conversation." },
+    { seccion: "Welcome", titulo: "One practice round", tipo: "cifras", texto: "6 | Greetings\n3 | Conversations\n1 | Agreed follow-up" },
+    { seccion: "Your first conversation", titulo: "Open with ASK", tipo: "acronimo", texto: "A | Ask | Ask permission to talk.\nS | Study | Listen for one priority.\nK | Keep | Keep your pitch tied to that priority." },
+    { seccion: "Your first conversation", titulo: "Build a short pitch", tipo: "pasos", texto: "Listen | Ask what takes the most effort today.\nConnect | Describe one change that would help.\nPause" },
+    { seccion: "Your first conversation", titulo: "", tipo: "guion", texto: "You mentioned spending your evenings sorting requests. Would it help to see how you could group them in one place?" },
+    { seccion: "Handling objections", titulo: "When timing is tight", tipo: "dialogo", texto: "Customer: I have a meeting soon.\nGive them room to answer.\nRep: Would another time suit you better?\nCustomer: Try me tomorrow afternoon." },
+    { seccion: "Handling objections", titulo: "Try this", tipo: "positivo", texto: "Reflect the concern in their words.\nAsk whether a later time works." },
+    { seccion: "Handling objections", titulo: "Avoid this", tipo: "negativo", texto: "Talk over the customer.\nAssume silence means agreement." },
+    { seccion: "Closing", titulo: "Match the next step", tipo: "tabla", texto: "Customer signal | Suggested response\nReady to try | Agree on a small trial\nNeeds time | Offer a follow-up" },
+    { seccion: "Closing", titulo: "Practice with a partner", tipo: "ciclo", texto: "Role-play\nShare one observation\nSwap roles" },
+    { seccion: "Closing", titulo: "", tipo: "nota", texto: "Close by confirming who will do what and when." }
   ],
-  planes: planesDemo.map(({ plan, incluye }) => ({ producto: "Sample line", plan, incluye, notas: "" })),
-  precios: planesDemo.flatMap(({ plan, precios }) => precios.map((precio, indice) => ({
-    producto: "Sample line", plan, lineas: indice + 1, precio, notas: ""
-  }))),
-  promos: [
-    ...ofertas("Field phones", "Pebble Kite", "None", [
-      ["Pebble Six", 73, 9], ["Pebble Grove", 121, 5], ["Pebble Summit", 151, 2.5]
-    ]),
-    ...ofertas("Field phones", "Pebble Kite", "Tier 1", [["Pebble Summit", 181, 0]]),
-    ...ofertas("Field phones", "Pebble Lark", "None", [["Pebble Six", 61, 12]]),
-    ...ofertas("Pocket phones", "Pebble Wren", "None", [["Pebble Grove", 97, 8]]),
-    ...ofertas("Pocket phones", "Pebble Wren", "Tier 2", [["Pebble Grove", 145, 4]])
-  ],
-  descuentos: [
-    { nombre: "Pair discount", aplica_a: "Sample line", lineas: "2", descuento: "$4 off per month", notas: "" },
-    { nombre: "Trio discount", aplica_a: "Pebble Grove", lineas: "3", descuento: "$7 off per month", notas: "New lines only" },
-    { nombre: "Group discount", aplica_a: "Pebble Summit", lineas: "4", descuento: "$11 off per month", notas: "" }
-  ],
+  planes: [], precios: [], promos: [], descuentos: [],
   preguntas: [
-    { id: "P01", tema: "Plans", pregunta: "How much data comes with Pebble Six?",
-      opciones: { A: "3 GB", B: "6 GB" } },
-    { id: "P02", tema: "First contact", pregunta: "What should you ask before comparing plans?",
-      opciones: { A: "How many lines do you need?", B: "Which case color do you prefer?" } },
-    { id: "P03", tema: "Trade-in checks", pregunta: "A phone powers on but has screen damage. Which condition applies?",
-      opciones: { A: "No trade-in", B: "Tier 1", C: "Tier 2" } },
-    { id: "P04", tema: "Prices", pregunta: "What is the monthly price for two Pebble Grove lines before discounts?",
-      opciones: { A: "$49", B: "$91", C: "$118", D: "$126" } },
-    { id: "P05", tema: "Phone deals", pregunta: "Which plan has the lowest monthly payment for Pebble Kite with no trade-in?",
-      opciones: { A: "Pebble Six", B: "Pebble Grove", C: "Pebble Summit" } },
-    { id: "P06", tema: "Discounts", pregunta: "How many lines does the Group discount require?",
-      opciones: { A: "One", B: "Two", C: "Three", D: "Four" } },
-    { id: "P07", tema: "Plans", pregunta: "Which plan includes 18 GB of data and hotspot access?",
-      opciones: { A: "Pebble Grove", B: "Pebble Six", C: "Pebble Summit" } },
-    { id: "P08", tema: "Phone deals", pregunta: "Which phone has an offer with a Tier 2 trade-in?",
-      opciones: { A: "Pebble Lark", B: "Pebble Wren", C: "Pebble Kite" } }
+    { id: "P01", tema: "Welcome", pregunta: "When should partners swap roles?", opciones: {"A": "After each conversation", "B": "After six rounds"} },
+    { id: "P02", tema: "Welcome", pregunta: "How many greetings are in the practice round?", opciones: {"A": "Three", "B": "Six"} },
+    { id: "P03", tema: "Your first conversation", pregunta: "What does the S in ASK stand for?", opciones: {"A": "Study", "B": "Sell"} },
+    { id: "P04", tema: "Your first conversation", pregunta: "What comes after connecting a benefit to a need?", opciones: {"A": "Add another feature", "B": "Pause"} },
+    { id: "P05", tema: "Handling objections", pregunta: "The customer has a meeting soon. What could you ask?", opciones: {"A": "Could another time work?", "B": "Could you skip the meeting?"} },
+    { id: "P06", tema: "Handling objections", pregunta: "A customer goes quiet. What should you avoid?", opciones: {"A": "Giving them time", "B": "Assuming agreement"} },
+    { id: "P07", tema: "Closing", pregunta: "The customer is ready to try. What next step fits?", opciones: {"A": "A small trial", "B": "Another introduction"} },
+    { id: "P08", tema: "Closing", pregunta: "What do you confirm at the close?", opciones: {"A": "Only the time", "B": "Who will do what and when"} }
   ]
 };
 
 const soluciones = {
-  P01: { letra: "B", explicacion: "Pebble Six includes 6 GB of data." },
-  P02: { letra: "A", explicacion: "The number of lines helps you compare monthly prices." },
-  P03: { letra: "C", explicacion: "Tier 2 devices power on but have screen damage." },
-  P04: { letra: "B", explicacion: "Two Pebble Grove lines cost $91 per month before discounts." },
-  P05: { letra: "C", explicacion: "Pebble Summit brings the monthly payment down to $2.50." },
-  P06: { letra: "D", explicacion: "The Group discount applies to four Pebble Summit lines." },
-  P07: { letra: "A", explicacion: "Pebble Grove includes 18 GB of data and hotspot access." },
-  P08: { letra: "B", explicacion: "Pebble Wren has a Tier 2 offer with Pebble Grove." }
+  P01: { letra: "A", explicacion: "Both partners practice each side of the conversation." },
+  P02: { letra: "B", explicacion: "The round starts with six greetings." },
+  P03: { letra: "A", explicacion: "Study the customer’s priority by listening." },
+  P04: { letra: "B", explicacion: "A pause gives the customer room to respond." },
+  P05: { letra: "A", explicacion: "Offer a time that fits their schedule." },
+  P06: { letra: "B", explicacion: "Silence does not confirm a decision." },
+  P07: { letra: "A", explicacion: "A small trial lets the customer test the idea." },
+  P08: { letra: "B", explicacion: "A clear agreement names the action, owner and time." }
 };
 const intentos = new Map();
 const parametros = new URLSearchParams(globalThis.location?.search);

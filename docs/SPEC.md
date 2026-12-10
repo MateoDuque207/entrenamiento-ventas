@@ -76,10 +76,27 @@ Dos columnas: `clave` y `valor`.
 | orden | 1 |
 | seccion | How to sell |
 | titulo | First contact |
+| tipo | pasos |
 | texto | Greet the customer and ask what plan they have today. |
 | desde, hasta | |
 
-Cada fila es un bloque. Las filas con la misma `seccion` van en la misma pantalla. En `texto` se respetan los saltos de línea, y las líneas que empiezan con `- ` se muestran como lista. Aquí van las reglas de cada oferta: qué se acumula con qué, quién califica y qué equipos acepta el trade-in.
+Cada fila es un bloque. Las filas con la misma `seccion` se muestran en orden en la misma pantalla. Un `titulo` opcional aparece como h2 encima del bloque. Al ejecutar `setup()` sobre una pestaña existente se inserta `tipo` después de `titulo` si falta. Un tipo vacío o desconocido se publica como `texto`.
+
+En la celda `texto`, separa los campos de una línea con un espacio, una barra vertical y otro espacio. En los ejemplos, ↵ representa un salto de línea dentro de la celda.
+
+| Tipo | Sintaxis | Ejemplo de celda |
+|---|---|---|
+| texto | Texto libre con saltos de línea. Cada línea que empieza por `- ` es una viñeta. | Prepare together. ↵ - Pick a partner ↵ - Choose roles |
+| pasos | Un título por línea con detalle opcional | Listen \| Ask one question ↵ Pause |
+| acronimo | Letra, palabra y explicación por línea | A \| Ask \| Ask permission ↵ S \| Study \| Listen for a priority |
+| dialogo | Un turno por línea con el formato `Nombre: texto`. Una línea sin hablante es una acotación. | Rep: Is now a good time? ↵ Wait for a reply. ↵ Customer: Yes. |
+| guion | Frase para decir textual | Would a short trial help? |
+| positivo | Una práctica recomendada por línea | Ask permission ↵ Listen first |
+| negativo | Una práctica a evitar por línea | Interrupt ↵ Assume agreement |
+| cifras | Valor y etiqueta por línea | 6 \| Greetings ↵ 3 \| Conversations |
+| ciclo | Un paso por línea en orden de repetición | Role-play ↵ Share feedback ↵ Swap roles |
+| nota | Un recordatorio | Confirm a time together. |
+| tabla | Una fila por línea con los encabezados en la primera | Signal \| Next step ↵ Ready \| Agree on a trial |
 
 ### Planes
 
@@ -209,7 +226,7 @@ Respuesta OK:
   "titulo": "Sales training",
   "nota_minima": 80,
   "moneda": "USD",
-  "contenido": [{ "seccion": "How to sell", "titulo": "First contact", "texto": "..." }],
+  "contenido": [{ "seccion": "How to sell", "titulo": "First contact", "tipo": "texto", "texto": "..." }],
   "planes": [{ "producto": "Line A", "plan": "Basic", "incluye": "5G data, no hotspot", "notas": "" }],
   "precios": [{ "producto": "Line A", "plan": "Basic", "lineas": 1, "precio": 65, "notas": "" }],
   "promos": [

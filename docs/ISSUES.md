@@ -205,3 +205,12 @@ Después, en otro mensaje: "Con esa información, escribe 15 preguntas en inglé
 - Actualizar la URL en `js/config.js` y borrar `componentes.html`.
 - En el `README.md`, la sección "Para JLez": cómo cambiar promos y preguntas, cómo cambiar el código de la semana y dónde ver los resultados.
 - Demo con JLez y 2 rondas de ajustes.
+
+## Issue 14. Bloques de contenido
+
+- `setup()` crea o migra la columna `tipo` después de `titulo` bajo bloqueo y conserva datos al repetirse.
+- El GET entrega el tipo y aplica `texto` a valores vacíos o desconocidos. Las pruebas cubren ambas rutas.
+- Cada fila genera un bloque con h2 opcional. Los once tipos siguen la sintaxis de la spec y el diseño responsive, incluidos los pares positivo/negativo.
+- La vitrina muestra los bloques. Los iconos quote, info y repeat conservan la licencia Lucide.
+- El demo inventado cubre todos los tipos y ocho preguntas en cuatro o cinco secciones. Las cuatro pestañas comerciales vacías ocultan sus secciones.
+- Verificar DEMO a 360, 768 y 1280 px, adjuntar capturas móviles y ejecutar `node --test`.

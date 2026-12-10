@@ -141,15 +141,27 @@ En el móvil los botones principales ocupan el ancho completo. En PC tienen anch
 
 - Un solo set: **Lucide** (licencia ISC), copiado como SVG en línea dentro de `js/iconos.js`. Nada de CDN ni de fuentes de iconos.
 - Trazo 2 px, 20 o 24 px, `currentColor`, `aria-hidden="true"` (el texto al lado da el significado).
-- Íconos permitidos y su uso: `book-open` (material), `smartphone` (Phone deals), `table` (Plans and prices), `badge-percent` (Discounts), `list-checks` (examen), `check` (correcta), `x` (incorrecta), `alert-circle` (error), `arrow-right` (avanzar), `arrow-left` (volver).
+- Íconos permitidos y su uso: `book-open` (material), `smartphone` (Phone deals), `table` (Plans and prices), `badge-percent` (Discounts), `list-checks` (examen), `check` (correcta), `x` (incorrecta), `alert-circle` (error), `arrow-right` (avanzar), `arrow-left` (volver), `quote` (guion), `info` (nota) y `repeat` (fin del ciclo).
 - Ningún emoji, en ninguna parte.
 
 ## 10. Contenedores
 
 - La regla es **pocos contenedores**: el contenido vive sobre el blanco de la página, separado por espacio y filetes.
-- Tarjeta solo para: etiqueta de equipo, opción de respuesta y pregunta fallada. Fondo blanco, borde 1 px `--filete`, `--r-tarjeta`, sin sombra.
+- Tarjeta solo para: letra de acrónimo, etiqueta de equipo, opción de respuesta y pregunta fallada. Fondo blanco, borde 1 px `--filete`, `--r-tarjeta`, sin sombra.
 - Etiqueta de equipo: nombre del equipo (h3), bloque del precio en `--neon` con borde 1 px negro, la línea "with {plan}" en `fino`, y las filas de planes separadas por filetes.
 - Tablas: sin bordes verticales, encabezado con filete inferior de 2 px `--tinta`, filas con filete `--filete`, cifras alineadas a la derecha en `tabular-nums`.
+
+### Bloques del entrenamiento
+
+El título opcional es un h2 sobre el bloque. El texto libre alterna párrafos y viñetas. Los pasos llevan números de dos dígitos en Inter Tight junto al título en negrita y el detalle debajo.
+
+Cada tarjeta de acrónimo destaca la letra en Inter Tight, seguida por la palabra en negrita y la explicación. Las tarjetas se apilan en móvil y se distribuyen en fila cuando hay espacio. En el diálogo, Rep habla desde la derecha en blanco sobre `--tinta`. Los demás turnos van a la izquierda sobre `--niebla`. Las acotaciones van en cursiva y `--tinta-2`.
+
+El guion lleva una cita grande, icono quote y filete izquierdo de 4 px en `--rojo`. Las listas positiva y negativa usan check en `--exito` y x en `--error`. Una pareja consecutiva comparte fila desde 600 px.
+
+Las cifras destacan en Inter Tight, con etiqueta debajo. En móvil ocupan dos columnas. Desde 600 px se leen de izquierda a derecha con flechas entre valores. El ciclo conecta los pasos con flechas y termina con repeat y el texto “Repeat” para indicar la vuelta al inicio.
+
+La nota combina info, texto en negrita y fondo `--niebla`. La tabla usa los filetes horizontales de esta sección y permite desplazamiento dentro del bloque cuando lo necesita.
 
 ## 11. Estados interactivos
 
