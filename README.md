@@ -1,1 +1,27 @@
 # Entrenamiento de ventas
+
+La página está conectada a una hoja de cálculo de prueba. El código semanal para entrar está en la pestaña **Config**, junto a `codigo_semana`.
+
+## Cómo desplegar
+
+### Actualizar Apps Script y mantener el enlace de la página
+
+1. Abre la hoja de cálculo que usa la página. En **Extensiones > Apps Script**, abre **Code.gs**.
+2. Copia el contenido de [Code.gs](apps-script/Code.gs) del repositorio, pégalo en el archivo del mismo nombre en Apps Script y guarda los cambios.
+3. Abre **Implementar > Administrar implementaciones**. Selecciona la aplicación web que usa la página y pulsa el lápiz para editarla.
+4. En **Versión**, elige **Nueva versión** y pulsa **Implementar**. Así se publica el cambio con el mismo enlace. Si solo cambiaste precios, preguntas o el código semanal en la hoja, basta con recargar la página.
+
+### Conectar otra hoja, por ejemplo la de producción
+
+1. En la nueva hoja, sigue los pasos 1 y 2 anteriores. En Apps Script, selecciona la función `setup`, pulsa **Ejecutar** una vez y acepta los permisos. Esto prepara las pestañas de la hoja. En **Configuración del proyecto**, comprueba la zona horaria.
+2. Abre **Implementar > Nueva implementación** y selecciona **Aplicación web**. En **Ejecutar como**, elige **Yo**. En **Quién tiene acceso**, elige **Cualquier usuario**.
+3. Pulsa **Implementar** y copia la **URL de la aplicación web**, que termina en `/exec`.
+4. Abre [js/config.js](js/config.js) y sustituye el enlace entre las comillas de `API_URL` por el que copiaste. Guarda el archivo y publica ese cambio en GitHub Pages mediante el procedimiento habitual del repositorio.
+5. Abre la página publicada, entra con el código de **Config** y completa un examen de prueba. Busca el intento en **Resultados**, sus respuestas en **Detalle** y el resumen por pregunta y tema en **Resumen**.
+
+## Cómo probar el modo demo
+
+1. En una copia local del proyecto, abre [js/config.js](js/config.js). Guarda el enlace actual para poder restaurarlo y deja la línea como `export const API_URL = "";`.
+2. En una terminal abierta en la carpeta del proyecto, ejecuta `python3 -m http.server 8000`. Deja la terminal abierta mientras pruebas la página.
+3. Abre [la página local](http://localhost:8000) en el navegador. Escribe un nombre de prueba y usa el código **DEMO**. El examen usa datos inventados y se califica en el navegador.
+4. Al terminar, restaura el enlace en `js/config.js` y recarga la página para volver a usar la hoja. Puedes cerrar el servidor local pulsando **Ctrl+C** en la terminal.
