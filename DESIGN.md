@@ -86,7 +86,7 @@ Regla de proporción por pantalla: blanco y negro ocupan casi todo; el rojo apar
 
 ## 4. Tipografía
 
-Verizon NHG no tiene licencia de uso libre. La reemplazamos con **Inter Tight** (titulares) e **Inter** (texto), las dos con licencia OFL, servidas desde Google Fonts. Se cargan solo los pesos 400, 500, 700 y 800.
+Verizon NHG no tiene licencia de uso libre. La reemplazamos con **Inter Tight** (titulares) e **Inter** (texto), las dos con licencia OFL, servidas desde Google Fonts. Se cargan solo los pesos 400, 500, 600, 700 y 800.
 
 | Token | Uso | Tamaño móvil / PC | Peso | Interlineado | Tracking |
 |---|---|---|---|---|---|
@@ -157,7 +157,7 @@ El título opcional es un h2 sobre el bloque. El texto libre alterna párrafos y
 
 Cada tarjeta de acrónimo destaca la letra en Inter Tight, seguida por la palabra en negrita y la explicación. Las tarjetas se apilan en móvil y se distribuyen en fila cuando hay espacio. En el diálogo, Rep habla desde la derecha en blanco sobre `--tinta`. Los demás turnos van a la izquierda sobre `--niebla`. Las acotaciones van en cursiva y `--tinta-2`.
 
-El guion lleva una cita grande, icono quote y filete izquierdo de 4 px en `--rojo`. Las listas positiva y negativa usan check en `--exito` y x en `--error`. Una pareja consecutiva comparte fila desde 600 px.
+El guion usa Inter Tight de 20 px en móvil y 24 px desde 1024 px, con peso 600 e interlineado 1,3. Lleva icono quote y filete izquierdo de 4 px en `--rojo`. Las listas positiva y negativa usan check en `--exito` y x en `--error`. Una pareja consecutiva comparte fila desde 600 px.
 
 Las cifras destacan en Inter Tight, con etiqueta debajo. En móvil ocupan dos columnas. Desde 600 px se leen de izquierda a derecha con flechas entre valores. El ciclo conecta los pasos con flechas y termina con repeat y el texto “Repeat” para indicar la vuelta al inicio.
 
