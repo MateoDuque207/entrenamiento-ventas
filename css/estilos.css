@@ -117,6 +117,7 @@ caption { font-weight: 700; }
 th, td { border-bottom: 1px solid var(--linea); }
 td:last-child, th:last-child { text-align: right; }
 
+.progreso + .pregunta { margin-top: 24px; }
 .opciones { display: grid; gap: 8px; }
 .opcion {
   display: flex;

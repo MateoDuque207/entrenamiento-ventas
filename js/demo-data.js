@@ -39,11 +39,36 @@ const material = {
     { nombre: "Trio discount", aplica_a: "Pebble Grove", lineas: "3", descuento: "$7 off per month", notas: "New lines only" },
     { nombre: "Group discount", aplica_a: "Pebble Summit", lineas: "4", descuento: "$11 off per month", notas: "" }
   ],
-  preguntas: [{ id: "P01", tema: "Plans", pregunta: "How much data comes with Pebble Six?",
-    opciones: { A: "3 GB", B: "6 GB" } }]
+  preguntas: [
+    { id: "P01", tema: "Plans", pregunta: "How much data comes with Pebble Six?",
+      opciones: { A: "3 GB", B: "6 GB" } },
+    { id: "P02", tema: "First contact", pregunta: "What should you ask before comparing plans?",
+      opciones: { A: "How many lines do you need?", B: "Which case color do you prefer?" } },
+    { id: "P03", tema: "Trade-in checks", pregunta: "A phone powers on but has screen damage. Which condition applies?",
+      opciones: { A: "No trade-in", B: "Tier 1", C: "Tier 2" } },
+    { id: "P04", tema: "Prices", pregunta: "What is the monthly price for two Pebble Grove lines before discounts?",
+      opciones: { A: "$49", B: "$91", C: "$118", D: "$126" } },
+    { id: "P05", tema: "Phone deals", pregunta: "Which plan has the lowest monthly payment for Pebble Kite with no trade-in?",
+      opciones: { A: "Pebble Six", B: "Pebble Grove", C: "Pebble Summit" } },
+    { id: "P06", tema: "Discounts", pregunta: "How many lines does the Group discount require?",
+      opciones: { A: "One", B: "Two", C: "Three", D: "Four" } },
+    { id: "P07", tema: "Plans", pregunta: "Which plan includes 18 GB of data and hotspot access?",
+      opciones: { A: "Pebble Grove", B: "Pebble Six", C: "Pebble Summit" } },
+    { id: "P08", tema: "Phone deals", pregunta: "Which phone has an offer with a Tier 2 trade-in?",
+      opciones: { A: "Pebble Lark", B: "Pebble Wren", C: "Pebble Kite" } }
+  ]
 };
 
-const soluciones = { P01: { letra: "B", explicacion: "Pebble Six includes 6 GB of data." } };
+const soluciones = {
+  P01: { letra: "B", explicacion: "Pebble Six includes 6 GB of data." },
+  P02: { letra: "A", explicacion: "The number of lines helps you compare monthly prices." },
+  P03: { letra: "C", explicacion: "Tier 2 devices power on but have screen damage." },
+  P04: { letra: "B", explicacion: "Two Pebble Grove lines cost $91 per month before discounts." },
+  P05: { letra: "C", explicacion: "Pebble Summit brings the monthly payment down to $2.50." },
+  P06: { letra: "D", explicacion: "The Group discount applies to four Pebble Summit lines." },
+  P07: { letra: "A", explicacion: "Pebble Grove includes 18 GB of data and hotspot access." },
+  P08: { letra: "B", explicacion: "Pebble Wren has a Tier 2 offer with Pebble Grove." }
+};
 const intentos = new Map();
 
 function codigoValido(codigo) {
