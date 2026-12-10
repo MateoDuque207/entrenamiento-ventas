@@ -113,7 +113,7 @@ Reglas: los titulares van en sentence case, sin mayúsculas sostenidas. Las cifr
 - Desde 1024 px el riel ocupa 18 rem en el borde izquierdo. Fondo niebla, filete derecho y posición sticky debajo del encabezado. El logo y el progreso tienen 1,5 rem de margen. El índice numera las secciones disponibles desde 01. Cada fila mide al menos 48 px. La activa tiene fondo blanco, texto 700 y filete rojo izquierdo de 3 px.
 - La composición se centra dentro del espacio disponible. Su ancho útil máximo es 82,5 rem y su padding lateral es `clamp(3rem, 4.5vw, 7.5rem)`. El h1 y su regla negra de 2 px abarcan la composición. La lectura llega a 45 rem. Desde 1500 px comparte fila con un margen de hasta 34 rem separado por 3,5 rem. Desde 2200 px la raíz del material escala al 120 % sobre la base de 16 px.
 - En material, h1 de 36/56 px, h2 de 28 px, h3 de 20 px y cuerpo de 17 px con interlineado 1,6. Sobre el título aparece el número de sección en sentence case, 15 px y tinta secundaria.
-- Previous y Next usan botones secundario y principal. En móvil Next aparece primero. La última sección conduce al examen.
+- Previous section y Next section usan botones secundario y principal. En móvil Next section aparece primero. La última sección conduce al examen.
 - **Examen y resultado (PC):** una columna de `--ancho-lectura` (720 px) centrada, sin tarjeta alrededor; el aire viene del fondo blanco.
 
 ## 6. Encabezado

@@ -19,16 +19,22 @@ export function tabla(titulo, columnas, filas) {
   const cuerpo = tabla.createTBody();
   for (const valores of filas) {
     const fila = cuerpo.insertRow();
-    const nombre = elemento("th", valores[0]);
-    nombre.scope = "row";
-    fila.append(nombre);
-    for (const valor of valores.slice(1)) {
-      const celda = fila.insertCell();
+    for (const [indice, valor] of valores.entries()) {
+      const celda = elemento(indice === 0 ? "th" : "td");
+      if (indice === 0) celda.scope = "row";
       if (valor instanceof Node) celda.append(valor);
       else {
         celda.textContent = valor;
-        if (typeof valor === "string" && /^[-+]?\d+(?:[.,]\d+)?%?$/.test(valor)) celda.classList.add("numerica");
+        if (/^[-+]?\d+(?:[.,]\d+)?%?$/.test(celda.textContent.trim())) celda.classList.add("numerica");
       }
+      fila.append(celda);
+    }
+  }
+  for (const titulo of cabecera.cells) {
+    const celdas = Array.from(cuerpo.rows, fila => fila.cells[titulo.cellIndex])
+      .filter(celda => celda && celda.textContent.trim() && celda.textContent !== "—");
+    if (celdas.length && celdas.every(celda => celda.classList.contains("numerica"))) {
+      titulo.classList.add("numerica");
     }
   }
   return tabla;
@@ -154,7 +160,7 @@ export function bloquesContenido(filas) {
         (tipo === "negativo" && siguiente === "positivo")) {
       const pareja = elemento("div", "", "pareja");
       pareja.append(bloque, bloqueContenido(filas[++i]));
-      if (tipo === "positivo" && anterior === "dialogo") {
+      if (anterior === "dialogo") {
         pareja.classList.add("lado");
         bloques.lastChild.append(pareja);
       } else bloques.append(pareja);

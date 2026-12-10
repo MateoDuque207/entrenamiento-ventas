@@ -237,7 +237,7 @@ function mostrarMaterial(material) {
       contenido.append(titulo);
     }
     const ultima = indice + 1 >= secciones.length;
-    const siguiente = elemento("button", ultima ? "Start exam" : "Next", "boton principal");
+    const siguiente = elemento("button", ultima ? "Start exam" : "Next section", "boton principal");
     if (ultima) {
       siguiente.disabled = !material.preguntas.length;
       siguiente.addEventListener("click", () => iniciarExamen(material.preguntas));
@@ -245,7 +245,7 @@ function mostrarMaterial(material) {
     const acciones = elemento("div", "", "navegacion");
     siguiente.append(icono("arrow-right"));
     if (indice > 0) {
-      const anterior = elemento("button", "Previous", "boton secundario");
+      const anterior = elemento("button", "Previous section", "boton secundario");
       anterior.addEventListener("click", () => mostrar(indice - 1));
       anterior.prepend(icono("arrow-left"));
       acciones.append(anterior);
