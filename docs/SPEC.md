@@ -34,6 +34,8 @@ El material del cliente es confidencial. Vive solo en el Sheet de JLez. Nunca se
 
 El estado vive en variables de JS: si recarga la página, empieza de nuevo. El nombre se recuerda en `localStorage` solo como comodidad, envuelto en try/catch. Si falla, no pasa nada.
 
+En el material y en el resultado, "Not you?" borra la sesión y el nombre recordado, oculta la cabecera y vuelve a la portada con el foco en el campo del nombre vacío. El código se rellena si llegó en el parámetro `?codigo=` de la URL. El botón se oculta durante el examen.
+
 ### Orden de las secciones de información
 
 1. Las secciones de la pestaña Contenido, según la columna `orden`.
@@ -320,6 +322,7 @@ Todo en inglés. Estos son los textos exactos.
 |---|---|
 | Título de la pestaña, portada y marca del encabezado | New Employee Training Packet |
 | Botones | Enter, Next section, Previous section, Start exam, Next question, Previous question, Submit exam, Back to the material, Try again |
+| Botón para volver a la entrada | Not you? |
 | Etiquetas de la entrada | Your first and last name, This week's code |
 | `codigo_invalido` | That code isn't valid. Ask your team lead for this week's code. |
 | `nombre_invalido` | Enter your first and last name (2 to 40 characters). |

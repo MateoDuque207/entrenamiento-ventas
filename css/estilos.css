@@ -100,6 +100,10 @@ a:not(.boton) { color: var(--tinta); text-underline-offset: .2em; }
 .iniciales, .letra { display: grid; place-items: center; border-radius: var(--r-pildora); width: var(--e-6); height: var(--e-6); flex: none; }
 .iniciales { font-size: 13px; font-weight: 700; background: var(--tinta); color: var(--papel); }
 #vendedor { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.volver-entrada {
+  flex: none; min-height: var(--e-7); padding: 0; border: 0; background: transparent;
+  font-size: 13px; white-space: nowrap; text-decoration: underline; text-underline-offset: .2em;
+}
 :where(.material, .evaluacion) :focus { scroll-margin-top: calc(var(--alto-cabecera) + var(--e-4)); }
 
 .portada { display: grid; min-height: 100svh; }
@@ -305,6 +309,7 @@ tbody tr:nth-child(even) .rotulo { color: var(--tinta); }
 }
 
 @media (max-width: 1023px) {
+  .identidad { flex: none; }
   #vendedor { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
 }
 

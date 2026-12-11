@@ -133,6 +133,7 @@ Reglas: los titulares van en sentence case, sin mayúsculas sostenidas. Las cifr
 - Alto `--alto-cabecera`, fondo blanco, filete inferior `--filete`.
 - A la izquierda, `.marca-logo` muestra «New Employee Training Packet» en `--fuente-titulo` 800. Mide 20 px y puede ocupar dos líneas en móvil dentro del alto de cabecera. Desde 1024 px mide 26 px con espaciado de -.035em.
 - Derecha, después de entrar: las iniciales del vendedor en un círculo negro de 32 px con texto blanco, y su nombre al lado (solo en PC).
+- Junto a la identidad, «Not you?» aparece en el material y en el resultado. Es un botón de texto subrayado con zona táctil de 48 px de alto y foco visible. En móvil queda junto a las iniciales. Durante el examen se oculta.
 - En la portada, el nombre del producto aparece solo en el h1 del panel rojo.
 
 ## 7. Botones
