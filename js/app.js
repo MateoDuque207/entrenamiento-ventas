@@ -7,11 +7,22 @@ const nombre = document.querySelector("#nombre");
 const codigo = document.querySelector("#codigo");
 const error = document.querySelector("#error");
 const boton = entrada.querySelector("button");
+const principal = document.querySelector("#app");
+const portada = [...principal.children];
+const cabecera = document.querySelector(".cabecera");
+const identidad = cabecera.querySelector(".identidad");
+const inicialesVendedor = identidad.querySelector(".iniciales");
+const nombreVendedor = identidad.querySelector("#vendedor");
+const volverEntrada = elemento("button", "Not you?", "volver-entrada");
+volverEntrada.type = "button";
+volverEntrada.hidden = true;
+identidad.append(volverEntrada);
 const avisoCarga = elemento("p", "", "aviso-carga");
 avisoCarga.setAttribute("role", "status");
 boton.after(avisoCarga);
-const estado = {};
+let estado = {};
 const progresoAnterior = new Map();
+const codigoURL = new URLSearchParams(location.search).get("codigo") || "";
 // Firefox actualiza el relleno nativo sin interpolar su ancho.
 const animaProgreso = CSS.supports("selector(::-webkit-progress-value)");
 const movimientoReducido = matchMedia("(prefers-reduced-motion: reduce)");
@@ -20,7 +31,23 @@ colocarIconos(document);
 try {
   nombre.value = localStorage.getItem("nombre") || "";
 } catch { /* El almacenamiento es opcional. */ }
-codigo.value = new URLSearchParams(location.search).get("codigo") || "";
+codigo.value = codigoURL;
+
+volverEntrada.addEventListener("click", () => {
+  estado = {};
+  progresoAnterior.clear();
+  try {
+    localStorage.removeItem("nombre");
+  } catch { /* El almacenamiento es opcional. */ }
+  volverEntrada.hidden = cabecera.hidden = true;
+  inicialesVendedor.textContent = nombreVendedor.textContent = "";
+  nombre.value = "";
+  codigo.value = codigoURL;
+  principal.className = "portada";
+  principal.replaceChildren(...portada);
+  window.scrollTo(0, 0);
+  nombre.focus();
+});
 
 function marcarError(campo, mensaje) {
   mostrarError(error, mensaje);
@@ -233,7 +260,6 @@ function mostrarMaterial(material) {
     secciones.push({ titulo: "Discounts", mostrar: () => tablaDescuentos(material.descuentos) });
   }
 
-  const principal = document.querySelector("#app");
   principal.className = "material";
   const lateral = elemento("div", "", "lateral");
   const navegacion = elemento("nav", "", "indice-material");
@@ -282,9 +308,11 @@ function mostrarMaterial(material) {
     window.scrollTo(0, 0);
   }
   mostrar(0);
+  volverEntrada.hidden = false;
 }
 
 function iniciarExamen(preguntas) {
+  volverEntrada.hidden = true;
   progresoAnterior.delete("Question");
   const orden = [...preguntas];
   for (let i = orden.length - 1; i > 0; i--) {
@@ -293,7 +321,6 @@ function iniciarExamen(preguntas) {
   }
   const inicio = performance.now();
   const respuestas = Object.create(null);
-  const principal = document.querySelector("#app");
   principal.className = "evaluacion";
   let duracion;
   let enviando = false;
@@ -390,7 +417,6 @@ function lineaRevision(rotulo, respuesta, simbolo) {
 }
 
 function mostrarResultado({ nota, aprobado, correctas, total, falladas }) {
-  const principal = document.querySelector("#app");
   principal.className = "evaluacion";
   const titulo = elemento("h1", "", aprobado ? "nota aprobada" : "nota no-aprobada");
   titulo.tabIndex = -1;
@@ -405,9 +431,10 @@ function mostrarResultado({ nota, aprobado, correctas, total, falladas }) {
   if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
     const inicio = performance.now();
     function contar(ahora) {
+      if (!cifra.isConnected) return;
       const avance = Math.max(0, Math.min(1, (ahora - inicio) / 600));
       cifra.textContent = Math.round(avance * nota) + "%";
-      if (avance < 1 && cifra.isConnected) requestAnimationFrame(contar);
+      if (avance < 1) requestAnimationFrame(contar);
     }
     cifra.textContent = "0%";
     requestAnimationFrame(contar);
@@ -436,6 +463,7 @@ function mostrarResultado({ nota, aprobado, correctas, total, falladas }) {
   volver.prepend(icono("arrow-left"));
   volver.addEventListener("click", () => mostrarMaterial(estado.material));
   principal.append(volver);
+  volverEntrada.hidden = false;
   titulo.focus();
   window.scrollTo(0, 0);
 }
@@ -478,9 +506,9 @@ entrada.addEventListener("submit", async evento => {
     const partes = vendedor.split(/\s+/);
     const inicial = parte => Array.from(parte)[0];
     const iniciales = inicial(partes[0]) + (partes.length > 1 ? inicial(partes.at(-1)) : "");
-    document.querySelector(".iniciales").textContent = iniciales.toLocaleUpperCase();
-    document.querySelector("#vendedor").textContent = vendedor;
-    document.querySelector(".cabecera").hidden = false;
+    inicialesVendedor.textContent = iniciales.toLocaleUpperCase();
+    nombreVendedor.textContent = vendedor;
+    cabecera.hidden = false;
     Object.assign(estado, { nombre: vendedor, codigo: clave, material });
     try {
       localStorage.setItem("nombre", vendedor);
