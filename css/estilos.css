@@ -64,6 +64,7 @@ button { cursor: pointer; }
 .ico { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 :focus-visible { outline: 2px solid var(--tinta); outline-offset: calc(var(--e-1) * .75); }
 :focus:not(:focus-visible) { outline: none; }
+[tabindex="-1"]:focus, [tabindex="-1"]:focus-visible { outline: none; }
 .presentacion :focus-visible { outline-color: var(--papel); }
 
 .boton, .condicion, .opcion, .campo input {
