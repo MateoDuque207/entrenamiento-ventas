@@ -274,43 +274,89 @@ test('neutraliza prefijos de fórmula y normaliza nombres para contar intentos',
   assert.equal(normalizeName('  ÁNA   gómez '), 'ana gomez');
 });
 
-function simularPost() {
-  let ahora = 1000000;
-  const tablas = {
-    Config: Object.entries({ ...config, mostrar_respuestas: 'NO' }).map(([clave, valor]) => ({ clave, valor })),
-    Preguntas: preguntasExamen,
-    Resultados: [], Detalle: [],
-  };
-  const cabeceras = {
-    Resultados: 'intento nombre fecha codigo nota correctas total aprobado duracion_seg falladas'.split(' '),
-    Detalle: 'intento nombre fecha codigo tema id_pregunta acierto respuesta correcta'.split(' '),
-  };
-  let ocupado = false;
-  let negarBloqueo = false;
-  let fallaDetalle = false;
-  const libro = {
-    getSpreadsheetTimeZone: () => 'America/New_York',
-    getSheetByName(nombre) {
-      const columnas = cabeceras[nombre];
-      const filas = tablas[nombre];
+// Hoja en memoria con la misma interfaz que usa Code.gs (filas y columnas desde 1).
+function simularHoja(nombre, encabezados, entorno) {
+  const celdas = [[...encabezados]];
+  const vacia = fila => !fila || fila.every(valor => valor === '' || valor == null);
+  const hoja = {
+    celdas,
+    getLastRow() {
+      let ultima = celdas.length;
+      while (ultima > 0 && vacia(celdas[ultima - 1])) ultima--;
+      return ultima;
+    },
+    getLastColumn: () => Math.max(...celdas.map(fila => fila.length)),
+    getMaxRows: () => 1000,
+    getMaxColumns: () => 30,
+    insertRowsAfter() {},
+    insertColumnsAfter() {},
+    getDataRange: () => hoja.getRange(1, 1, hoja.getLastRow(), hoja.getLastColumn()),
+    getRange(fila, columna = 1, alto = 1, ancho = 1) {
+      const recorrer = accion => {
+        for (let i = 0; i < alto; i++) {
+          celdas[fila - 1 + i] ??= [];
+          for (let j = 0; j < ancho; j++) accion(celdas[fila - 1 + i], columna - 1 + j, i, j);
+        }
+      };
       return {
-        getLastColumn: () => columnas.length,
-        getLastRow: () => filas.length + 1,
-        getMaxRows: () => 1000,
-        getRange(inicio) {
-          return {
-            getValues: () => [columnas],
-            setValues(valores) {
-              assert.equal(ocupado, true);
-              assert.equal(inicio, filas.length + 2);
-              if (nombre === 'Detalle' && fallaDetalle) throw Error('detalle privado');
-              for (const fila of valores) filas.push(Object.fromEntries(columnas.map((c, i) => [c, fila[i]])));
-            },
-            clearContent() { assert.equal(ocupado, true); filas.splice(inicio - 2); },
-          };
+        getValues() {
+          const valores = Array.from({ length: alto }, () => Array(ancho).fill(''));
+          recorrer((filaCeldas, c, i, j) => { valores[i][j] = filaCeldas[c] ?? ''; });
+          return valores;
+        },
+        setValues(valores) {
+          entorno.antesDeEscribir(nombre, fila);
+          recorrer((filaCeldas, c, i, j) => { filaCeldas[c] = valores[i][j]; });
+        },
+        clearContent() {
+          entorno.antesDeLimpiar(nombre);
+          recorrer((filaCeldas, c) => { filaCeldas[c] = ''; });
         },
       };
     },
+    // Filas no vacías como objetos, igual que las vería una persona en el Sheet.
+    objetos() {
+      const [cabecera, ...resto] = celdas;
+      return resto.filter(fila => !vacia(fila))
+        .map(fila => Object.fromEntries(cabecera.map((c, i) => [c, fila[i] ?? ''])));
+    },
+  };
+  return hoja;
+}
+
+function simularPost({ preguntas = preguntasExamen, cabeceras } = {}) {
+  let ahora = 1000000;
+  let ocupado = false;
+  let negarBloqueo = false;
+  const fallos = { escritura: null, limpieza: false };
+  const control = {
+    antesDeEscribir(nombre, fila) {
+      if (nombre === 'Resultados' || nombre === 'Detalle') assert.equal(ocupado, true);
+      // Solo fallan filas de datos; la fila 1 son los encabezados.
+      if (fallos.escritura === nombre && fila > 1) {
+        fallos.escritura = null;
+        throw Error(nombre + ' privado');
+      }
+    },
+    antesDeLimpiar() {
+      assert.equal(ocupado, true);
+      if (fallos.limpieza) throw Error('limpieza privada');
+    },
+  };
+  const hojas = {
+    Config: simularHoja('Config', ['clave', 'valor'], control),
+    Preguntas: simularHoja('Preguntas', Object.keys(ejemplos.Preguntas), control),
+    Resultados: simularHoja('Resultados', cabeceras?.Resultados ??
+      'intento nombre fecha codigo nota correctas total aprobado duracion_seg falladas'.split(' '), control),
+    Detalle: simularHoja('Detalle', cabeceras?.Detalle ??
+      'intento nombre fecha codigo tema id_pregunta acierto respuesta correcta'.split(' '), control),
+  };
+  hojas.Config.celdas.push(...Object.entries({ ...config, mostrar_respuestas: 'NO' }));
+  const columnasPregunta = hojas.Preguntas.celdas[0];
+  hojas.Preguntas.celdas.push(...preguntas.map(fila => columnasPregunta.map(c => fila[c] ?? '')));
+  const libro = {
+    getSpreadsheetTimeZone: () => 'America/New_York',
+    getSheetByName: nombre => hojas[nombre],
   };
   const entorno = {
     Date: class extends Date { static now() { return ahora; } },
@@ -334,14 +380,20 @@ function simularPost() {
     ContentService: { MimeType: { JSON: 'json' }, createTextOutput: texto => ({ setMimeType: () => texto }) },
   };
   const enviar = runInNewContext(codigoFuente + '\ndoPost;', entorno);
-  entorno.readTable = nombre => tablas[nombre];
   const cuerpo = { nombre: '=Lúma   Vale', codigo: 'f8m3-q2z7', respuestas: respuestasExamen,
     duracion_seg: 19, nota: 100, correcta: 'B', mostrar_respuestas: 'SI' };
   const post = cambios => JSON.parse(enviar({ postData: {
     type: 'text/plain', contents: JSON.stringify({ ...cuerpo, ...cambios }),
   } }));
-  return { post, tablas, avanzar: ms => { ahora += ms; }, ocupado: () => ocupado,
-    fallarDetalle: () => { fallaDetalle = true; }, negar: () => { negarBloqueo = true; } };
+  const tablas = {
+    get Resultados() { return hojas.Resultados.objetos(); },
+    get Detalle() { return hojas.Detalle.objetos(); },
+  };
+  return { post, tablas, hojas, avanzar: ms => { ahora += ms; }, ocupado: () => ocupado,
+    fallarDetalle: () => { fallos.escritura = 'Detalle'; },
+    fallarResultados: () => { fallos.escritura = 'Resultados'; },
+    fallarLimpieza: activo => { fallos.limpieza = activo; },
+    negar: () => { negarBloqueo = true; } };
 }
 
 test('el POST guarda por encabezados bajo bloqueo y devuelve solo datos públicos o códigos de error', () => {
@@ -441,4 +493,114 @@ test('el límite global de POST cuenta también los códigos inválidos y cambia
   assert.equal(tablas.Resultados.length, 0);
   avanzar(60000);
   assert.equal(post({}).ok, true);
+});
+
+// Intento idempotente: el navegador repite el mismo id_intento en cada "Try again".
+const preguntasCuatro = ['X01', 'X02', 'X03', 'X04'].map(id => ({ ...ejemplos.Preguntas, id }));
+const respuestasCuatro = { X01: 'A', X02: 'B', X03: 'A', X04: 'A' };
+const idA = '3f2b8c1e-5d4a-4b7e-9c2f-1a6d8e0b7c41';
+const idB = '9a1c4e7f-2b3d-4c5e-8f6a-0b1c2d3e4f5a';
+
+// Lo que cuenta Resumen: filas de Detalle con id_pregunta (QUERY ... where E <> '').
+const respuestasEnResumen = tablas => tablas.Detalle.filter(fila => fila.id_pregunta !== '').length;
+
+function simularCuatro() {
+  const simulacion = simularPost({ preguntas: preguntasCuatro });
+  const enviarCuatro = cambios => simulacion.post({ respuestas: respuestasCuatro, ...cambios });
+  return { ...simulacion, enviarCuatro };
+}
+
+test('reenviar el mismo intento devuelve el mismo resultado y no duplica filas', () => {
+  const { enviarCuatro, tablas } = simularCuatro();
+  const primero = enviarCuatro({ id_intento: idA });
+  assert.equal(primero.ok, true);
+  assert.equal(primero.intento, 1);
+  // El navegador perdió la respuesta y pulsa "Try again" varias veces: no gasta el cupo de 5.
+  for (let i = 0; i < 6; i++) assert.deepEqual(enviarCuatro({ id_intento: idA }), primero);
+  assert.equal(tablas.Resultados.length, 1);
+  assert.equal(tablas.Detalle.length, 4);
+  assert.equal(respuestasEnResumen(tablas), 4);
+  assert.ok(tablas.Detalle.every(fila => fila.id_intento === idA));
+});
+
+test('un fallo a mitad de la escritura y su reintento dejan 1 resultado y 4 respuestas', () => {
+  const { enviarCuatro, tablas, fallarResultados, fallarLimpieza } = simularCuatro();
+  // Detalle se escribe, Resultados falla y la limpieza compensatoria también falla.
+  fallarResultados();
+  fallarLimpieza(true);
+  assert.deepEqual(enviarCuatro({ id_intento: idA }), { ok: false, error: 'error_interno' });
+  assert.equal(tablas.Resultados.length, 0);
+  assert.equal(tablas.Detalle.length, 4);
+  fallarLimpieza(false);
+  const reintento = enviarCuatro({ id_intento: idA });
+  assert.equal(reintento.ok, true);
+  assert.equal(reintento.intento, 1);
+  assert.equal(tablas.Resultados.length, 1);
+  assert.equal(tablas.Detalle.length, 4);
+  assert.equal(respuestasEnResumen(tablas), 4);
+  assert.deepEqual(enviarCuatro({ id_intento: idA }), reintento);
+});
+
+test('borra el Detalle huérfano aunque otras personas hayan escrito después', () => {
+  const { enviarCuatro, tablas, fallarResultados, fallarLimpieza } = simularCuatro();
+  fallarResultados();
+  fallarLimpieza(true);
+  assert.equal(enviarCuatro({ id_intento: idA }).error, 'error_interno');
+  assert.equal(tablas.Detalle.length, 4);
+  fallarLimpieza(false);
+  assert.equal(enviarCuatro({ id_intento: idB, nombre: 'Orin Pell' }).ok, true);
+  assert.equal(enviarCuatro({ id_intento: idA }).ok, true);
+  assert.equal(tablas.Resultados.length, 2);
+  assert.equal(tablas.Detalle.filter(fila => fila.id_intento === idA).length, 4);
+  assert.equal(respuestasEnResumen(tablas), 8);
+});
+
+test('el mismo id con otras respuestas o de otra persona es un conflicto sin datos guardados', () => {
+  const { enviarCuatro, tablas } = simularCuatro();
+  assert.equal(enviarCuatro({ id_intento: idA }).ok, true);
+  for (const cambios of [
+    { respuestas: { ...respuestasCuatro, X04: 'B' } },
+    { nombre: 'Orin Pell' },
+    { codigo: 'otro-codigo' },
+  ]) {
+    assert.deepEqual(enviarCuatro({ id_intento: idA, ...cambios }), { ok: false, error: 'conflicto_intento' });
+  }
+  assert.equal(tablas.Resultados.length, 1);
+  assert.equal(tablas.Detalle.length, 4);
+  const nuevo = enviarCuatro({ id_intento: idB, respuestas: { ...respuestasCuatro, X02: 'A' } });
+  assert.equal(nuevo.intento, 2);
+  assert.equal(nuevo.nota, 100);
+  assert.equal(tablas.Resultados.length, 2);
+  assert.equal(respuestasEnResumen(tablas), 8);
+});
+
+test('el recibo sigue disponible aunque luego cambie el código de la semana', () => {
+  const { enviarCuatro, hojas } = simularCuatro();
+  const primero = enviarCuatro({ id_intento: idA });
+  const fila = hojas.Config.celdas.find(([clave]) => clave === 'codigo_semana');
+  fila[1] = 'N3W1-C0D3';
+  assert.deepEqual(enviarCuatro({ id_intento: idA }), primero);
+  assert.equal(enviarCuatro({ id_intento: idB }).error, 'codigo_invalido');
+});
+
+test('rechaza un id_intento con formato inválido sin escribir', () => {
+  const { enviarCuatro, tablas } = simularCuatro();
+  for (const id_intento of ['', 'abc', 42, null, idA + 'x']) {
+    assert.deepEqual(enviarCuatro({ id_intento }), { ok: false, error: 'respuestas_invalidas' });
+  }
+  assert.equal(tablas.Resultados.length, 0);
+});
+
+test('un libro existente gana las columnas nuevas al final y sigue aceptando envíos sin id', () => {
+  const { enviarCuatro, hojas, tablas } = simularCuatro();
+  hojas.Resultados.celdas.push(['1', 'Old Name', 'fecha', 'F8M3-Q2Z7', 50, 2, 4, false, 30, 'X02']);
+  const antes = hojas.Detalle.celdas[0].slice();
+  assert.equal(enviarCuatro({}).intento, 1);
+  assert.equal(enviarCuatro({ id_intento: idA }).intento, 2);
+  assert.deepEqual(hojas.Detalle.celdas[0], [...antes, 'id_intento']);
+  assert.deepEqual(hojas.Resultados.celdas[0].slice(-3), ['id_intento', 'huella', 'recibo']);
+  assert.equal(hojas.Resultados.celdas[0].filter(c => c === 'id_intento').length, 1);
+  assert.equal(tablas.Resultados[0].nombre, 'Old Name');
+  assert.equal(tablas.Resultados[1].id_intento, '');
+  assert.equal(tablas.Resultados.length, 3);
 });

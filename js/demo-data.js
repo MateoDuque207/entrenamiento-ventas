@@ -60,9 +60,12 @@ const soluciones = {
   P08: { letra: "B", explicacion: "A clear agreement names the action, owner and time." }
 };
 const intentos = new Map();
+const recibos = new Map();
 const parametros = new URLSearchParams(globalThis.location?.search);
 const mostrarRespuestas = parametros.get("respuestas") !== "no";
+// ?falla=1 corta la red antes de guardar; ?falla=respuesta guarda y pierde la respuesta.
 let simularFallo = parametros.get("falla") === "1";
+let perderRespuesta = parametros.get("falla") === "respuesta";
 
 function codigoValido(codigo) {
   return typeof codigo === "string" && codigo.trim().toUpperCase() === "DEMO";
@@ -72,11 +75,24 @@ export function contenidoDemo(codigo) {
   return codigoValido(codigo) ? structuredClone(material) : { ok: false, error: "codigo_invalido" };
 }
 
-export function calificarDemo({ nombre, codigo, respuestas } = {}) {
+export function calificarDemo({ nombre, codigo, respuestas, id_intento } = {}) {
   if (simularFallo) {
     simularFallo = false;
     throw new TypeError("Fallo de red simulado");
   }
+  const huella = JSON.stringify([codigo, nombre, Object.entries(respuestas ?? {}).sort()]);
+  const previo = recibos.get(id_intento);
+  if (previo) return previo.huella === huella ? structuredClone(previo.resultado) : { ok: false, error: "conflicto_intento" };
+  const resultado = calificar({ nombre, codigo, respuestas });
+  if (resultado.ok && id_intento) recibos.set(id_intento, { huella, resultado: structuredClone(resultado) });
+  if (resultado.ok && perderRespuesta) {
+    perderRespuesta = false;
+    throw new TypeError("Respuesta perdida simulada");
+  }
+  return resultado;
+}
+
+function calificar({ nombre, codigo, respuestas }) {
   if (!codigoValido(codigo)) return { ok: false, error: "codigo_invalido" };
   nombre = typeof nombre === "string" ? nombre.trim() : "";
   const longitud = Array.from(nombre).length;

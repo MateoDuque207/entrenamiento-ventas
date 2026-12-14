@@ -24,4 +24,6 @@ La página está conectada a una hoja de cálculo de prueba. El código semanal 
 1. En una copia local del proyecto, abre [js/config.js](js/config.js). Guarda el enlace actual para poder restaurarlo y deja la línea como `export const API_URL = "";`.
 2. En una terminal abierta en la carpeta del proyecto, ejecuta `python3 -m http.server 8000`. Deja la terminal abierta mientras pruebas la página.
 3. Abre [la página local](http://localhost:8000) en el navegador. Escribe un nombre de prueba y usa el código **DEMO**. El examen usa datos inventados y se califica en el navegador.
+   - `?falla=1` corta la conexión en el primer envío del examen, antes de guardarlo.
+   - `?falla=respuesta` guarda el primer envío y pierde la respuesta. "Try again" debe mostrar el mismo resultado. Si antes cambias una respuesta, debe aparecer el aviso de examen ya enviado.
 4. Al terminar, restaura el enlace en `js/config.js` y recarga la página para volver a usar la hoja. Puedes cerrar el servidor local pulsando **Ctrl+C** en la terminal.
