@@ -125,7 +125,7 @@ Reglas: los titulares van en sentence case, sin mayúsculas sostenidas. Las cifr
 - Desde 1024 px el riel negro ocupa 18 rem y queda fijo con posición sticky bajo la cabecera blanca. La marca de cabecera mide 26 px con espaciado de letras de -.035em. El rótulo usa `--riel-texto-2` y la pista de progreso usa `--riel-pista` con valor rojo. Cada fila del índice mide al menos 48 px, con texto blanco y número en `--riel-numero`.
 - En escritorio la composición se ancla a la izquierda. El material usa `--ancho-comp: 90rem` y un margen interior de 4,25 rem (68 px con raíz de 16 px). El h1 y su regla negra de 2 px abarcan la composición. La lectura llega a 45 rem. Desde 1500 px comparte fila con un margen de hasta 34 rem separado por 3,5 rem. Desde 2200 px la raíz del material escala al 120 % sobre la base de 16 px y el margen interior alcanza 81,6 px. Los espacios editoriales definidos en píxeles usan el multiplicador `--escala-material`, que pasa de 1 a 1,2 en ese mismo umbral.
 - En material, h1 de 36/56 px, h2 de 28 px, h3 de 20 px y cuerpo de 17 px con interlineado 1,6. Sobre el título aparece el número de sección en sentence case, 15 px y tinta secundaria.
-- Previous section y Next section usan botones secundario y principal. En móvil Next section aparece primero. La última sección conduce al examen.
+- Previous section y Next section usan botones secundario y principal. Desde 600 px, Previous queda a la izquierda y la acción principal a la derecha, incluso cuando aparece sola. La misma alineación se aplica al examen. Por debajo de 600 px se apilan a ancho completo con la acción principal primero.
 - **Examen y resultado (PC):** una columna de `--ancho-lectura` (720 px) centrada, sin tarjeta alrededor; el aire viene del fondo blanco.
 
 ## 6. Encabezado
@@ -145,7 +145,7 @@ Reglas: los titulares van en sentence case, sin mayúsculas sostenidas. Las cifr
 | Secundario | Transparente, borde 1 px `--tinta`, texto negro | Hover: fondo `--niebla`. |
 | Enlace | Texto negro subrayado 1 px, separación 3 px | Hover: subrayado 2 px. |
 
-En el móvil los botones principales ocupan el ancho completo. En PC tienen ancho automático (mínimo 200 px) y van alineados a la izquierda.
+En el móvil los botones principales ocupan el ancho completo. En PC tienen ancho automático (mínimo 200 px) y siguen la alineación de su grupo de acciones.
 
 Durante la carga, el botón de acceso conserva el fondo deshabilitado `--filete` y usa texto `--tinta`, con contraste de 14,96:1.
 
@@ -163,6 +163,7 @@ Durante la carga, el botón de acceso conserva el fondo deshabilitado `--filete`
 - Trazo 2 px, 20 o 24 px, `currentColor`, `aria-hidden="true"` (el texto al lado da el significado).
 - El material usa check y x en las listas de recomendaciones y flechas y repeat para secuencias. El índice usa números.
 - Ningún emoji, en ninguna parte.
+- El favicon propio de ambas páginas es `img/favicon.svg`, un cuadrado negro con una barra roja horizontal inspirada en el progreso.
 
 ## 10. Contenedores
 
@@ -175,9 +176,11 @@ Durante la carga, el botón de acceso conserva el fondo deshabilitado `--filete`
 
 Los bloques conservan el orden del Sheet y su h2 opcional. Texto, pasos y diálogo ocupan la lectura. Una nota o un guion inmediatamente posterior a cualquiera de ellos o a una tabla comparte su fila en el margen desde 1500 px, sticky a 6 rem. Una segunda anotación sigue debajo. La pareja positivo/negativo tras un diálogo se apila en ese margen con check y x. Las demás parejas ocupan el ancho disponible con dos columnas desde 600 px.
 
-El acrónimo abre con regla de 2 px y distribuye letras de 88 px en Inter Tight 800 en cuatro columnas con filetes verticales. Desde 600 hasta 1023 px usa dos columnas. En móvil cada fila tiene una letra de 64 px a la izquierda, palabra en negrita y explicación.
+El acrónimo abre con regla de 2 px y distribuye letras de 88 px en Inter Tight 800 en tantas columnas como letras desde 1024 px, hasta cinco por fila. Los filetes verticales separan las letras dentro de cada fila. Desde 600 hasta 1023 px usa dos columnas. En móvil cada fila tiene una letra de 64 px a la izquierda, palabra en negrita y explicación.
 
-El guion lleva fondo niebla, filete rojo de 4 px, padding de 24/32 px e Inter Tight 700 de 22/24 px. La nota usa niebla, filete negro de 4 px y texto de peso 400. Los pasos llevan números de 36 px y filetes finos. El diálogo alinea los nombres en 96 px junto al texto con filetes por turno. Rep usa tinta, los demás tinta secundaria y las acotaciones cursiva.
+El guion lleva fondo niebla, filete rojo de 4 px, padding de 24/32 px e Inter Tight 700 de 22/24 px. La nota usa niebla, filete negro de 4 px y texto de peso 400. Los pasos llevan números de 36 px y un filete superior por paso. Desde 1024 px, las listas de tres o cuatro pasos se muestran en una fila. Las demás se apilan. El diálogo alinea los nombres en 96 px junto al texto con filetes por turno. Rep usa tinta, los demás tinta secundaria y las acotaciones cursiva.
+
+Por debajo de 600 px, las separaciones de 48 px entre bloques y debajo del título se reducen a 32 px.
 
 Acrónimo, cifras, ciclo y tabla pueden usar todo el ancho. Las cifras miden 56 px y forman dos columnas en móvil, sin flechas. Las tablas llegan a 1100 px con desplazamiento horizontal interno. Phone deals usa columnas auto-fill de al menos 280 px cuando hay espacio. Solo el precio lleva neón.
 

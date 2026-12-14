@@ -69,6 +69,7 @@ function prosa(texto) {
 function listaBloque(tipo, lineas) {
   const numerada = ["pasos", "ciclo", "cifras"].includes(tipo);
   const lista = elemento(numerada ? "ol" : "ul", "", "lista-bloque lista-" + tipo);
+  if (tipo === "acronimo" && lineas.length) lista.style.setProperty("--letras", Math.min(lineas.length, 5));
   for (const [indice, linea] of lineas.entries()) {
     const item = elemento("li");
     const [primero, segundo, tercero] = linea.split(" | ");
