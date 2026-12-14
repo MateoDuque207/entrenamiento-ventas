@@ -8,7 +8,7 @@ Los textos visibles van en inglés. Este documento y el código, en español.
 
 New Employee Training Packet es una herramienta interna de capacitación para vendedores de telefonía.
 
-El producto no es oficial de ninguna marca ni se presenta como tal.
+El producto no es oficial de ninguna marca ni se presenta como tal. Una versión con los colores, el nombre o el logo de una empresa solo existe a pedido del cliente y lo dice en la portada (ver «Marcas», al final).
 
 El lenguaje visual se basa en estos elementos.
 
@@ -89,7 +89,7 @@ Todo color, radio, espacio y tiempo sale de estas variables. Nada de valores sue
 | Rol | Token | Dónde |
 |---|---|---|
 | Base | `--papel`, `--tinta` | Todo el fondo y el texto. |
-| Marca | `--rojo` | Campo rojo de la portada; barra de progreso; indicador de sección activa; chip activo del selector de condición. Nunca en texto de párrafo. |
+| Marca | `--rojo` | Color de marca: rojo en la versión base, azul en AT&T. Campo de la portada; barra de progreso; indicador de sección activa; chip activo del selector de condición. Nunca en texto de párrafo. |
 | Oferta | `--neon` | Bloque del precio en la etiqueta de equipo; nota del resultado cuando aprueba. Siempre con texto negro. Nunca sobre blanco sin borde negro de 1 px. |
 | Acción | `--tinta` | Botón principal (negro). Sobre el campo rojo, el botón principal es `--neon` con texto negro. |
 | Estado | `--exito`, `--error` | Siempre con icono y palabra, nunca solo color. |
@@ -271,3 +271,24 @@ Un PR visual se aprueba solo si:
 9. La lógica, la API, las validaciones y los textos de la spec no cambiaron.
 10. El índice admite títulos de 60 caracteres y una cantidad variable de secciones. Las capturas demo cubren los tres pilotos a 390, 1366, 1920 y 2560 px, con la página completa en móvil.
 11. Mateo lo aprobó en su celular.
+
+## Marcas
+
+`att/index.html` pone `data-marca="att"` en `<html>` y cambia solo los colores de marca. Todo lo demás sigue este documento.
+
+| Token | Base | AT&T | Contraste |
+|---|---|---|---|
+| `--rojo` | #EE001E | #0057B8 | Blanco sobre azul 6,9:1 |
+| `--rojo-hover` | #C8001A | #00468F | |
+| `--neon` | #F8FF3C | #009FDB | Negro sobre azul claro 7,2:1; siempre con texto negro |
+
+- La versión AT&T existe a pedido del cliente (14 de diciembre de 2026). La portada lleva el aviso «Internal training for authorized sales representatives. Not an official AT&T website.» en 13 px, `--tinta-2`.
+- Logo: `att/logo.png`, solo cuando el cliente lo entregue y confirme por escrito que se puede publicar. Mide 40 px de alto en la portada y 32 px en la cabecera, con un filete de 1 px que lo separa del nombre. Si el archivo falta, la imagen se oculta. Por debajo de 600 px la cabecera muestra solo el logo y el nombre queda para el lector de pantalla.
+
+### Ícono de sección
+
+Con la columna `icono` del Sheet, el título de la sección lleva a la derecha un recuadro de `--rojo` con el ícono en blanco: 52 px en móvil, 72 px desde 1024 px, radio `--r-tarjeta`. El filete de 2 px pasa del h1 al encabezado para abarcar los dos. Entra una vez al abrir la sección (escala y giro leve, 280 ms); sin animación con `prefers-reduced-motion`.
+
+### Calculadora
+
+Bloque `calculadora`: gastos mensuales a la izquierda (fila de 48 px, rótulo y campo de 9,5 rem) y resultado a la derecha desde 1024 px, fijo al hacer scroll. El resultado son tres cifras de 40 px con filete superior de 2 px; solo la última (activaciones) lleva `--neon`. El campo de lo que se gana por activación va sobre `--niebla`.

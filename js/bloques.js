@@ -124,9 +124,9 @@ let contadorCalculadora = 0;
 
 // Calculadora de punto de equilibrio. Cada línea del Sheet es un gasto mensual.
 // Los números se quedan en el navegador: no se guardan ni se envían.
-function calculadora(lineas) {
+function calculadora(lineas, moneda = "USD") {
   const id = "calculo-" + ++contadorCalculadora;
-  const formato = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 });
+  const formato = new Intl.NumberFormat("en-US", { style: "currency", currency: moneda, maximumFractionDigits: 0 });
   const raiz = elemento("div", "", "calculadora");
   const gastos = elemento("fieldset", "", "gastos");
   gastos.append(elemento("legend", "Your monthly expenses"));
@@ -177,7 +177,7 @@ function calculadora(lineas) {
   return raiz;
 }
 
-function cuerpoBloque({ tipo, titulo, texto }) {
+function cuerpoBloque({ tipo, titulo, texto }, opciones = {}) {
   const lineas = texto.split(/\r\n?|\n/).map(linea => linea.trim()).filter(Boolean);
   switch (tipo) {
     case "tabla": {
@@ -190,7 +190,7 @@ function cuerpoBloque({ tipo, titulo, texto }) {
       return marco;
     }
     case "dialogo": return conversacion(lineas);
-    case "calculadora": return calculadora(lineas);
+    case "calculadora": return calculadora(lineas, opciones.moneda || undefined);
     case "guion":
     case "nota": {
       const cita = tipo === "guion";
@@ -204,17 +204,17 @@ function cuerpoBloque({ tipo, titulo, texto }) {
   }
 }
 
-function bloqueContenido(fila) {
+function bloqueContenido(fila, opciones) {
   const bloque = elemento("div", "", "bloque");
   if (fila.titulo?.trim()) bloque.append(elemento("h2", fila.titulo));
-  bloque.append(cuerpoBloque(fila));
+  bloque.append(cuerpoBloque(fila, opciones));
   return bloque;
 }
 
-export function bloquesContenido(filas) {
+export function bloquesContenido(filas, opciones = {}) {
   const bloques = document.createDocumentFragment();
   for (let i = 0; i < filas.length; i++) {
-    const bloque = bloqueContenido(filas[i]);
+    const bloque = bloqueContenido(filas[i], opciones);
     const tipo = filas[i].tipo;
     const siguiente = filas[i + 1]?.tipo;
     const anterior = filas[i - 1]?.tipo;
@@ -224,7 +224,7 @@ export function bloquesContenido(filas) {
     if ((tipo === "positivo" && siguiente === "negativo") ||
         (tipo === "negativo" && siguiente === "positivo")) {
       const pareja = elemento("div", "", "pareja");
-      pareja.append(bloque, bloqueContenido(filas[++i]));
+      pareja.append(bloque, bloqueContenido(filas[++i], opciones));
       if (anterior === "dialogo") {
         pareja.classList.add("lado");
         bloques.lastChild.append(pareja);

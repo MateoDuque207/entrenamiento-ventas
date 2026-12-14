@@ -361,6 +361,8 @@ Todo en inglés. Estos son los textos exactos.
 | Progreso | Section 2 of 5, Question 4 of 15 |
 | Resultado | Your score is 87%. You passed. / You didn't pass this time. / Your results / 13 Correct, 2 Incorrect (el lector de pantalla oye «13 of 15 correct.») |
 | Falladas | Review these questions. You answered / Correct answer / Why |
+| Calculadora | Your monthly expenses, What you earn per activation, Monthly total, Need to make weekly, Activations needed weekly, Activations needed weekly. Add what you earn per activation., Your numbers stay on this device. Nothing is saved or sent. |
+| Portada AT&T | Everything you need to get started, from your schedule to closing the sale. Then take a short quiz. / Internal training for authorized sales representatives. Not an official AT&T website. |
 
 Si falla el envío del examen, las respuestas se quedan en memoria y "Try again" reenvía sin repetir el examen. "Submit exam" se desactiva mientras se envía, para evitar el doble envío.
 
@@ -383,7 +385,7 @@ Los precios se formatean con `Intl.NumberFormat("en-US", { style: "currency", cu
 - Si los vendedores ven las respuestas correctas (`mostrar_respuestas`).
 - Si pueden repetir el examen. En v1 sí, y queda registrado el intento.
 - Zona horaria para las fechas de vigencia.
-- Logo y colores de la marca, y si se pueden usar.
+- Logo de AT&T: falta el archivo y la confirmación por escrito de que se puede publicar. Los colores y el nombre los pidió el cliente el 14 de diciembre de 2026.
 
 ## Marcas
 

@@ -306,7 +306,7 @@ function seccionesMaterial(material) {
   for (const [titulo, filas] of agrupar(material.contenido, "seccion")) {
     // La primera fila con un ícono conocido le da su ícono a la sección.
     const simbolo = filas.map(fila => fila.icono).find(nombre => ICONOS_SECCION.has(nombre));
-    secciones.push({ titulo, simbolo, mostrar: () => bloquesContenido(filas) });
+    secciones.push({ titulo, simbolo, mostrar: () => bloquesContenido(filas, { moneda: material.moneda }) });
   }
   if (material.planes.length || material.precios.length) {
     secciones.push({ titulo: "Plans and prices", mostrar: () => tablasPlanes(material, moneda) });
