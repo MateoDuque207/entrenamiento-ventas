@@ -266,6 +266,22 @@ test('rechaza respuestas faltantes, letras inexistentes y valores de otro tipo',
   }
 });
 
+test('cada fallada indica su sección sin revelar la respuesta cuando está oculta', () => {
+  const preguntas = [
+    { ...ejemplos.Preguntas, id: 'X01', seccion: ' Plans and prices ' },
+    { ...ejemplos.Preguntas, id: 'X02' },
+  ];
+  const resultado = gradeExam(preguntas, { X01: 'B', X02: 'B' },
+    { nota_minima: 80, mostrar_respuestas: 'NO', hoy });
+  // JSON quita el prototipo del contexto de Apps Script simulado.
+  assert.deepEqual(JSON.parse(JSON.stringify(resultado.falladas.map(({ id, seccion, correcta, explicacion }) =>
+    ({ id, seccion, correcta, explicacion })))), [
+    { id: 'X01', seccion: 'Plans and prices', correcta: null, explicacion: null },
+    { id: 'X02', seccion: '', correcta: null, explicacion: null },
+  ]);
+  assert.equal(resultado.detalle.some(fila => 'seccion' in fila), false);
+});
+
 test('neutraliza prefijos de fórmula y normaliza nombres para contar intentos', () => {
   for (const texto of ['=HYPERLINK(...)', '+1', '-1', '@name', '\tName', '\rName']) {
     assert.equal(sanitizeForSheet(texto), "'" + texto);

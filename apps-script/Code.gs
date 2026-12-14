@@ -75,15 +75,15 @@ function tablasIniciales_() {
       [3, 'Referral credit', 'Aster Mobile', '', '$17 one-time credit', 'Applied after the referred line activates', '', ''],
     ],
     Preguntas: [
-      ['id', 'activa', 'tema', 'pregunta', 'a', 'b', 'c', 'd', 'correcta', 'explicacion', 'desde', 'hasta'],
-      ['P01', 'SI', 'Customer needs', 'What should you confirm before recommending a plan?', 'The monthly budget', 'The color of the phone', '', '', 'A', 'The budget helps you find a suitable plan.', '', ''],
-      ['P02', 'SI', 'Plans and prices', 'How much data comes with Aster Finch?', '18 GB', '8 GB', '32 GB', '', 'B', 'Aster Finch includes 8 GB of data.', '', ''],
-      ['P03', 'SI', 'Plans and prices', 'Which plan includes hotspot and roaming?', 'Aster Lark', 'Aster Finch', 'Aster Heron', '', 'C', 'Aster Heron includes both features.', '', ''],
-      ['P04', 'SI', 'Plans and prices', 'What is the monthly price of Aster Lark for two lines?', '$47', '$119', '$149', '$86', 'D', 'Two lines on Aster Lark cost $86 per month.', '', ''],
-      ['P05', 'SI', 'Phone deals', 'What qualifies a trade-in for Tier 1?', 'A working device with an intact screen', 'Any device with a cracked screen', '', '', 'A', 'Tier 1 requires a working device with an intact screen.', '', ''],
-      ['P06', 'SI', 'Phone deals', 'What is the monthly payment for Mossbeam Q2 on Aster Lark with no trade-in?', '$10', '$18', '$19', '', 'B', 'Mossbeam Q2 costs $18 per month with Aster Lark and no trade-in.', '', ''],
-      ['P07', 'SI', 'Discounts', 'What does the paperless credit require?', 'A trade-in', 'Three lines', 'Paperless billing', '', 'C', 'The paperless credit requires paperless billing.', '', ''],
-      ['P08', 'SI', 'Discounts', 'When is the referral credit applied?', 'Before the referred line activates', 'After the referred line activates', '', '', 'B', 'The referral credit applies after the referred line activates.', '', ''],
+      ['id', 'activa', 'tema', 'pregunta', 'a', 'b', 'c', 'd', 'correcta', 'explicacion', 'desde', 'hasta', 'seccion'],
+      ['P01', 'SI', 'Customer needs', 'What should you confirm before recommending a plan?', 'The monthly budget', 'The color of the phone', '', '', 'A', 'The budget helps you find a suitable plan.', '', '', ''],
+      ['P02', 'SI', 'Plans and prices', 'How much data comes with Aster Finch?', '18 GB', '8 GB', '32 GB', '', 'B', 'Aster Finch includes 8 GB of data.', '', '', 'Plans and prices'],
+      ['P03', 'SI', 'Plans and prices', 'Which plan includes hotspot and roaming?', 'Aster Lark', 'Aster Finch', 'Aster Heron', '', 'C', 'Aster Heron includes both features.', '', '', 'Plans and prices'],
+      ['P04', 'SI', 'Plans and prices', 'What is the monthly price of Aster Lark for two lines?', '$47', '$119', '$149', '$86', 'D', 'Two lines on Aster Lark cost $86 per month.', '', '', 'Plans and prices'],
+      ['P05', 'SI', 'Phone deals', 'What qualifies a trade-in for Tier 1?', 'A working device with an intact screen', 'Any device with a cracked screen', '', '', 'A', 'Tier 1 requires a working device with an intact screen.', '', '', 'Phone deals'],
+      ['P06', 'SI', 'Phone deals', 'What is the monthly payment for Mossbeam Q2 on Aster Lark with no trade-in?', '$10', '$18', '$19', '', 'B', 'Mossbeam Q2 costs $18 per month with Aster Lark and no trade-in.', '', '', 'Phone deals'],
+      ['P07', 'SI', 'Discounts', 'What does the paperless credit require?', 'A trade-in', 'Three lines', 'Paperless billing', '', 'C', 'The paperless credit requires paperless billing.', '', '', 'Discounts'],
+      ['P08', 'SI', 'Discounts', 'When is the referral credit applied?', 'Before the referred line activates', 'After the referred line activates', '', '', 'B', 'The referral credit applies after the referred line activates.', '', '', 'Discounts'],
     ],
     Resultados: [
       ['fecha', 'codigo', 'nombre', 'intento', 'nota', 'correctas', 'total', 'aprobado', 'duracion_seg', 'falladas',
@@ -427,6 +427,8 @@ function gradeExam(preguntas, respuestas, config) {
         tu_respuesta: limpiarTexto_(fila[respuesta.toLowerCase()]),
         correcta: mostrar ? limpiarTexto_(fila[correcta.toLowerCase()]) : null,
         explicacion: mostrar ? limpiarTexto_(fila.explicacion) : null,
+        // Nombre de la sección del material que repasa este tema. Vacío si no se indicó.
+        seccion: limpiarTexto_(fila.seccion),
       });
     }
   }

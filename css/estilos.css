@@ -307,6 +307,10 @@ tbody tr:nth-child(even) .rotulo { color: var(--tinta); }
 .revision dd { min-width: 0; }
 .revision dt:not(:has(svg)), .revision dd { padding-left: var(--e-6); }
 .resumen-resultado > .boton { margin-top: var(--e-7); }
+.resumen-resultado > .saltar-revision { margin-top: var(--e-6); }
+.resumen-resultado > .saltar-revision + .boton { margin-top: var(--e-3); }
+.revision .ir-seccion { margin-top: var(--e-4); }
+.revision .ir-seccion, .saltar-revision { white-space: normal; text-align: center; }
 .vitrina { padding-block: var(--e-6); }
 .vitrina section + section { margin-top: var(--e-7); }
 
@@ -429,6 +433,12 @@ tbody tr:nth-child(even) .rotulo { color: var(--tinta); }
     column-gap: var(--e-3);
   }
   .lista-acronimo .grande { grid-row: span 2; align-self: center; margin-bottom: 0; }
+}
+
+@media (min-width: 1024px) {
+  /* En escritorio la revisión está al lado del resumen. */
+  .saltar-revision { display: none; }
+  .revision .ir-seccion { width: auto; min-width: 0; }
 }
 
 @media (min-width: 1366px) {

@@ -50,14 +50,14 @@ const material = {
 };
 
 const soluciones = {
-  P01: { letra: "A", explicacion: "Both partners practice each side of the conversation." },
-  P02: { letra: "B", explicacion: "The round starts with six greetings." },
-  P03: { letra: "A", explicacion: "Study the customer’s priority by listening." },
-  P04: { letra: "B", explicacion: "A pause gives the customer room to respond." },
-  P05: { letra: "A", explicacion: "Offer a time that fits their schedule." },
-  P06: { letra: "B", explicacion: "Silence does not confirm a decision." },
-  P07: { letra: "A", explicacion: "A small trial lets the customer test the idea." },
-  P08: { letra: "B", explicacion: "A clear agreement names the action, owner and time." }
+  P01: { letra: "A", explicacion: "Both partners practice each side of the conversation.", seccion: "Welcome" },
+  P02: { letra: "B", explicacion: "The round starts with six greetings.", seccion: "Welcome" },
+  P03: { letra: "A", explicacion: "Study the customer’s priority by listening.", seccion: "Your first conversation" },
+  P04: { letra: "B", explicacion: "A pause gives the customer room to respond.", seccion: "Your first conversation" },
+  P05: { letra: "A", explicacion: "Offer a time that fits their schedule.", seccion: "Handling objections" },
+  P06: { letra: "B", explicacion: "Silence does not confirm a decision.", seccion: "Handling objections" },
+  P07: { letra: "A", explicacion: "A small trial lets the customer test the idea.", seccion: "Closing" },
+  P08: { letra: "B", explicacion: "A clear agreement names the action, owner and time.", seccion: "Removed section" }
 };
 const intentos = new Map();
 const recibos = new Map();
@@ -107,7 +107,7 @@ function calificar({ nombre, codigo, respuestas }) {
     if (letra !== solucion.letra) {
       falladas.push({ id, pregunta, tu_respuesta: opciones[letra],
         correcta: mostrarRespuestas ? opciones[solucion.letra] : null,
-        explicacion: mostrarRespuestas ? solucion.explicacion : null });
+        explicacion: mostrarRespuestas ? solucion.explicacion : null, seccion: solucion.seccion });
     }
   }
   const clave = nombre.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\s+/g, " ");

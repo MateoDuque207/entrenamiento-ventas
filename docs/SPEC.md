@@ -30,7 +30,7 @@ El material del cliente es confidencial. Vive solo en el Sheet de JLez. Nunca se
 1. **Entrada.** Nombre y código de la semana. Botón "Enter", que llama al GET. Si el código es inválido, se muestra el error y no se avanza.
 2. **Información.** Una sección por pantalla, en el orden de abajo. Botones "Next section" y "Previous section". En la última sección el botón principal dice "Start exam".
 3. **Examen.** Una pregunta por pantalla, en orden aleatorio. Las opciones no se barajan. Barra de progreso y texto "Question 4 of 15". "Next question" se habilita al elegir una opción. Se puede volver a la anterior y cambiar la respuesta. En la última pregunta el botón dice "Submit exam".
-4. **Resultado.** Nota, si aprobó, cuántas correctas y la lista de preguntas falladas. Si `mostrar_respuestas = SI`, cada fallada muestra la respuesta correcta y la explicación. Botón "Back to the material".
+4. **Resultado.** Nota, si aprobó, cuántas correctas y la lista de preguntas falladas. Si `mostrar_respuestas = SI`, cada fallada muestra la respuesta correcta y la explicación. Si la pregunta tiene una `seccion` que existe en el material, la fallada lleva un botón que abre esa sección. En móvil, un botón debajo de la nota baja directo a las falladas. Botón "Back to the material" (abre la primera sección).
 
 El estado vive en variables de JS: si recarga la página, empieza de nuevo. El nombre se recuerda en `localStorage` solo como comodidad, envuelto en try/catch. Si falla, no pasa nada.
 
@@ -173,6 +173,7 @@ Se muestran tal cual, como texto, para no forzar un formato.
 | correcta | C | Letra de la opción correcta |
 | explicacion | Max has the biggest discount on Orbit One. | Solo se muestra si `mostrar_respuestas = SI` |
 | desde, hasta | | |
+| seccion | Phone deals | Opcional. Nombre exacto de la sección del material que repasa la pregunta (una `seccion` de Contenido, o "Plans and prices", "Phone deals" o "Discounts"). Si no coincide con ninguna sección vigente, el resultado no muestra el enlace |
 
 ### Resultados (la escribe el script)
 
@@ -293,12 +294,12 @@ Respuesta OK:
   "aprobado": true,
   "intento": 1,
   "falladas": [
-    { "id": "P07", "pregunta": "...", "tu_respuesta": "...", "correcta": "...", "explicacion": "..." }
+    { "id": "P07", "pregunta": "...", "tu_respuesta": "...", "correcta": "...", "explicacion": "...", "seccion": "Phone deals" }
   ]
 }
 ```
 
-`tu_respuesta` y `correcta` van como texto de la opción, no como letra. `correcta` y `explicacion` son `null` si `mostrar_respuestas = NO`.
+`tu_respuesta` y `correcta` van como texto de la opción, no como letra. `correcta` y `explicacion` son `null` si `mostrar_respuestas = NO`. `seccion` se envía siempre (vacía si la pregunta no la indica): nombra dónde repasar, no revela la respuesta.
 
 Errores: `codigo_invalido`, `nombre_invalido`, `respuestas_invalidas`, `demasiados_intentos`, `conflicto_intento`, `error_interno`.
 
@@ -343,6 +344,7 @@ Todo en inglés. Estos son los textos exactos.
 |---|---|
 | Título de la pestaña, portada y marca del encabezado | New Employee Training Packet |
 | Botones | Enter, Next section, Previous section, Start exam, Next question, Previous question, Submit exam, Back to the material, Try again |
+| Resultado con falladas | See 1 missed question / See N missed questions (solo en móvil); Review “nombre de la sección” |
 | Botón para volver a la entrada | Not you? |
 | Etiquetas de la entrada | Your first and last name, This week's code |
 | `codigo_invalido` | That code isn't valid. Ask your team lead for this week's code. |

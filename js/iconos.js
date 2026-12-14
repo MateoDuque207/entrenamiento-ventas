@@ -54,7 +54,8 @@ const formas = {
   "alert-circle": '<circle cx="12" cy="12" r="10"/><path d="M12 8v4m0 4h.01"/>',
   "loader-circle": '<path d="M21 12a9 9 0 1 1-9-9"/>',
   "arrow-right": '<path d="M5 12h14m-7-7 7 7-7 7"/>',
-  "arrow-left": '<path d="m12 19-7-7 7-7M19 12H5"/>'
+  "arrow-left": '<path d="m12 19-7-7 7-7M19 12H5"/>',
+  "arrow-down": '<path d="M12 5v14m7-7-7 7-7-7"/>'
 };
 
 export function icono(nombre) {
