@@ -176,9 +176,11 @@ Se muestran tal cual, como texto, para no forzar un formato.
 
 ### Resultados (la escribe el script)
 
-Columnas: `fecha`, `codigo`, `nombre`, `intento`, `nota`, `correctas`, `total`, `aprobado`, `duracion_seg`, `falladas` (ids separados por coma).
+Columnas: `fecha`, `codigo`, `nombre`, `intento`, `nota`, `correctas`, `total`, `aprobado`, `duracion_seg`, `falladas` (ids separados por coma), `id_intento`, `huella`, `recibo`.
 
 `intento` es cuántas veces esa persona ha enviado el examen con ese código, contando este. El nombre se compara sin mayúsculas, sin tildes y sin espacios de más.
+
+`id_intento` es el identificador que manda el navegador para ese examen. `huella` es un SHA-256 de código, nombre normalizado y respuestas. `recibo` es el JSON de la respuesta que recibió el vendedor. Las tres columnas quedan vacías en envíos sin `id_intento` y en las filas anteriores a este cambio. Un intento existe cuando su fila de Resultados está escrita.
 
 ### Detalle (la escribe el script)
 
@@ -195,6 +197,7 @@ Una fila por pregunta respondida. Columnas, en este orden:
 | G | respuesta (letra) |
 | H | correcta (letra) |
 | I | acierto (1 o 0) |
+| J | id_intento |
 
 ### Resumen (fórmulas)
 
@@ -267,7 +270,7 @@ Se envía con `Content-Type: text/plain` para evitar el preflight de CORS, que A
 fetch(API_URL, {
   method: "POST",
   headers: { "Content-Type": "text/plain;charset=utf-8" },
-  body: JSON.stringify({ nombre, codigo, respuestas, duracion_seg })
+  body: JSON.stringify({ nombre, codigo, respuestas, duracion_seg, id_intento })
 });
 ```
 
@@ -276,7 +279,7 @@ En el script se lee con `JSON.parse(e.postData.contents)`.
 Cuerpo:
 
 ```json
-{ "nombre": "Ana Gómez", "codigo": "K7Q2-M9XB", "respuestas": { "P01": "B", "P02": "A" }, "duracion_seg": 412 }
+{ "nombre": "Ana Gómez", "codigo": "K7Q2-M9XB", "respuestas": { "P01": "B", "P02": "A" }, "duracion_seg": 412, "id_intento": "3f2b8c1e-5d4a-4b7e-9c2f-1a6d8e0b7c41" }
 ```
 
 Respuesta OK:
@@ -297,7 +300,22 @@ Respuesta OK:
 
 `tu_respuesta` y `correcta` van como texto de la opción, no como letra. `correcta` y `explicacion` son `null` si `mostrar_respuestas = NO`.
 
-Errores: `codigo_invalido`, `nombre_invalido`, `respuestas_invalidas`, `demasiados_intentos`, `error_interno`.
+Errores: `codigo_invalido`, `nombre_invalido`, `respuestas_invalidas`, `demasiados_intentos`, `conflicto_intento`, `error_interno`.
+
+#### Un examen se guarda una sola vez
+
+El navegador crea un `id_intento` (UUID) al pulsar "Start exam" y lo repite en cada "Try again" de ese examen. Un examen nuevo usa otro.
+
+Dentro del bloqueo, antes de comprobar el código y el cupo por persona, el servidor busca `id_intento` en Resultados:
+
+- **Existe y la huella coincide:** devuelve el `recibo` guardado. No escribe nada ni gasta el cupo de la persona. Funciona aunque el código de la semana haya cambiado.
+- **Existe y la huella no coincide** (otras respuestas, otro nombre u otro código): `{ "ok": false, "error": "conflicto_intento" }`, sin datos del intento guardado.
+- **No existe:** califica y escribe. Primero borra las filas de Detalle que tengan ese `id_intento` (restos de una escritura que no llegó a confirmarse), luego escribe Detalle y por último la fila de Resultados.
+- **El envío no trae `id_intento`:** se comporta como antes (cada envío válido es un intento nuevo). Así siguen funcionando las páginas abiertas con una versión anterior.
+
+Un `id_intento` que no sea un UUID devuelve `respuestas_invalidas`.
+
+**Migración.** `setup()` y cada POST añaden al final de Resultados y Detalle las columnas que falten. No mueven ni borran columnas existentes, y las fórmulas de Resumen siguen leyendo `Detalle!A:I`. Si la migración falla a medias, la siguiente ejecución añade solo lo que falte. Volver a la versión anterior del script no requiere deshacerla: esa versión escribe celdas vacías en las columnas que no conoce.
 
 Reglas:
 
@@ -329,6 +347,7 @@ Todo en inglés. Estos son los textos exactos.
 | Etiquetas de la entrada | Your first and last name, This week's code |
 | `codigo_invalido` | That code isn't valid. Ask your team lead for this week's code. |
 | `demasiados_intentos` | Too many attempts. Wait a few minutes and try again. |
+| `conflicto_intento` | This exam was already submitted with different answers. Go back to the material to start a new exam. (+ botón "Back to the material") |
 | `nombre_invalido` | Enter your first and last name (2 to 40 characters). |
 | Sin conexión o más de 15 s sin respuesta | Couldn't connect. Check your internet and try again. (+ botón "Try again") |
 | `error_interno` al cargar el material | Couldn't load the training. Try again in a moment. (+ botón "Try again") |

@@ -6,6 +6,10 @@ const SEGUNDOS_POR_PERSONA = 600;
 const MAX_POST_MINUTO = 60;
 const MAX_GET_MINUTO = 120;
 const MAX_CODIGOS_INVALIDOS_MINUTO = 20;
+// Identificador que crea el navegador por examen; se repite en cada "Try again".
+const PATRON_ID_INTENTO = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+// Columnas añadidas después de la v1. Se agregan al final para no mover las existentes.
+const COLUMNAS_INTENTO = { Resultados: ['id_intento', 'huella', 'recibo'], Detalle: ['id_intento'] };
 
 // Todos los nombres, precios y condiciones de ejemplo son ficticios.
 function tablasIniciales_() {
@@ -82,10 +86,12 @@ function tablasIniciales_() {
       ['P08', 'SI', 'Discounts', 'When is the referral credit applied?', 'Before the referred line activates', 'After the referred line activates', '', '', 'B', 'The referral credit applies after the referred line activates.', '', ''],
     ],
     Resultados: [
-      ['fecha', 'codigo', 'nombre', 'intento', 'nota', 'correctas', 'total', 'aprobado', 'duracion_seg', 'falladas'],
+      ['fecha', 'codigo', 'nombre', 'intento', 'nota', 'correctas', 'total', 'aprobado', 'duracion_seg', 'falladas',
+        ...COLUMNAS_INTENTO.Resultados],
     ],
     Detalle: [
-      ['fecha', 'codigo', 'nombre', 'intento', 'id_pregunta', 'tema', 'respuesta', 'correcta', 'acierto'],
+      ['fecha', 'codigo', 'nombre', 'intento', 'id_pregunta', 'tema', 'respuesta', 'correcta', 'acierto',
+        ...COLUMNAS_INTENTO.Detalle],
     ],
   };
 }
@@ -118,6 +124,9 @@ function setup() {
       });
     }
     asegurarTipoContenido_(libro.getSheetByName('Contenido'));
+    for (const [nombre, columnas] of Object.entries(COLUMNAS_INTENTO)) {
+      asegurarColumnas_(libro.getSheetByName(nombre), columnas);
+    }
     SpreadsheetApp.flush();
     crearSiFalta_(libro, 'Resumen', escribirResumen_);
     if (hojasAdicionales.length === 1 &&
@@ -139,6 +148,44 @@ function asegurarTipoContenido_(hoja) {
   if (!titulo) throw new Error('Contenido necesita la columna titulo');
   hoja.insertColumnAfter(titulo);
   hoja.getRange(1, titulo + 1).setValue('tipo');
+}
+
+// Añade al final los encabezados que falten. Repetirla no cambia nada.
+function asegurarColumnas_(hoja, nombres) {
+  const ancho = hoja.getLastColumn();
+  const actuales = hoja.getRange(1, 1, 1, ancho).getValues()[0].map(limpiarTexto_);
+  const faltan = nombres.filter(nombre => !actuales.includes(nombre));
+  if (!faltan.length) return;
+  const extra = ancho + faltan.length - hoja.getMaxColumns();
+  if (extra > 0) hoja.insertColumnsAfter(hoja.getMaxColumns(), extra);
+  hoja.getRange(1, ancho + 1, 1, faltan.length).setValues([faltan]);
+}
+
+function encabezados_(hoja) {
+  return hoja.getRange(1, 1, 1, hoja.getLastColumn()).getValues()[0].map(limpiarTexto_);
+}
+
+// Números de fila (desde 2) cuya columna tiene exactamente ese valor.
+function filasConValor_(hoja, columna, valor) {
+  const indice = encabezados_(hoja).indexOf(columna);
+  const ultima = hoja.getLastRow();
+  if (indice < 0 || ultima < 2) return [];
+  return hoja.getRange(2, indice + 1, ultima - 1, 1).getValues()
+    .flatMap((fila, i) => limpiarTexto_(fila[0]) === valor ? [i + 2] : []);
+}
+
+function leerFila_(hoja, numero) {
+  const columnas = encabezados_(hoja);
+  const valores = hoja.getRange(numero, 1, 1, columnas.length).getValues()[0];
+  return Object.fromEntries(columnas.map((nombre, i) => [nombre, valores[i]]));
+}
+
+// Identifica la entrega: mismo código, mismo nombre normalizado y mismas respuestas.
+function huellaIntento_(codigo, nombre, respuestas) {
+  const ordenadas = Object.keys(respuestas).sort().map(id => [id, respuestas[id]]);
+  const texto = JSON.stringify([limpiarTexto_(codigo).toUpperCase(), normalizeName(nombre), ordenadas]);
+  return Utilities.base64EncodeWebSafe(
+    Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, texto, Utilities.Charset.UTF_8));
 }
 
 function crearSiFalta_(libro, nombre, inicializar) {
@@ -421,10 +468,36 @@ function doPost(e) {
 
 function procesarEnvio_(envio) {
   const config = leerConfig_();
+  const nombre = typeof envio?.nombre === 'string' ? envio.nombre.trim() : '';
+  const respuestas = envio?.respuestas;
+  const idIntento = envio?.id_intento;
+  const respuestasValidas = respuestas && Object.getPrototypeOf(respuestas) === Object.prototype &&
+    Object.values(respuestas).every(valor => ['A', 'B', 'C', 'D'].includes(valor));
+  if (idIntento !== undefined && (typeof idIntento !== 'string' || !PATRON_ID_INTENTO.test(idIntento))) {
+    return { ok: false, error: 'respuestas_invalidas' };
+  }
+
+  const libro = SpreadsheetApp.getActiveSpreadsheet();
+  const hojaResultados = libro.getSheetByName('Resultados');
+  const hojaDetalle = libro.getSheetByName('Detalle');
+  asegurarColumnas_(hojaResultados, COLUMNAS_INTENTO.Resultados);
+  asegurarColumnas_(hojaDetalle, COLUMNAS_INTENTO.Detalle);
+
+  // Un reintento del mismo examen devuelve su recibo sin escribir ni gastar el cupo de la persona.
+  let huella = '';
+  if (idIntento && respuestasValidas && typeof envio.codigo === 'string') {
+    huella = huellaIntento_(envio.codigo, nombre, respuestas);
+    const [guardada] = filasConValor_(hojaResultados, 'id_intento', idIntento);
+    if (guardada) {
+      const previo = leerFila_(hojaResultados, guardada);
+      if (limpiarTexto_(previo.huella) !== huella) return { ok: false, error: 'conflicto_intento' };
+      return JSON.parse(previo.recibo);
+    }
+  }
+
   if (typeof envio?.codigo !== 'string' || !codigoValido_(envio.codigo, config.codigo_semana)) {
     return { ok: false, error: 'codigo_invalido' };
   }
-  const nombre = typeof envio.nombre === 'string' ? envio.nombre.trim() : '';
   if (Array.from(nombre).length < 2 || Array.from(nombre).length > 40) {
     return { ok: false, error: 'nombre_invalido' };
   }
@@ -432,12 +505,9 @@ function procesarEnvio_(envio) {
   if (!admitirPersona_(codigo.toUpperCase(), nombre)) {
     return { ok: false, error: 'demasiados_intentos' };
   }
-  const respuestas = envio.respuestas;
-  if (!respuestas || Object.getPrototypeOf(respuestas) !== Object.prototype ||
-      !Object.values(respuestas).every(valor => ['A', 'B', 'C', 'D'].includes(valor))) {
+  if (!respuestasValidas) {
     return { ok: false, error: 'respuestas_invalidas' };
   }
-  const libro = SpreadsheetApp.getActiveSpreadsheet();
   const fecha = new Date();
   const zonaLibro = libro.getSpreadsheetTimeZone();
   const hoy = Utilities.formatDate(fecha, zonaLibro, 'yyyy-MM-dd');
@@ -446,33 +516,46 @@ function procesarEnvio_(envio) {
   if (Object.keys(respuestas).length > activas + MAX_CLAVES_EXTRA) {
     return { ok: false, error: 'respuestas_invalidas' };
   }
-  const { detalle, ...resultado } = gradeExam(preguntas, envio.respuestas, { ...config, hoy });
+  const { detalle, ...resultado } = gradeExam(preguntas, respuestas, { ...config, hoy });
   if (!resultado.ok) return resultado;
 
   const nombreGuardado = /^[\t\r]/.test(envio.nombre) ? envio.nombre : nombre;
   const nombres = [nombre, sanitizeForSheet(nombreGuardado)].map(normalizeName);
   const intento = 1 + readTable('Resultados').filter(fila =>
     codigoValido_(fila.codigo, codigo) && nombres.includes(normalizeName(fila.nombre))).length;
-  const comunes = { fecha, codigo, nombre: nombreGuardado, intento };
+  const recibo = { ...resultado, intento };
+  const comunes = { fecha, codigo, nombre: nombreGuardado, intento, id_intento: idIntento || '' };
   const resumen = {
     ...comunes, nota: resultado.nota, correctas: resultado.correctas, total: resultado.total,
     aprobado: resultado.aprobado, duracion_seg: leerNumero_(envio.duracion_seg),
     falladas: resultado.falladas.map(fila => fila.id).join(','),
+    huella, recibo: idIntento ? JSON.stringify(recibo) : '',
   };
+
+  // Un intento solo existe cuando su fila de Resultados está escrita. Si una ejecución anterior
+  // dejó filas de Detalle de este intento sin confirmar, se borran antes de escribir las nuevas.
+  if (idIntento) {
+    const ancho = hojaDetalle.getLastColumn();
+    for (const fila of filasConValor_(hojaDetalle, 'id_intento', idIntento).reverse()) {
+      hojaDetalle.getRange(fila, 1, 1, ancho).clearContent();
+    }
+  }
+  // Detalle primero y Resultados al final: la fila de Resultados confirma el intento.
   const escrituras = [
-    prepararEscritura_(libro.getSheetByName('Resultados'), [resumen]),
-    prepararEscritura_(libro.getSheetByName('Detalle'), detalle.map(fila => ({ ...comunes, ...fila }))),
+    prepararEscritura_(hojaDetalle, detalle.map(fila => ({ ...comunes, ...fila }))),
+    prepararEscritura_(hojaResultados, [resumen]),
   ];
   try {
     for (const { rango, valores } of escrituras) rango.setValues(valores);
     SpreadsheetApp.flush();
   } catch (error) {
-    // Ambos rangos estaban vacíos al adquirir el bloqueo.
+    // Ambos rangos estaban vacíos al adquirir el bloqueo. Si esta limpieza también falla, el
+    // siguiente reintento con el mismo id_intento borra el Detalle huérfano.
     for (const { rango } of escrituras) rango.clearContent();
     SpreadsheetApp.flush();
     throw error;
   }
-  return { ...resultado, intento };
+  return recibo;
 }
 
 function prepararEscritura_(hoja, filas) {

@@ -369,6 +369,17 @@ function mostrarMaterial(material) {
   volverEntrada.hidden = false;
 }
 
+// Un id por examen. Se repite en cada "Try again" para que el servidor no lo cuente dos veces.
+function nuevoIdIntento() {
+  if (crypto.randomUUID) return crypto.randomUUID();
+  // randomUUID solo existe en contextos seguros (https o localhost).
+  const bytes = crypto.getRandomValues(new Uint8Array(16));
+  bytes[6] = (bytes[6] & 0x0f) | 0x40;
+  bytes[8] = (bytes[8] & 0x3f) | 0x80;
+  const hex = Array.from(bytes, byte => byte.toString(16).padStart(2, "0")).join("");
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+}
+
 function iniciarExamen(preguntas) {
   cerrarIndice();
   volverEntrada.hidden = true;
@@ -379,6 +390,7 @@ function iniciarExamen(preguntas) {
     [orden[i], orden[j]] = [orden[j], orden[i]];
   }
   const inicio = performance.now();
+  const idIntento = nuevoIdIntento();
   const respuestas = Object.create(null);
   principal.className = "evaluacion examen";
   let duracion;
@@ -430,10 +442,15 @@ function iniciarExamen(preguntas) {
       duracion ??= Math.round((performance.now() - inicio) / 1000);
       try {
         const resultado = await enviarExamen({
-          nombre: estado.nombre, codigo: estado.codigo, respuestas, duracion_seg: duracion
+          nombre: estado.nombre, codigo: estado.codigo, respuestas, duracion_seg: duracion,
+          id_intento: idIntento
         });
         if (resultado.ok) {
           mostrarResultado(resultado);
+          return;
+        }
+        if (resultado.error === "conflicto_intento") {
+          mostrarConflicto();
           return;
         }
         const mensajes = {
@@ -449,6 +466,16 @@ function iniciarExamen(preguntas) {
       siguiente.disabled = anterior.disabled = false;
       for (const opcion of grupo.children) opcion.disabled = false;
       siguiente.focus();
+    }
+    // El examen ya se guardó con otras respuestas: este intento no puede reenviarse.
+    function mostrarConflicto() {
+      mostrarError(aviso, "This exam was already submitted with different answers. " +
+        "Go back to the material to start a new exam.");
+      const volver = elemento("button", "Back to the material", "boton principal");
+      volver.prepend(icono("arrow-left"));
+      volver.addEventListener("click", () => mostrarMaterial(estado.material));
+      acciones.replaceChildren(volver);
+      volver.focus();
     }
     siguiente.addEventListener("click", ultima ? enviar : () => mostrarPregunta(indice + 1));
     const acciones = elemento("div", "", "navegacion");
