@@ -250,6 +250,7 @@ Error: `{ "ok": false, "error": "codigo_invalido" }`
 
 Reglas:
 
+- Cada minuto se admiten hasta 120 peticiones GET en total. Desde el código inválido número 21 del minuto, los GET con código inválido responden `demasiados_intentos`. Los códigos válidos siguen sujetos al límite global.
 - El código se compara sin espacios a los lados y sin importar mayúsculas.
 - Ignora filas vacías, preguntas con `activa = NO` y filas fuera de su vigencia (ver arriba). Las fechas no se envían.
 - Ordena por `orden`.
@@ -296,10 +297,12 @@ Respuesta OK:
 
 `tu_respuesta` y `correcta` van como texto de la opción, no como letra. `correcta` y `explicacion` son `null` si `mostrar_respuestas = NO`.
 
-Errores: `codigo_invalido`, `nombre_invalido`, `respuestas_invalidas`, `error_interno`.
+Errores: `codigo_invalido`, `nombre_invalido`, `respuestas_invalidas`, `demasiados_intentos`, `error_interno`.
 
 Reglas:
 
+- Se admiten hasta 60 POST por minuto en total y hasta 5 envíos por código y nombre normalizado en cualquier período de 10 minutos. Al superar un límite de frecuencia se devuelve `demasiados_intentos` sin guardar el envío.
+- El cuerpo admite hasta 20 KB (20 480 bytes UTF-8). Se ignoran los campos desconocidos del envío. `respuestas` debe ser un objeto JSON con un máximo de cinco claves más que preguntas activas y vigentes. Todos sus valores deben ser exactamente `A`, `B`, `C` o `D`, incluso para ids desconocidos. Incumplir estas condiciones devuelve `respuestas_invalidas`.
 - Se califican las preguntas activas y vigentes en el momento del envío. `total` es cuántas hay.
 - Si falta la respuesta de una pregunta activa, o una letra no corresponde a una opción existente, responde `respuestas_invalidas`. Los ids que no existen o están inactivos se ignoran.
 - `nota = Math.round(correctas / total * 100)` y `aprobado = nota >= nota_minima`.
@@ -325,6 +328,7 @@ Todo en inglés. Estos son los textos exactos.
 | Botón para volver a la entrada | Not you? |
 | Etiquetas de la entrada | Your first and last name, This week's code |
 | `codigo_invalido` | That code isn't valid. Ask your team lead for this week's code. |
+| `demasiados_intentos` | Too many attempts. Wait a few minutes and try again. |
 | `nombre_invalido` | Enter your first and last name (2 to 40 characters). |
 | Sin conexión o más de 15 s sin respuesta | Couldn't connect. Check your internet and try again. (+ botón "Try again") |
 | `error_interno` al cargar el material | Couldn't load the training. Try again in a moment. (+ botón "Try again") |

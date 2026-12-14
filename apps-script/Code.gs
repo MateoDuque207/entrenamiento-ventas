@@ -1,3 +1,12 @@
+// Límites del cuerpo JSON y de las peticiones compartidos por todas las ejecuciones.
+const MAX_BYTES_ENVIO = 20 * 1024;
+const MAX_CLAVES_EXTRA = 5;
+const MAX_ENVIOS_PERSONA = 5;
+const SEGUNDOS_POR_PERSONA = 600;
+const MAX_POST_MINUTO = 60;
+const MAX_GET_MINUTO = 120;
+const MAX_CODIGOS_INVALIDOS_MINUTO = 20;
+
 // Todos los nombres, precios y condiciones de ejemplo son ficticios.
 function tablasIniciales_() {
   const zona = Session.getScriptTimeZone();
@@ -177,12 +186,47 @@ function readTable(nombrePestana) {
     ));
 }
 
+// El llamador mantiene el bloqueo del script durante la lectura y actualización del contador.
+function admitirPorMinuto_(grupo, maximo, minuto) {
+  const cache = CacheService.getScriptCache();
+  const clave = grupo + ':' + minuto;
+  const cantidad = Number(cache.get(clave));
+  if (cantidad >= maximo) return false;
+  cache.put(clave, String(cantidad + 1), 60);
+  return true;
+}
+
+function admitirPersona_(codigo, nombre) {
+  const cache = CacheService.getScriptCache();
+  const identidad = JSON.stringify([codigo, normalizeName(nombre)]);
+  const resumen = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, identidad, Utilities.Charset.UTF_8);
+  const clave = 'persona:' + Utilities.base64EncodeWebSafe(resumen);
+  const ahora = Date.now();
+  const recientes = JSON.parse(cache.get(clave) || '[]')
+    .filter(fecha => fecha > ahora - SEGUNDOS_POR_PERSONA * 1000);
+  if (recientes.length >= MAX_ENVIOS_PERSONA) return false;
+  recientes.push(ahora);
+  cache.put(clave, JSON.stringify(recientes), SEGUNDOS_POR_PERSONA);
+  return true;
+}
+
 function doGet(e) {
   try {
-    const config = leerConfig_();
-    const codigo = e && e.parameter && e.parameter.codigo;
-    if (!codigoValido_(codigo, config.codigo_semana)) {
-      return responderJson_({ ok: false, error: 'codigo_invalido' });
+    const bloqueo = LockService.getScriptLock();
+    bloqueo.waitLock(10000);
+    let config;
+    try {
+      const minuto = Math.floor(Date.now() / 60000);
+      if (!admitirPorMinuto_('get', MAX_GET_MINUTO, minuto)) {
+        return responderJson_({ ok: false, error: 'demasiados_intentos' });
+      }
+      config = leerConfig_();
+      if (!codigoValido_(e?.parameter?.codigo, config.codigo_semana)) {
+        const permitido = admitirPorMinuto_('codigo_invalido', MAX_CODIGOS_INVALIDOS_MINUTO, minuto);
+        return responderJson_({ ok: false, error: permitido ? 'codigo_invalido' : 'demasiados_intentos' });
+      }
+    } finally {
+      bloqueo.releaseLock();
     }
 
     const zonaLibro = SpreadsheetApp.getActiveSpreadsheet().getSpreadsheetTimeZone();
@@ -349,15 +393,23 @@ function gradeExam(preguntas, respuestas, config) {
 
 function doPost(e) {
   try {
-    let envio;
-    try {
-      envio = JSON.parse(e.postData.contents);
-    } catch {
-      return responderJson_({ ok: false, error: 'respuestas_invalidas' });
-    }
     const bloqueo = LockService.getScriptLock();
     bloqueo.waitLock(10000);
     try {
+      if (!admitirPorMinuto_('post', MAX_POST_MINUTO, Math.floor(Date.now() / 60000))) {
+        return responderJson_({ ok: false, error: 'demasiados_intentos' });
+      }
+      const cuerpo = e?.postData?.contents;
+      if (typeof cuerpo !== 'string' || cuerpo.length > MAX_BYTES_ENVIO ||
+          Utilities.newBlob(cuerpo).getBytes().length > MAX_BYTES_ENVIO) {
+        return responderJson_({ ok: false, error: 'respuestas_invalidas' });
+      }
+      let envio;
+      try {
+        envio = JSON.parse(cuerpo);
+      } catch {
+        return responderJson_({ ok: false, error: 'respuestas_invalidas' });
+      }
       return responderJson_(procesarEnvio_(envio));
     } finally {
       bloqueo.releaseLock();
@@ -376,15 +428,27 @@ function procesarEnvio_(envio) {
   if (Array.from(nombre).length < 2 || Array.from(nombre).length > 40) {
     return { ok: false, error: 'nombre_invalido' };
   }
+  const codigo = limpiarTexto_(config.codigo_semana);
+  if (!admitirPersona_(codigo.toUpperCase(), nombre)) {
+    return { ok: false, error: 'demasiados_intentos' };
+  }
+  const respuestas = envio.respuestas;
+  if (!respuestas || Object.getPrototypeOf(respuestas) !== Object.prototype ||
+      !Object.values(respuestas).every(valor => ['A', 'B', 'C', 'D'].includes(valor))) {
+    return { ok: false, error: 'respuestas_invalidas' };
+  }
   const libro = SpreadsheetApp.getActiveSpreadsheet();
   const fecha = new Date();
   const zonaLibro = libro.getSpreadsheetTimeZone();
   const hoy = Utilities.formatDate(fecha, zonaLibro, 'yyyy-MM-dd');
   const preguntas = leerConFechas_('Preguntas', zonaLibro);
+  const activas = preguntas.filter(fila => preguntaDisponible_(fila, hoy)).length;
+  if (Object.keys(respuestas).length > activas + MAX_CLAVES_EXTRA) {
+    return { ok: false, error: 'respuestas_invalidas' };
+  }
   const { detalle, ...resultado } = gradeExam(preguntas, envio.respuestas, { ...config, hoy });
   if (!resultado.ok) return resultado;
 
-  const codigo = limpiarTexto_(config.codigo_semana);
   const nombreGuardado = /^[\t\r]/.test(envio.nombre) ? envio.nombre : nombre;
   const nombres = [nombre, sanitizeForSheet(nombreGuardado)].map(normalizeName);
   const intento = 1 + readTable('Resultados').filter(fila =>

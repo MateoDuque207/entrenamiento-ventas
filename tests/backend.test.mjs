@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { runInNewContext } from 'node:vm';
@@ -38,6 +39,20 @@ const clavesPublicas = {
   Descuentos: 'descuentos',
   Preguntas: 'preguntas',
 };
+
+function simularCache(ahora = Date.now) {
+  const datos = new Map();
+  const cache = {
+    get(clave) {
+      const entrada = datos.get(clave);
+      return entrada && entrada.vence > ahora() ? entrada.valor : null;
+    },
+    put(clave, valor, segundos) {
+      datos.set(clave, { valor, vence: ahora() + segundos * 1000 });
+    },
+  };
+  return { getScriptCache: () => cache };
+}
 
 function crearTablas() {
   return Object.fromEntries(Object.entries(ejemplos).map(([nombre, fila]) => [nombre, [{ ...fila }]]));
@@ -173,6 +188,7 @@ test('doGet aplica la vigencia con la zona horaria del Sheet', () => {
     },
   };
   class FechaFija extends Date {
+    static now() { return new FechaFija().getTime(); }
     constructor(valor = '2032-03-01T02:00:00Z') {
       super(valor);
     }
@@ -182,6 +198,8 @@ test('doGet aplica la vigencia con la zona horaria del Sheet', () => {
   tablas.Contenido[0].hasta = limite;
   const doGet = runInNewContext(codigoFuente + '\ndoGet;', {
     Date: FechaFija,
+    CacheService: simularCache(),
+    LockService: { getScriptLock: () => ({ waitLock() {}, releaseLock() {} }) },
     SpreadsheetApp: { getActiveSpreadsheet: () => libro },
     Session: { getScriptTimeZone: () => 'America/New_York' },
     Utilities: {
@@ -210,6 +228,11 @@ test('doGet aplica la vigencia con la zona horaria del Sheet', () => {
   assert.equal(exito.mime, 'application/json');
   assert.deepEqual(JSON.parse(exito.texto), publicar());
   assert.deepEqual(zonas, ['Europe/Madrid', 'Europe/Madrid', 'Europe/Madrid']);
+  const consultar = codigo => JSON.parse(doGet({ parameter: { codigo } }).texto);
+  for (let i = 1; i < 20; i++) assert.equal(consultar('incorrecto').error, 'codigo_invalido');
+  assert.equal(consultar('incorrecto').error, 'demasiados_intentos');
+  for (let i = 22; i < 120; i++) assert.equal(consultar(config.codigo_semana).ok, true);
+  assert.equal(consultar(config.codigo_semana).error, 'demasiados_intentos');
 });
 
 const { gradeExam, sanitizeForSheet, normalizeName } = runInNewContext(
@@ -251,7 +274,8 @@ test('neutraliza prefijos de fórmula y normaliza nombres para contar intentos',
   assert.equal(normalizeName('  ÁNA   gómez '), 'ana gomez');
 });
 
-test('el POST guarda por encabezados bajo bloqueo y devuelve solo datos públicos o códigos de error', () => {
+function simularPost() {
+  let ahora = 1000000;
   const tablas = {
     Config: Object.entries({ ...config, mostrar_respuestas: 'NO' }).map(([clave, valor]) => ({ clave, valor })),
     Preguntas: preguntasExamen,
@@ -289,6 +313,8 @@ test('el POST guarda por encabezados bajo bloqueo y devuelve solo datos público
     },
   };
   const entorno = {
+    Date: class extends Date { static now() { return ahora; } },
+    CacheService: simularCache(() => ahora),
     LockService: { getScriptLock: () => ({
       waitLock(ms) {
         assert.equal(ms, 10000);
@@ -298,7 +324,13 @@ test('el POST guarda por encabezados bajo bloqueo y devuelve solo datos público
       releaseLock() { ocupado = false; },
     }) },
     SpreadsheetApp: { getActiveSpreadsheet: () => libro, flush: () => assert.equal(ocupado, true) },
-    Utilities: { formatDate: () => hoy }, Session: { getScriptTimeZone: () => 'America/New_York' },
+    Utilities: {
+      formatDate: () => hoy,
+      newBlob: texto => ({ getBytes: () => Buffer.from(texto) }),
+      DigestAlgorithm: { SHA_256: 'sha256' }, Charset: { UTF_8: 'utf8' },
+      computeDigest: (algoritmo, texto, formato) => createHash(algoritmo).update(texto, formato).digest(),
+      base64EncodeWebSafe: bytes => bytes.toString('base64url'),
+    }, Session: { getScriptTimeZone: () => 'America/New_York' },
     ContentService: { MimeType: { JSON: 'json' }, createTextOutput: texto => ({ setMimeType: () => texto }) },
   };
   const enviar = runInNewContext(codigoFuente + '\ndoPost;', entorno);
@@ -308,6 +340,12 @@ test('el POST guarda por encabezados bajo bloqueo y devuelve solo datos público
   const post = cambios => JSON.parse(enviar({ postData: {
     type: 'text/plain', contents: JSON.stringify({ ...cuerpo, ...cambios }),
   } }));
+  return { post, tablas, avanzar: ms => { ahora += ms; }, ocupado: () => ocupado,
+    fallarDetalle: () => { fallaDetalle = true; }, negar: () => { negarBloqueo = true; } };
+}
+
+test('el POST guarda por encabezados bajo bloqueo y devuelve solo datos públicos o códigos de error', () => {
+  const { post, tablas, ocupado, fallarDetalle, negar } = simularPost();
   assert.equal(post({}).intento, 1);
   const segundo = post({ nombre: '=luma vale' });
   assert.equal(segundo.intento, 2);
@@ -324,11 +362,11 @@ test('el POST guarda por encabezados bajo bloqueo y devuelve solo datos público
     [{ nombre: ' Q ' }, 'nombre_invalido'], [{ nombre: 'x'.repeat(41) }, 'nombre_invalido'],
     [{ respuestas: {} }, 'respuestas_invalidas'],
   ]) assert.deepEqual(post(cambios), { ok: false, error });
-  fallaDetalle = true;
+  fallarDetalle();
   assert.deepEqual(post({}), { ok: false, error: 'error_interno' });
-  negarBloqueo = true;
+  negar();
   assert.deepEqual(post({}), { ok: false, error: 'error_interno' });
-  assert.equal(ocupado, false);
+  assert.equal(ocupado(), false);
   assert.equal(tablas.Resultados.length, 2);
   assert.equal(tablas.Detalle.length, 6);
 });
@@ -356,4 +394,51 @@ test('migra Contenido una sola vez aunque las columnas estén reordenadas', () =
   migrar(hoja);
   migrar(hoja);
   assert.deepEqual(filas, [['texto', 'titulo', 'tipo', 'seccion'], ['First line', 'Opening', '', 'Welcome']]);
+});
+
+test('mide el cuerpo del POST en bytes UTF-8', () => {
+  const { post, tablas } = simularPost();
+  assert.deepEqual(post({ extra: 'á'.repeat(10240) }), { ok: false, error: 'respuestas_invalidas' });
+  assert.equal(tablas.Resultados.length, 0);
+});
+
+test('valida el objeto, todas sus letras y el número de claves antes de escribir', () => {
+  const extras = Object.fromEntries(Array.from({ length: 5 }, (_, i) => [i, 'A']));
+  for (const respuestas of [null, [], 'A', { ...respuestasExamen, otro: 'a' },
+    { ...respuestasExamen, ...extras, otro: 'D' }]) {
+    const { post, tablas } = simularPost();
+    assert.deepEqual(post({ respuestas }), { ok: false, error: 'respuestas_invalidas' });
+    assert.equal(tablas.Resultados.length, 0);
+  }
+  assert.equal(simularPost().post({ respuestas: { ...respuestasExamen, ...extras } }).ok, true);
+});
+
+test('el sexto envío de la persona espera hasta que venza el primero', () => {
+  const { post, tablas, avanzar } = simularPost();
+  assert.equal(post({}).ok, true);
+  avanzar(1000);
+  for (let i = 0; i < 4; i++) assert.equal(post({}).ok, true);
+  avanzar(598999);
+  assert.deepEqual(post({ nombre: '=luma vale', codigo: ' F8M3-Q2Z7 ' }),
+    { ok: false, error: 'demasiados_intentos' });
+  assert.equal(tablas.Resultados.length, 5);
+  assert.equal(tablas.Detalle.length, 15);
+  avanzar(1);
+  assert.equal(post({}).intento, 6);
+  assert.equal(post({}).error, 'demasiados_intentos');
+});
+
+test('guarda el nombre que empieza con = como texto en ambas pestañas', () => {
+  const { post, tablas } = simularPost();
+  assert.equal(post({ nombre: '=1+1' }).ok, true);
+  for (const fila of [...tablas.Resultados, ...tablas.Detalle]) assert.equal(fila.nombre, "'=1+1");
+});
+
+test('el límite global de POST cuenta también los códigos inválidos y cambia cada minuto', () => {
+  const { post, avanzar, tablas } = simularPost();
+  for (let i = 0; i < 60; i++) assert.equal(post({ codigo: '?' }).error, 'codigo_invalido');
+  assert.deepEqual(post({}), { ok: false, error: 'demasiados_intentos' });
+  assert.equal(tablas.Resultados.length, 0);
+  avanzar(60000);
+  assert.equal(post({}).ok, true);
 });
