@@ -120,8 +120,9 @@ Reglas: los titulares van en sentence case, sin mayúsculas sostenidas. Las cifr
 - Base 8 px. Solo los tokens `--e-*`.
 - Contenedor general: `--ancho-max` (1232 px) centrado, con márgenes laterales de 24 px (móvil) y 48 px (PC).
 - Grid de 12 columnas en PC con medianil de 24 px.
-- **Portada (PC, ≥ 1024 px):** dos paneles a pantalla completa. Panel de marca a la izquierda (7 columnas, fondo `--rojo`, alto completo) y panel de acceso a la derecha (5 columnas, fondo blanco). La composición es asimétrica a propósito: el peso visual está en el rojo y la acción en el blanco.
-- **Portada (móvil):** el panel rojo se vuelve una banda arriba (unos 45 % del alto de pantalla) y el formulario va debajo, en blanco.
+- Desde 1024 px, la portada reparte el ancho entre el panel rojo (55 %) y el blanco (45 %). El titular conserva su escala fluida y queda centrado con su texto en el espacio sobre los tres pasos, anclados abajo.
+- El formulario se centra en ambos ejes del panel blanco y mide hasta 26,25 rem. «Start your training» usa Inter Tight 800 de 34 px y Enter ocupa el ancho del formulario.
+- En móvil y tablet el panel rojo queda arriba y el formulario debajo. Las filas siguen la altura del contenido para evitar huecos verticales.
 - Desde 1024 px el riel negro ocupa 18 rem y queda fijo con posición sticky bajo la cabecera blanca. La marca de cabecera mide 26 px con espaciado de letras de -.035em. El rótulo usa `--riel-texto-2` y la pista de progreso usa `--riel-pista` con valor rojo. Cada fila del índice mide al menos 48 px, con texto blanco y número en `--riel-numero`.
 - En escritorio la composición se ancla a la izquierda. El material usa `--ancho-comp: 90rem` y un margen interior de 4,25 rem (68 px con raíz de 16 px). El h1 y su regla negra de 2 px abarcan la composición. La lectura llega a 45 rem. Desde 1500 px comparte fila con un margen de hasta 34 rem separado por 3,5 rem. Desde 2200 px la raíz del material escala al 120 % sobre la base de 16 px y el margen interior alcanza 81,6 px. Los espacios editoriales definidos en píxeles usan el multiplicador `--escala-material`, que pasa de 1 a 1,2 en ese mismo umbral.
 - En material, h1 de 36/56 px, h2 de 28 px, h3 de 20 px y cuerpo de 17 px con interlineado 1,6. Sobre el título aparece el número de sección en sentence case, 15 px y tinta secundaria.
@@ -133,7 +134,7 @@ Reglas: los titulares van en sentence case, sin mayúsculas sostenidas. Las cifr
 
 ## 6. Encabezado
 
-- Alto `--alto-cabecera`, fondo blanco, filete inferior `--filete`.
+- En material, examen y resultado la franja ocupa todo el ancho, con 24 px de padding lateral (28,8 px desde 2200 px). Alto `--alto-cabecera`, fondo blanco, filete inferior `--filete`.
 - A la izquierda, `.marca-logo` muestra «New Employee Training Packet» en `--fuente-titulo` 800. Mide 20 px y puede ocupar dos líneas en móvil dentro del alto de cabecera. Desde 1024 px mide 26 px con espaciado de -.035em.
 - Derecha, después de entrar: las iniciales del vendedor en un círculo negro de 32 px con texto blanco, y su nombre al lado (solo en PC).
 - Junto a la identidad, «Not you?» aparece en el material y en el resultado. Es un botón de texto subrayado con zona táctil de 48 px de alto y foco visible. En móvil queda junto a las iniciales. Durante el examen se oculta.
@@ -152,10 +153,19 @@ En el móvil los botones principales ocupan el ancho completo. En PC tienen anch
 
 Durante la carga, el botón de acceso conserva el fondo deshabilitado `--filete` y usa texto `--tinta`, con contraste de 14,96:1.
 
+| Medida | Valor |
+|---|---|
+| Botones principales y secundarios | Mínimo 48 px, padding lateral 28 px |
+| Enter en escritorio | 50 px |
+| Progreso y rótulos | 13–15 px |
+| Your score y recuento de aciertos | 15 px |
+| Separadores entre filas y bloques | 1 px |
+| Filetes bajo títulos de sección | 2 px |
+
 ## 8. Formularios
 
 - Label arriba, `etiqueta` 15 px 700.
-- Input: alto 52 px, fondo blanco, borde 1 px `--tinta`, `--r-control`, padding 0 16 px, texto 17 px.
+- Input: alto 52 px (54 px desde 1024 px), fondo blanco, borde 1 px `--tinta`, `--r-control`, padding 0 16 px, texto 17 px.
 - Foco visible: el borde de 1 px y un trazo interior de 1 px en `--tinta` forman un solo trazo, sin anillo externo ni cambios de tamaño. El trazo interior usa `box-shadow` con una transición de 150 ms y `--curva`. El contraste sobre blanco es 21:1.
 - Error: borde 2 px `--error`, icono de alerta de 16 px y el mensaje debajo en `--error` 14 px. El mensaje se anuncia con `role="alert"`.
 - El código semanal se muestra en mayúsculas con `letter-spacing: .08em` y `font-variant-numeric: tabular-nums`.
