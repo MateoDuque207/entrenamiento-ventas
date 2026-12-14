@@ -499,8 +499,8 @@ function iniciarExamen(preguntas) {
   mostrarPregunta(0);
 }
 
-function lineaRevision(rotulo, respuesta, simbolo) {
-  const fila = elemento("div");
+function lineaRevision(rotulo, respuesta, simbolo, clase = "") {
+  const fila = elemento("div", "", clase);
   const termino = elemento("dt", rotulo);
   if (simbolo) termino.prepend(icono(simbolo));
   fila.append(termino, elemento("dd", respuesta));
@@ -510,7 +510,8 @@ function lineaRevision(rotulo, respuesta, simbolo) {
 function mostrarResultado({ nota, aprobado, correctas, total, falladas }) {
   principal.className = "evaluacion resultado";
   const resumen = elemento("div", "", "resumen-resultado");
-  const titulo = elemento("h1", "", aprobado ? "nota aprobada" : "nota no-aprobada");
+  const encabezadoPagina = elemento("h1", "Your results", "titulo-resultado");
+  const titulo = elemento("h2", "", aprobado ? "nota aprobada" : "nota no-aprobada");
   titulo.tabIndex = -1;
   titulo.setAttribute("aria-label", `Your score is ${nota}%.`);
   const cifra = elemento("span", `${nota}%`);
@@ -518,9 +519,17 @@ function mostrarResultado({ nota, aprobado, correctas, total, falladas }) {
   titulo.append(cifra);
   const veredicto = elemento("p", aprobado ? "You passed." : "You didn't pass this time.", "estado-nota");
   veredicto.prepend(icono(aprobado ? "check" : "alert-circle"));
-  principal.replaceChildren(resumen);
-  resumen.append(elemento("p", "Your score", "sobretitulo"), titulo, veredicto,
-    elemento("p", `${correctas} of ${total} correct.`, "cuenta"));
+  // El conteo se lee como frase completa; las cifras grandes son solo visuales.
+  const conteo = elemento("p", "", "conteo");
+  conteo.append(elemento("span", `${correctas} of ${total} correct.`, "solo-lector"));
+  for (const [cifraConteo, rotulo] of [[correctas, "Correct"], [total - correctas, "Incorrect"]]) {
+    const parte = elemento("span", "", "parte-conteo");
+    parte.setAttribute("aria-hidden", "true");
+    parte.append(elemento("strong", String(cifraConteo)), elemento("span", rotulo));
+    conteo.append(parte);
+  }
+  principal.replaceChildren(encabezadoPagina, resumen);
+  resumen.append(elemento("p", "Your score", "sobretitulo"), titulo, veredicto, conteo);
   if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
     const inicio = performance.now();
     function contar(ahora) {
@@ -540,9 +549,9 @@ function mostrarResultado({ nota, aprobado, correctas, total, falladas }) {
       const item = elemento("li");
       item.append(elemento("h3", fallo.pregunta, "pregunta"));
       const detalle = elemento("dl");
-      detalle.append(lineaRevision("You answered", fallo.tu_respuesta, "x"));
+      detalle.append(lineaRevision("You answered", fallo.tu_respuesta, "x", "respuesta-dada"));
       if (fallo.correcta != null) {
-        detalle.append(lineaRevision("Correct answer", fallo.correcta, "check"));
+        detalle.append(lineaRevision("Correct answer", fallo.correcta, "check", "respuesta-correcta"));
       }
       if (fallo.explicacion) {
         detalle.append(lineaRevision("Why", fallo.explicacion));
