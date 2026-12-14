@@ -529,7 +529,8 @@ function mostrarResultado({ nota, aprobado, correctas, total, falladas }) {
     conteo.append(parte);
   }
   principal.replaceChildren(encabezadoPagina, resumen);
-  resumen.append(elemento("p", "Your score", "sobretitulo"), titulo, veredicto, conteo);
+  // "Your results" ya titula la pantalla; la nota se anuncia con su aria-label.
+  resumen.append(titulo, veredicto, conteo);
   if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
     const inicio = performance.now();
     function contar(ahora) {

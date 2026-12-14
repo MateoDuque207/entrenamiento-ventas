@@ -160,7 +160,7 @@ a:not(.boton) { color: var(--tinta); text-underline-offset: .2em; }
 .fila-material > .bloque:first-child, .pareja > .bloque { margin-top: 0; }
 .material .bloque:not(.ancho) { max-width: 45rem; }
 .material .cuadricula-equipos { grid-template-columns: repeat(auto-fill,minmax(min(100%,17.5rem),1fr)); }
-.tabla-bloque, .material table, .material .comparativa { max-width: 68.75rem; }
+.tabla-bloque, .material table, .material .comparativa { max-width: none; }
 .material .pareja h2 { border-bottom: 2px solid var(--tinta); padding-bottom: calc(var(--e-3) * var(--escala-material)); }
 .material .pareja li { border-bottom: 1px solid var(--filete); padding-block: .625rem; }
 .material .pareja .lista-bloque { gap: 0; }
@@ -287,8 +287,7 @@ tbody tr:nth-child(even) .rotulo { color: var(--tinta); }
 .letra { border: 1px solid var(--filete); font-weight: 700; }
 .opcion[aria-checked="true"] { border: 2px solid var(--tinta); }
 .opcion[aria-checked="true"] .letra { border-color: var(--tinta); background: var(--tinta); color: var(--papel); }
-.sobretitulo { color: var(--tinta-2); font-size: 15px; font-weight: 700; }
-.nota { display: flex; align-items: center; gap: var(--e-3); margin-top: var(--e-3); padding: 0 var(--e-4) var(--e-1); font: 800 96px/1 var(--fuente-titulo); letter-spacing: -.04em; }
+.nota { display: flex; align-items: center; gap: var(--e-3); margin-top: 0; padding: 0 var(--e-4) var(--e-1); font: 800 96px/1 var(--fuente-titulo); letter-spacing: -.04em; }
 .no-aprobada { background: var(--papel); border: 0; padding-inline: 0; }
 .no-aprobada + .estado-nota { color: var(--error); }
 .ico-alert-circle, .ico-x { color: var(--error); }
@@ -298,7 +297,6 @@ tbody tr:nth-child(even) .rotulo { color: var(--tinta); }
 .solo-lector { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; white-space: nowrap; }
 .titulo-resultado { margin: 0 0 var(--e-6); padding-bottom: var(--e-4); border-bottom: 2px solid var(--tinta); font-size: 40px; line-height: 1; letter-spacing: -.03em; }
 .resumen-resultado { background: var(--niebla); border-radius: var(--r-tarjeta); padding: var(--e-5); }
-.resumen-resultado .sobretitulo { color: var(--tinta); }
 .resumen-resultado .no-aprobada { background: transparent; }
 .resumen-resultado .estado-nota { font-size: 20px; }
 .conteo { display: flex; gap: var(--e-6); margin-top: var(--e-4); }
@@ -423,7 +421,10 @@ tbody tr:nth-child(even) .rotulo { color: var(--tinta); }
   .revision-resultado { margin-top: 0; }
   .navegacion { margin-top: var(--e-8); }
   .bloque-guion { font-size: 24px; }
-  .material { --ancho-comp: 90rem; grid-template-columns: var(--ancho-riel) minmax(0,1fr); }
+  /* Una sola medida ancha: el filete del título, las tablas, las cifras, las tarjetas y la navegación
+     terminan en el mismo borde. Lo que sobra queda como margen fuera de la columna. */
+  .material { --ancho-comp: 68.75rem; grid-template-columns: var(--ancho-riel) minmax(0,1fr); }
+  .material .cuadricula-equipos { grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); }
   .material .lateral { position: sticky; align-self: start; overflow-y: auto; top: var(--alto-cabecera); height: calc(100dvh - var(--alto-cabecera)); padding: calc(var(--e-6) * var(--escala-material)) calc(var(--e-5) * var(--escala-material)); background: var(--riel-fondo); }
   .contenido-material { --margen: 4.25rem; margin-inline: 0 auto; padding-block-start: calc(var(--e-7) * var(--escala-material)); }
   .material h1 { font-size: 3.5rem; }
@@ -472,6 +473,7 @@ tbody tr:nth-child(even) .rotulo { color: var(--tinta); }
 
 @media (min-width: 2200px) {
   :root { --escala-material: 1.2; }
+  .material { --ancho-comp: 82.5rem; }
   .franja { padding-inline: calc(var(--e-5) * var(--escala-material)); }
   html:has(.material) { font-size: 120%; }
 }
