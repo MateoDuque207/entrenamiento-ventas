@@ -49,6 +49,15 @@
   --alto-cabecera: 64px;
 }
 
+/* Marca AT&T: la entrada att/index.html pone data-marca="att" en <html>.
+   Mismo sistema; solo cambian los dos colores de marca. El azul fuerte lleva texto blanco (6,9:1)
+   y el azul claro reemplaza al neón, siempre con texto negro (7,2:1). */
+html[data-marca="att"] {
+  --rojo: #0057B8;
+  --rojo-hover: #00468F;
+  --neon: #009FDB;
+}
+
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 body { margin: 0; background: var(--papel); color: var(--tinta); font: 400 16px/1.5 var(--fuente-texto); }
@@ -364,6 +373,9 @@ tbody tr:nth-child(even) .rotulo { color: var(--tinta); }
   .lista-cifras li { border-top: 2px solid var(--tinta); padding-top: var(--e-4); }
   .lista-cifras li:has(.ico) { padding-right: var(--e-7); }
   .lista-cifras .ico { display: block; position: absolute; right: 0; top: calc(var(--e-4) + var(--e-3)); }
+  /* Con cinco o más cifras, tres por fila para que ningún valor se parta. */
+  .lista-cifras:has(> li:nth-child(5)) { grid-auto-flow: row; grid-template-columns: repeat(3, minmax(0, 1fr)); row-gap: var(--e-6); }
+  .lista-cifras .grande { white-space: nowrap; }
   .pareja { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--e-5); }
   .lista-acronimo { grid-template-columns: repeat(2,minmax(0,1fr)); }
   .lista-acronimo li { padding: calc(var(--e-5) * var(--escala-material)); }
@@ -478,6 +490,61 @@ tbody tr:nth-child(even) .rotulo { color: var(--tinta); }
   html:has(.material) { font-size: 120%; }
 }
 
+/* Ícono de sección: el filete del título pasa al encabezado para abarcar título e ícono. */
+.encabezado-seccion.con-simbolo {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: var(--e-5); align-items: end;
+  border-bottom: 2px solid var(--tinta); padding-bottom: calc(var(--e-5) * var(--escala-material));
+  margin-bottom: calc(var(--e-7) * var(--escala-material));
+}
+.encabezado-seccion.con-simbolo h1 { border: 0; padding: 0; margin: 0; grid-column: 1; }
+.encabezado-seccion.con-simbolo .numero-seccion { grid-column: 1; }
+.simbolo-seccion {
+  grid-column: 2; grid-row: 1 / span 2; align-self: end;
+  display: grid; place-items: center; width: 52px; height: 52px;
+  border-radius: var(--r-tarjeta); background: var(--rojo); color: var(--papel);
+}
+.simbolo-seccion .ico { width: 28px; height: 28px; stroke-width: 1.75; }
+
+/* Calculadora: gastos a la izquierda, resultado a la derecha desde 1024 px. */
+.calculadora { display: grid; gap: var(--e-6); }
+.calculadora .gastos { margin: 0; padding: 0; border: 0; display: grid; gap: var(--e-3); min-width: 0; }
+.calculadora legend { padding: 0; margin-bottom: var(--e-3); font: 700 1.125rem/1.3 var(--fuente-titulo); }
+.campo-calculo { display: grid; grid-template-columns: minmax(0, 1fr) 9.5rem; align-items: center; gap: var(--e-4); padding-block: var(--e-1); border-bottom: 1px solid var(--filete); }
+.rotulo-calculo { font-weight: 500; }
+.entrada-dinero { display: flex; align-items: center; min-height: 48px; border: 1px solid var(--tinta); border-radius: var(--r-control); background: var(--papel); padding-inline: var(--e-3); }
+.entrada-dinero:focus-within { outline: 3px solid var(--rojo); outline-offset: 2px; }
+.entrada-dinero .signo { color: var(--tinta-2); margin-right: var(--e-1); }
+.entrada-dinero input { width: 100%; min-width: 0; border: 0; padding: 0; background: transparent; font: 500 1.0625rem/1 var(--fuente-texto); font-variant-numeric: tabular-nums; text-align: right; }
+.entrada-dinero input:focus { outline: none; }
+.lado-calculo { display: grid; gap: var(--e-4); align-content: start; }
+.lado-calculo .pago { border-bottom: 0; padding: var(--e-4); background: var(--niebla); border-radius: var(--r-tarjeta); }
+.resultado-calculo { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: var(--e-4); }
+.cifra-calculo { display: grid; gap: var(--e-1); align-content: start; padding-top: var(--e-3); border-top: 2px solid var(--tinta); }
+.cifra-calculo strong { font: 800 2.5rem/1 var(--fuente-titulo); letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+.cifra-calculo span { font-size: 15px; color: var(--tinta-2); }
+.cifra-calculo:last-child strong { width: fit-content; padding: 0 var(--e-2); background: var(--neon); }
+
+@media (min-width: 1024px) {
+  .simbolo-seccion { width: 72px; height: 72px; }
+  .simbolo-seccion .ico { width: 38px; height: 38px; }
+  .calculadora { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--e-8); }
+  .lado-calculo { position: sticky; top: calc(var(--alto-cabecera) + var(--e-6)); }
+}
+
+/* Pie de la portada para la marca AT&T. */
+.aviso-marca { margin-top: var(--e-5); font-size: 13px; color: var(--tinta-2); }
+.logo-empresa { display: block; height: 40px; width: auto; max-width: 160px; object-fit: contain; }
+.franja .logo-empresa { height: 32px; }
+.marca-grupo { display: flex; align-items: center; gap: var(--e-4); min-width: 0; }
+/* En móvil no caben logo y nombre: el logo queda y el nombre pasa al lector de pantalla. */
+@media (width < 600px) {
+  .marca-grupo:has(.logo-empresa:not([hidden])) .marca-logo { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; white-space: nowrap; }
+}
+.marca-grupo:has(.logo-empresa:not([hidden])) .marca-logo { padding-left: var(--e-4); border-left: 1px solid var(--filete); }
+.panel-acceso .logo-empresa { margin-bottom: var(--e-6); }
+
+@keyframes entrarSimbolo { from { opacity: 0; transform: scale(.6) rotate(-12deg); } }
+
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
   .boton :is(.ico-arrow-left, .ico-arrow-right) { transition: transform var(--t-rapido) var(--curva); }
   .boton:not(:disabled):hover .ico-arrow-right { transform: translateX(3px); }
@@ -498,6 +565,7 @@ tbody tr:nth-child(even) .rotulo { color: var(--tinta); }
   .panel-indice[open] { animation: entrarIndice 220ms var(--curva); }
   .panel-acceso { animation-delay: 50ms; animation-fill-mode: backwards; }
   .cambio-condicion { animation: revelarPrecios 160ms var(--curva); }
+  .simbolo-seccion { animation: entrarSimbolo var(--t-lento) var(--curva) 80ms backwards; }
   .indice-material button { transition: background-color var(--t-rapido) var(--curva), color var(--t-rapido) var(--curva); }
   .progreso::-webkit-progress-value { transition: width var(--t-lento) var(--curva); }
   .progreso::-moz-progress-bar { transition: width var(--t-lento) var(--curva); }

@@ -81,6 +81,9 @@ Dos columnas: `clave` y `valor`.
 | tipo | pasos |
 | texto | Greet the customer and ask what plan they have today. |
 | desde, hasta | |
+| icono | clock |
+
+`icono` es opcional. La primera fila de una sección con un nombre de la lista le pone ese ícono junto al título: hand, clock, smile, smartphone, message-circle, wind, repeat, eye, trophy, door-open, zap, trending-up, target, calculator, users, party-popper. Un nombre fuera de la lista se ignora. `setup()` agrega la columna al final si falta.
 
 Cada fila es un bloque. Las filas con la misma `seccion` se muestran en orden en la misma pantalla. Un `titulo` opcional aparece como h2 encima del bloque. Al ejecutar `setup()` sobre una pestaña existente se inserta `tipo` después de `titulo` si falta. Un tipo vacío o desconocido se publica como `texto`.
 
@@ -99,6 +102,7 @@ En la celda `texto`, separa los campos de una línea con un espacio, una barra v
 | ciclo | Un paso por línea en orden de repetición | Role-play ↵ Share feedback ↵ Swap roles |
 | nota | Un recordatorio | Confirm a time together. |
 | tabla | Una fila por línea con los encabezados en la primera | Signal \| Next step ↵ Ready \| Agree on a trial |
+| calculadora | Un gasto mensual por línea. El vendedor escribe montos y ve el total mensual, lo que necesita a la semana (mensual × 12 ÷ 52) y las activaciones semanales según lo que gana por activación. Los números no se guardan ni se envían | Rent ↵ Food ↵ Car note |
 
 ### Planes
 
@@ -232,7 +236,7 @@ Respuesta OK:
   "titulo": "New Employee Training Packet",
   "nota_minima": 80,
   "moneda": "USD",
-  "contenido": [{ "seccion": "How to sell", "titulo": "First contact", "tipo": "texto", "texto": "..." }],
+  "contenido": [{ "seccion": "How to sell", "titulo": "First contact", "tipo": "texto", "texto": "...", "icono": "" }],
   "planes": [{ "producto": "Line A", "plan": "Basic", "incluye": "5G data, no hotspot", "notas": "" }],
   "precios": [{ "producto": "Line A", "plan": "Basic", "lineas": 1, "precio": 65, "notas": "" }],
   "promos": [
@@ -357,6 +361,8 @@ Todo en inglés. Estos son los textos exactos.
 | Progreso | Section 2 of 5, Question 4 of 15 |
 | Resultado | Your score is 87%. You passed. / You didn't pass this time. / Your results / 13 Correct, 2 Incorrect (el lector de pantalla oye «13 of 15 correct.») |
 | Falladas | Review these questions. You answered / Correct answer / Why |
+| Calculadora | Your monthly expenses, What you earn per activation, Monthly total, Need to make weekly, Activations needed weekly, Activations needed weekly. Add what you earn per activation., Your numbers stay on this device. Nothing is saved or sent. |
+| Portada AT&T | Everything you need to get started, from your schedule to closing the sale. Then take a short quiz. / Internal training for authorized sales representatives. Not an official AT&T website. |
 
 Si falla el envío del examen, las respuestas se quedan en memoria y "Try again" reenvía sin repetir el examen. "Submit exam" se desactiva mientras se envía, para evitar el doble envío.
 
@@ -379,4 +385,8 @@ Los precios se formatean con `Intl.NumberFormat("en-US", { style: "currency", cu
 - Si los vendedores ven las respuestas correctas (`mostrar_respuestas`).
 - Si pueden repetir el examen. En v1 sí, y queda registrado el intento.
 - Zona horaria para las fechas de vigencia.
-- Logo y colores de la marca, y si se pueden usar.
+- Logo de AT&T: falta el archivo y la confirmación por escrito de que se puede publicar. Los colores y el nombre los pidió el cliente el 14 de diciembre de 2026.
+
+## Marcas
+
+El mismo código sirve dos sitios. `index.html` es la versión de siempre y `att/index.html` la de AT&T: pone `data-marca="att"` en `<html>`, cambia los dos colores de marca (`--rojo` pasa a azul #0057B8 y `--neon` a azul claro #009FDB) y muestra el logo de la empresa si existe `att/logo.png`. Cada marca tiene su propio Sheet y su propio despliegue de Apps Script; `js/config.js` elige la URL según `data-marca`. El logo y el contenido real no se guardan en este repositorio: el contenido vive en el Sheet de cada marca, y el logo se agrega solo cuando la empresa confirme que se puede publicar.

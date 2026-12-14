@@ -85,7 +85,7 @@ test('el JSON respeta el esquema público y excluye fechas, configuración priva
   const respuesta = publicar(tablas);
   assert.deepEqual(respuesta, {
     ok: true, titulo: 'Sales practice', nota_minima: 80, moneda: 'USD',
-    contenido: [{ tipo: 'texto', seccion: 'Welcome', titulo: 'First call', texto: 'Review:\n- Budget\n- Data' }],
+    contenido: [{ tipo: 'texto', seccion: 'Welcome', titulo: 'First call', texto: 'Review:\n- Budget\n- Data', icono: '' }],
     planes: [{ producto: 'Moonfern Mobile', plan: 'Moonfern Reed', incluye: '9 GB', notas: '' }],
     precios: [{ producto: 'Moonfern Mobile', plan: 'Moonfern Reed', lineas: 2, precio: 43.5, notas: '' }],
     promos: [{
@@ -619,4 +619,12 @@ test('un libro existente gana las columnas nuevas al final y sigue aceptando env
   assert.equal(tablas.Resultados[0].nombre, 'Old Name');
   assert.equal(tablas.Resultados[1].id_intento, '');
   assert.equal(tablas.Resultados.length, 3);
+});
+
+test('Contenido publica el ícono de sección y acepta el bloque calculadora', () => {
+  const tablas = crearTablas();
+  Object.assign(tablas.Contenido[0], { icono: ' clock ', tipo: 'calculadora', texto: 'Rent\nFood' });
+  const [fila] = publicar(tablas).contenido;
+  assert.equal(fila.icono, 'clock');
+  assert.equal(fila.tipo, 'calculadora');
 });

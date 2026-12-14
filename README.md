@@ -16,12 +16,12 @@ La página está conectada a una hoja de cálculo de prueba. El código semanal 
 1. En la nueva hoja, sigue los pasos 1 y 2 anteriores. En Apps Script, selecciona la función `setup`, pulsa **Ejecutar** una vez y acepta los permisos. Esto prepara las pestañas de la hoja. En **Configuración del proyecto**, comprueba la zona horaria.
 2. Abre **Implementar > Nueva implementación** y selecciona **Aplicación web**. En **Ejecutar como**, elige **Yo**. En **Quién tiene acceso**, elige **Cualquier usuario**.
 3. Pulsa **Implementar** y copia la **URL de la aplicación web**, que termina en `/exec`.
-4. Abre [js/config.js](js/config.js) y sustituye el enlace entre las comillas de `API_URL` por el que copiaste. Guarda el archivo y publica ese cambio en GitHub Pages mediante el procedimiento habitual del repositorio.
+4. Abre [js/config.js](js/config.js). Hay una URL por marca dentro de `URLS`: `verizon` para la página principal y `att` para `/att/`. Sustituye el enlace de la marca que corresponda por el que copiaste. Para otra marca, agrega su entrada en `URLS`, una carpeta con su `index.html` con `data-marca` y sus colores en `css/estilos.css`. Guarda el archivo y publica ese cambio en GitHub Pages mediante el procedimiento habitual del repositorio.
 5. Abre la página publicada, entra con el código de **Config** y completa un examen de prueba. Busca el intento en **Resultados**, sus respuestas en **Detalle** y el resumen por pregunta y tema en **Resumen**.
 
 ## Cómo probar el modo demo
 
-1. En una copia local del proyecto, abre [js/config.js](js/config.js). Guarda el enlace actual para poder restaurarlo y deja la línea como `export const API_URL = "";`.
+1. En una copia local del proyecto, abre [js/config.js](js/config.js). Guarda el enlace de la marca que vas a probar y deja su entrada vacía, por ejemplo `att: "",`. Así esa página usa los datos inventados.
 2. En una terminal abierta en la carpeta del proyecto, ejecuta `python3 -m http.server 8000`. Deja la terminal abierta mientras pruebas la página.
 3. Abre [la página local](http://localhost:8000) en el navegador. Escribe un nombre de prueba y usa el código **DEMO**. El examen usa datos inventados y se califica en el navegador.
    - `?falla=1` corta la conexión en el primer envío del examen, antes de guardarlo.

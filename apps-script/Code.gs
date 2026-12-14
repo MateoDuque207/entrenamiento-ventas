@@ -124,6 +124,8 @@ function setup() {
       });
     }
     asegurarTipoContenido_(libro.getSheetByName('Contenido'));
+    // `icono` es opcional: nombra el ícono de la sección (ver docs/SPEC.md).
+    asegurarColumnas_(libro.getSheetByName('Contenido'), ['icono']);
     for (const [nombre, columnas] of Object.entries(COLUMNAS_INTENTO)) {
       asegurarColumnas_(libro.getSheetByName(nombre), columnas);
     }
@@ -373,13 +375,13 @@ function publicarPreguntas_(filas, hoy) {
 
 function construirContenidoPublico_(tablas, config, hoy) {
   const tipos = ['texto', 'pasos', 'acronimo', 'dialogo', 'guion', 'positivo', 'negativo',
-    'cifras', 'ciclo', 'nota', 'tabla'];
+    'cifras', 'ciclo', 'nota', 'tabla', 'calculadora'];
   return {
     ok: true,
     titulo: limpiarTexto_(config.titulo),
     nota_minima: leerNumero_(config.nota_minima),
     moneda: limpiarTexto_(config.moneda),
-    contenido: publicarFilas_(tablas.Contenido, hoy, ['seccion', 'titulo', 'tipo', 'texto'])
+    contenido: publicarFilas_(tablas.Contenido, hoy, ['seccion', 'titulo', 'tipo', 'texto', 'icono'])
       .filter(fila => fila.seccion || fila.titulo || fila.texto)
       .map(fila => ({ ...fila, tipo: tipos.includes(fila.tipo) ? fila.tipo : 'texto' })),
     planes: publicarFilas_(tablas.Planes, hoy, ['producto', 'plan', 'incluye', 'notas']),
