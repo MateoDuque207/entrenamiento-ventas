@@ -355,7 +355,7 @@ Todo en inglés. Estos son los textos exactos.
 | `error_interno` al cargar el material | Couldn't load the training. Try again in a moment. (+ botón "Try again") |
 | `error_interno` al enviar el examen | Couldn't save your exam. Try again in a moment. (+ botón "Try again") |
 | Progreso | Section 2 of 5, Question 4 of 15 |
-| Resultado | Your score is 87%. You passed. / You didn't pass this time. / 13 of 15 correct. |
+| Resultado | Your score is 87%. You passed. / You didn't pass this time. / Your results / 13 Correct, 2 Incorrect (el lector de pantalla oye «13 of 15 correct.») |
 | Falladas | Review these questions. You answered / Correct answer / Why |
 
 Si falla el envío del examen, las respuestas se quedan en memoria y "Try again" reenvía sin repetir el examen. "Submit exam" se desactiva mientras se envía, para evitar el doble envío.
