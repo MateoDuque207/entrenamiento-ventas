@@ -1,5 +1,5 @@
 import { elemento, tabla, bloquesContenido } from "./bloques.js";
-import { icono, colocarIconos } from "./iconos.js";
+import { icono, colocarIconos, ICONOS_SECCION } from "./iconos.js";
 import { enviarExamen, getContenido } from "./api.js";
 
 const entrada = document.querySelector("#entrada");
@@ -27,6 +27,12 @@ const codigoURL = new URLSearchParams(location.search).get("codigo") || "";
 const animaProgreso = CSS.supports("selector(::-webkit-progress-value)");
 const movimientoReducido = matchMedia("(prefers-reduced-motion: reduce)");
 colocarIconos(document);
+// El logo de la empresa es opcional: si el archivo no está, la página sigue sin hueco.
+for (const logo of document.querySelectorAll("img.logo-empresa")) {
+  const ocultar = () => { logo.hidden = true; };
+  if (logo.complete && !logo.naturalWidth) ocultar();
+  else logo.addEventListener("error", ocultar);
+}
 
 try {
   nombre.value = localStorage.getItem("nombre") || "";
@@ -298,7 +304,9 @@ function seccionesMaterial(material) {
   const moneda = valor => (Number.isInteger(valor) ? enteros : fracciones).format(valor);
   const secciones = [];
   for (const [titulo, filas] of agrupar(material.contenido, "seccion")) {
-    secciones.push({ titulo, mostrar: () => bloquesContenido(filas) });
+    // La primera fila con un ícono conocido le da su ícono a la sección.
+    const simbolo = filas.map(fila => fila.icono).find(nombre => ICONOS_SECCION.has(nombre));
+    secciones.push({ titulo, simbolo, mostrar: () => bloquesContenido(filas) });
   }
   if (material.planes.length || material.precios.length) {
     secciones.push({ titulo: "Plans and prices", mostrar: () => tablasPlanes(material, moneda) });
@@ -347,7 +355,15 @@ function mostrarMaterial(material, inicial = 0) {
       navegacion.querySelector("[aria-current]")?.removeAttribute("aria-current");
       navegacion.children[indice].setAttribute("aria-current", "step");
       zonaProgreso.replaceChildren(crearProgreso("Section", indice + 1, secciones.length));
-      contenido.append(elemento("div", "Section " + String(indice + 1).padStart(2, "0"), "numero-seccion"), titulo, seccion.mostrar());
+      const encabezado = elemento("div", "", "encabezado-seccion");
+      encabezado.append(elemento("div", "Section " + String(indice + 1).padStart(2, "0"), "numero-seccion"), titulo);
+      if (seccion.simbolo) {
+        encabezado.classList.add("con-simbolo");
+        const marco = elemento("span", "", "simbolo-seccion");
+        marco.append(icono(seccion.simbolo));
+        encabezado.append(marco);
+      }
+      contenido.append(encabezado, seccion.mostrar());
     } else {
       contenido.append(titulo);
     }

@@ -114,6 +114,69 @@ function conversacion(lineas) {
   return dialogo;
 }
 
+// Montos escritos por el vendedor: acepta "1,200", "$950" o "80.5". Vacío o inválido cuenta como 0.
+function leerMonto(texto) {
+  const valor = Number(String(texto).replace(/[$,\s]/g, ""));
+  return Number.isFinite(valor) && valor >= 0 ? valor : 0;
+}
+
+let contadorCalculadora = 0;
+
+// Calculadora de punto de equilibrio. Cada línea del Sheet es un gasto mensual.
+// Los números se quedan en el navegador: no se guardan ni se envían.
+function calculadora(lineas) {
+  const id = "calculo-" + ++contadorCalculadora;
+  const formato = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 });
+  const raiz = elemento("div", "", "calculadora");
+  const gastos = elemento("fieldset", "", "gastos");
+  gastos.append(elemento("legend", "Your monthly expenses"));
+  const campos = [];
+  const campoDinero = (rotulo, clase = "") => {
+    const etiqueta = elemento("label", "", "campo-calculo " + clase);
+    const caja = elemento("span", "", "entrada-dinero");
+    const entrada = elemento("input");
+    entrada.inputMode = "decimal";
+    entrada.autocomplete = "off";
+    entrada.placeholder = "0";
+    caja.append(elemento("span", "$", "signo"), entrada);
+    etiqueta.append(elemento("span", rotulo, "rotulo-calculo"), caja);
+    return [etiqueta, entrada];
+  };
+  for (const linea of lineas) {
+    const [etiqueta, entrada] = campoDinero(linea);
+    campos.push(entrada);
+    gastos.append(etiqueta);
+  }
+  const [etiquetaPago, pago] = campoDinero("What you earn per activation", "pago");
+  const salida = elemento("div", "", "resultado-calculo");
+  salida.id = id;
+  salida.setAttribute("aria-live", "polite");
+  const cifra = (valor, rotulo) => {
+    const caja = elemento("p", "", "cifra-calculo");
+    caja.append(elemento("strong", valor), elemento("span", rotulo));
+    return caja;
+  };
+  function calcular() {
+    const total = campos.reduce((suma, campo) => suma + leerMonto(campo.value), 0);
+    const semanal = total * 12 / 52;
+    const porActivacion = leerMonto(pago.value);
+    const activaciones = porActivacion > 0 ? Math.ceil(semanal / porActivacion) : null;
+    salida.replaceChildren(
+      cifra(formato.format(total), "Monthly total"),
+      cifra(formato.format(Math.ceil(semanal)), "Need to make weekly"),
+      activaciones === null
+        ? cifra("—", "Activations needed weekly. Add what you earn per activation.")
+        : cifra(String(activaciones), "Activations needed weekly"),
+    );
+  }
+  raiz.addEventListener("input", calcular);
+  calcular();
+  const lado = elemento("div", "", "lado-calculo");
+  lado.append(etiquetaPago, salida, elemento("p", "Your numbers stay on this device. Nothing is saved or sent.", "ayuda"));
+  raiz.append(gastos, lado);
+  return raiz;
+}
+
 function cuerpoBloque({ tipo, titulo, texto }) {
   const lineas = texto.split(/\r\n?|\n/).map(linea => linea.trim()).filter(Boolean);
   switch (tipo) {
@@ -127,6 +190,7 @@ function cuerpoBloque({ tipo, titulo, texto }) {
       return marco;
     }
     case "dialogo": return conversacion(lineas);
+    case "calculadora": return calculadora(lineas);
     case "guion":
     case "nota": {
       const cita = tipo === "guion";
@@ -156,7 +220,7 @@ export function bloquesContenido(filas) {
     const anterior = filas[i - 1]?.tipo;
     const alMargen = ["nota", "guion"].includes(tipo) &&
       ["texto", "pasos", "tabla", "dialogo"].includes(anterior);
-    if (["acronimo", "cifras", "ciclo", "tabla"].includes(tipo)) bloque.classList.add("ancho");
+    if (["acronimo", "cifras", "ciclo", "tabla", "calculadora"].includes(tipo)) bloque.classList.add("ancho");
     if ((tipo === "positivo" && siguiente === "negativo") ||
         (tipo === "negativo" && siguiente === "positivo")) {
       const pareja = elemento("div", "", "pareja");
