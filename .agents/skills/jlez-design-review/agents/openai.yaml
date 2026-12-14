@@ -1,0 +1,4 @@
+interface:
+  display_name: "jlez-design-review"
+policy:
+  allow_implicit_invocation: false
