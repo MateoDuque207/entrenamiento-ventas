@@ -302,3 +302,12 @@ Tarjetas, clasificar, ordenar, escenario, revelar, buscador, embudo, impulso y s
 - Tarjetas, buscador, embudo y semana usan el ancho completo; clasificar, ordenar, escenario e impulso, la medida de lectura.
 - Movimiento: la tarjeta gira al voltearse (280 ms), cada línea revelada aparece (200 ms) y la nota aprobada sube contando una vez (700 ms). Nada se anima con `prefers-reduced-motion`.
 - En el índice, cada sección vista lleva un check en `--riel-numero`.
+
+### Láminas
+
+Cada sección con `icono` lleva una lámina: una ilustración propia en SVG que dibuja el contenido de la sección, no un adorno. Va sobre `--niebla`, con trazos de 3 y 6 px en `--tinta`, acentos en `--rojo` y una sola pieza en `--neon` (la hora de llegada, las ventas, el cierre). Sin fotos, clipart ni emojis.
+
+- Móvil y hasta 1439 px: bajo el título, con el dibujo hasta 11 rem de ancho.
+- Desde 1440 px: la sección pasa a 80 rem y se divide en lectura (izquierda) y lámina (columna de 20 rem a la derecha, fija al hacer scroll). Así el ancho sobrante trabaja en vez de quedar vacío.
+- Reaccionan a la práctica de su sección: la cara se enciende con las tarjetas, el tablero marca cada letra clasificada y la curva se llena con cada "Yes".
+- Cada dibujo lleva un `title` que dice lo que muestra, para el lector de pantalla.

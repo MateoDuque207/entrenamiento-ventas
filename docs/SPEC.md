@@ -83,7 +83,7 @@ Dos columnas: `clave` y `valor`.
 | desde, hasta | |
 | icono | clock |
 
-`icono` es opcional. La primera fila de una sección con un nombre de la lista le pone ese ícono junto al título: hand, clock, smile, smartphone, message-circle, wind, repeat, eye, trophy, door-open, zap, trending-up, target, calculator, users, party-popper. Un nombre fuera de la lista se ignora. `setup()` agrega la columna al final si falta.
+`icono` es opcional. La primera fila de una sección con un nombre de la lista le pone ese ícono junto al título y una lámina ilustrada (ver `DESIGN.md`). Nueve nombres dibujan a partir de los bloques de su sección: clock (reloj con el turno de hoy, desde `semana`), smile (cara que se enciende con `tarjetas`), repeat (ciclo, desde `ciclo` y la primera `nota`), eye (lo que dicen y lo que hacen, desde `positivo` y `negativo`), trophy (escalera, desde `pasos`), door-open (100 puertas, desde `embudo`), zap (tablero 2×2, desde `acronimo` y `clasificar`), trending-up (curva, desde `impulso`) y calculator (semana de trabajo, desde `cifras`). Los demás muestran el ícono grande y la primera `nota` o `guion`. Lista: hand, clock, smile, smartphone, message-circle, wind, repeat, eye, trophy, door-open, zap, trending-up, target, calculator, users, party-popper. Un nombre fuera de la lista se ignora. `setup()` agrega la columna al final si falta.
 
 Cada fila es un bloque. Las filas con la misma `seccion` se muestran en orden en la misma pantalla. Un `titulo` opcional aparece como h2 encima del bloque. Al ejecutar `setup()` sobre una pestaña existente se inserta `tipo` después de `titulo` si falta. Un tipo vacío o desconocido se publica como `texto`.
 

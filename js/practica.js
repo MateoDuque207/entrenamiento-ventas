@@ -35,6 +35,11 @@ function aviso(acierto, texto) {
   return nodo;
 }
 
+// Avisa a la lámina de la sección (js/laminas.js) lo que hizo el vendedor.
+function avisar(detalle) {
+  document.dispatchEvent(new CustomEvent("practica", { detail: detalle }));
+}
+
 function marco(clase, ayuda = "") {
   const raiz = crear("div", "", "practica " + clase);
   if (ayuda) raiz.append(crear("p", ayuda, "ayuda-practica"));
@@ -54,7 +59,7 @@ function linea(texto) {
 export function tarjetas(lineas) {
   const raiz = marco("tarjetas", "Tap a card to see what it means.");
   const lista = crear("ul", "", "lista-tarjetas");
-  for (const fila of lineas) {
+  for (const [indice, fila] of lineas.entries()) {
     const [frente, titulo = "", detalle = ""] = campos(fila);
     const item = crear("li");
     const tarjeta = crear("button", "", "tarjeta");
@@ -74,6 +79,7 @@ export function tarjetas(lineas) {
       tarjeta.classList.remove("girar");
       void tarjeta.offsetWidth;
       tarjeta.classList.add("girar");
+      avisar({ tipo: "tarjetas", indice, volteada });
     });
     item.append(tarjeta);
     lista.append(item);
@@ -121,6 +127,7 @@ export function clasificar(lineas) {
       eleccion.addEventListener("click", () => {
         const acierto = categoria === correcta;
         if (acierto) aciertos++;
+        avisar({ tipo: "clasificar", categoria: correcta, acierto });
         for (const otro of opciones.children) otro.disabled = true;
         eleccion.classList.add(acierto ? "elegida-bien" : "elegida-mal");
         estado.replaceChildren(aviso(acierto, acierto ? "Right." : `Not quite. That one is “${correcta}”.`));
@@ -420,6 +427,7 @@ export function impulso(lineas) {
   let respondidas = 0;
 
   function pintar() {
+    avisar({ tipo: "impulso", respondidas, total: preguntas.length });
     medidor.replaceChildren(...preguntas.map((_, i) => crear("li", "", i < respondidas ? "lleno" : "")));
     medidor.append(crear("li", "Close", respondidas >= preguntas.length ? "meta lleno" : "meta"));
     if (respondidas < preguntas.length) {

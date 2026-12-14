@@ -649,6 +649,72 @@ tbody tr:nth-child(even) .rotulo { color: var(--tinta); }
   .frase-practica { font-size: 1.625rem; }
 }
 
+/* Lámina: ilustración de la sección. En móvil va bajo el título; desde 1440 px, en una columna fija a la derecha. */
+.lamina { display: grid; gap: var(--e-4); justify-items: center; margin-bottom: calc(var(--e-7) * var(--escala-material)); padding: var(--e-5); border-radius: var(--r-tarjeta); background: var(--niebla); }
+.dibujo-lamina { width: 100%; max-width: 13rem; height: auto; overflow: visible; }
+.dibujo-lamina .trazo { fill: none; stroke: var(--tinta); stroke-width: 3; stroke-linecap: round; }
+.dibujo-lamina .trazo.grueso { stroke-width: 6; }
+.dibujo-lamina .trazo.tenue { stroke: var(--filete-fuerte); stroke-width: 2; }
+.dibujo-lamina .trazo.punteado { stroke-dasharray: 6 6; stroke-width: 2; }
+.dibujo-lamina .relleno-tinta { fill: var(--tinta); }
+.dibujo-lamina .relleno-marca { fill: var(--rojo); }
+.dibujo-lamina .relleno-oferta { fill: var(--neon); stroke: var(--tinta); stroke-width: 2; }
+.dibujo-lamina .arco-marca { fill: none; stroke: var(--rojo); stroke-width: 14; stroke-linecap: round; }
+.dibujo-lamina .aguja { stroke: var(--tinta); stroke-width: 4; stroke-linecap: round; }
+.dibujo-lamina .aguja.gruesa { stroke-width: 7; }
+.dibujo-lamina .rotulo-dibujo { font: 700 19px var(--fuente-texto); fill: var(--tinta); }
+.dibujo-lamina .rotulo-dibujo.claro { fill: var(--papel); }
+.dibujo-lamina .cifra-dibujo { font: 800 24px var(--fuente-titulo); fill: var(--tinta); letter-spacing: -.02em; }
+.dibujo-lamina .parte { transition: stroke var(--t-normal) var(--curva), fill var(--t-normal) var(--curva); }
+.dibujo-lamina .parte.encendida, .dibujo-lamina .parte.encendida line { stroke: var(--rojo); }
+.dibujo-lamina .parte.encendida ellipse { fill: var(--rojo); }
+.dibujo-lamina .puerta { fill: var(--papel); stroke: var(--filete-fuerte); stroke-width: 1.5; }
+.dibujo-lamina .puerta.habla { fill: var(--filete-fuerte); stroke: none; }
+.dibujo-lamina .puerta.presenta { fill: var(--tinta); stroke: none; }
+.dibujo-lamina .puerta.cierra { fill: var(--rojo); stroke: none; }
+.dibujo-lamina .puerta.vende { fill: var(--neon); stroke: var(--tinta); stroke-width: 2; }
+.dibujo-lamina .punto-curva { fill: var(--papel); stroke: var(--tinta); stroke-width: 3; transition: fill var(--t-normal) var(--curva); }
+.dibujo-lamina .punto-curva.lleno { fill: var(--tinta); }
+.dibujo-lamina .punto-curva.meta.lleno { fill: var(--neon); }
+.pie-lamina { display: grid; gap: var(--e-1); justify-items: center; text-align: center; }
+.pie-lamina strong { font: 700 1.125rem/1.3 var(--fuente-titulo); }
+.pie-lamina span { font-size: 15px; }
+.leyenda-lamina { list-style: none; margin: var(--e-2) 0 0; padding: 0; display: grid; grid-template-columns: repeat(2, auto); gap: var(--e-1) var(--e-4); text-align: left; }
+.leyenda-lamina li { display: flex; align-items: center; gap: var(--e-2); font-size: 14px; }
+.leyenda-lamina strong { font-size: 15px; }
+.muestra { width: 14px; height: 14px; border-radius: 2px; flex: none; }
+.muestra.habla { background: var(--filete-fuerte); }
+.muestra.presenta { background: var(--tinta); }
+.muestra.cierra { background: var(--rojo); }
+.muestra.vende { background: var(--neon); border: 1px solid var(--tinta); }
+.simbolo-lamina { display: grid; place-items: center; width: 7rem; height: 7rem; border-radius: var(--r-tarjeta); background: var(--rojo); color: var(--papel); }
+.simbolo-lamina .ico { width: 4.5rem; height: 4.5rem; stroke-width: 1.5; }
+.senales-lamina { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--e-3); width: 100%; }
+.senal-lamina { display: grid; gap: var(--e-3); justify-items: center; padding: var(--e-5) var(--e-3); border-radius: var(--r-tarjeta); background: var(--papel); text-align: center; }
+.senal-lamina .ico { width: 3rem; height: 3rem; color: var(--rojo); stroke-width: 1.75; }
+.tablero-lamina { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--e-2); width: 100%; }
+.celda-tablero { display: grid; gap: var(--e-1); padding: var(--e-4); border-radius: var(--r-tarjeta); background: var(--papel); border: 1px solid var(--filete); }
+.celda-tablero strong { font: 800 3rem/1 var(--fuente-titulo); }
+.celda-tablero span { font-weight: 700; font-size: 15px; overflow-wrap: anywhere; }
+.cuenta-tablero { font-size: 14px; font-weight: 500 !important; color: var(--tinta-2); min-height: 1.4em; }
+.celda-tablero.activa { border-color: var(--rojo); background: var(--rojo); color: var(--papel); }
+.celda-tablero.activa .cuenta-tablero { color: var(--papel); }
+
+@media (min-width: 1440px) {
+  /* Con lámina, la sección usa una medida más ancha: lectura a la izquierda e ilustración a la derecha. */
+  .material .contenido-material.con-lamina { --ancho-comp: 80rem; display: grid; grid-template-columns: minmax(0, 1fr) 20rem; column-gap: calc(var(--e-8) * var(--escala-material)); align-content: start; }
+  .con-lamina > * { grid-column: 1; }
+  .con-lamina > .encabezado-seccion, .con-lamina > h1, .con-lamina > .numero-seccion { grid-column: 1 / -1; }
+  .con-lamina > .lamina { grid-column: 2; grid-row: 2 / span 60; align-self: start; position: sticky; top: calc(var(--alto-cabecera) + var(--e-6)); margin: 0; padding: var(--e-6) var(--e-5); }
+  .con-lamina > .fila-material { display: block; }
+  .con-lamina > .fila-material > .lado { position: static; margin-top: calc(var(--e-5) * var(--escala-material)); max-width: 45rem; }
+  .con-lamina .material .bloque:not(.ancho), .con-lamina > .bloque:not(.ancho) { max-width: 45rem; }
+  .dibujo-lamina { max-width: 16rem; }
+  .simbolo-lamina { width: 9rem; height: 9rem; }
+}
+
+@keyframes destellarCelda { 0% { transform: scale(1); } 40% { transform: scale(1.04); } 100% { transform: scale(1); } }
+
 @keyframes girarTarjeta { from { transform: perspective(600px) rotateY(-90deg); } }
 @keyframes aparecerLinea { from { opacity: 0; transform: translateY(6px); } }
 @keyframes celebrarNota { 40% { transform: scale(1.06); } }
@@ -679,6 +745,7 @@ tbody tr:nth-child(even) .rotulo { color: var(--tinta); }
   .tarjeta.girar { animation: girarTarjeta var(--t-lento) var(--curva); }
   .lineas-reveladas .recien { animation: aparecerLinea var(--t-normal) var(--curva); }
   .nota.celebrar { animation: celebrarNota 480ms var(--curva) 1; }
+  .celda-tablero.activa { animation: destellarCelda var(--t-lento) var(--curva); }
   .indice-material button { transition: background-color var(--t-rapido) var(--curva), color var(--t-rapido) var(--curva); }
   .progreso::-webkit-progress-value { transition: width var(--t-lento) var(--curva); }
   .progreso::-moz-progress-bar { transition: width var(--t-lento) var(--curva); }

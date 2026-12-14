@@ -1,5 +1,6 @@
 import { elemento, tabla, bloquesContenido } from "./bloques.js";
 import { icono, colocarIconos, ICONOS_SECCION } from "./iconos.js";
+import { lamina } from "./laminas.js";
 import { enviarExamen, getContenido } from "./api.js";
 
 const entrada = document.querySelector("#entrada");
@@ -307,7 +308,7 @@ function seccionesMaterial(material) {
   for (const [titulo, filas] of agrupar(material.contenido, "seccion")) {
     // La primera fila con un ícono conocido le da su ícono a la sección.
     const simbolo = filas.map(fila => fila.icono).find(nombre => ICONOS_SECCION.has(nombre));
-    secciones.push({ titulo, simbolo, mostrar: () => bloquesContenido(filas, { moneda: material.moneda }) });
+    secciones.push({ titulo, simbolo, filas, mostrar: () => bloquesContenido(filas, { moneda: material.moneda }) });
   }
   if (material.planes.length || material.precios.length) {
     secciones.push({ titulo: "Plans and prices", mostrar: () => tablasPlanes(material, moneda) });
@@ -394,7 +395,14 @@ function mostrarMaterial(material, inicial = null) {
         marco.append(icono(seccion.simbolo));
         encabezado.append(marco);
       }
-      contenido.append(encabezado, seccion.mostrar());
+      contenido.append(encabezado);
+      // La lámina ocupa la columna derecha en escritorio y va bajo el título en móvil.
+      const ilustracion = seccion.filas ? lamina(seccion.simbolo, seccion.filas) : null;
+      if (ilustracion) {
+        contenido.classList.add("con-lamina");
+        contenido.append(ilustracion);
+      }
+      contenido.append(seccion.mostrar());
     } else {
       contenido.append(titulo);
     }
