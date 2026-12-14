@@ -290,8 +290,8 @@ function prepararIndiceMovil(lateral, navegacion) {
   return panel;
 }
 
-function mostrarMaterial(material) {
-  progresoAnterior.delete("Section");
+// Secciones del material en el orden del índice. El resultado las usa para enlazar los fallos.
+function seccionesMaterial(material) {
   const opciones = { style: "currency", currency: material.moneda };
   const enteros = new Intl.NumberFormat("en-US", { ...opciones, maximumFractionDigits: 0, minimumFractionDigits: 0 });
   const fracciones = new Intl.NumberFormat("en-US", { ...opciones, minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -309,7 +309,12 @@ function mostrarMaterial(material) {
   if (material.descuentos.length) {
     secciones.push({ titulo: "Discounts", mostrar: () => tablaDescuentos(material.descuentos) });
   }
+  return secciones;
+}
 
+function mostrarMaterial(material, inicial = 0) {
+  progresoAnterior.delete("Section");
+  const secciones = seccionesMaterial(material);
   principal.className = "material";
   const lateral = elemento("div", "", "lateral");
   const navegacion = elemento("nav", "", "indice-material");
@@ -365,7 +370,7 @@ function mostrarMaterial(material) {
     titulo.focus();
     window.scrollTo(0, 0);
   }
-  mostrar(0);
+  mostrar(inicial >= 0 && inicial < secciones.length ? inicial : 0);
   volverEntrada.hidden = false;
 }
 
@@ -502,6 +507,7 @@ function mostrarResultado({ nota, aprobado, correctas, total, falladas }) {
   }
 
   if (falladas.length) {
+    const titulos = seccionesMaterial(estado.material).map(seccion => seccion.titulo);
     const lista = elemento("ul", "", "revision");
     for (const fallo of falladas) {
       const item = elemento("li");
@@ -515,11 +521,32 @@ function mostrarResultado({ nota, aprobado, correctas, total, falladas }) {
         detalle.append(lineaRevision("Why", fallo.explicacion));
       }
       item.append(detalle);
+      // Solo se enlaza si la sección indicada existe en el material que tiene el vendedor.
+      const indice = typeof fallo.seccion === "string" ? titulos.indexOf(fallo.seccion.trim()) : -1;
+      if (fallo.seccion && indice >= 0) {
+        const repasar = elemento("button", `Review \u201c${titulos[indice]}\u201d`, "boton secundario ir-seccion");
+        repasar.prepend(icono("book-open"));
+        repasar.addEventListener("click", () => mostrarMaterial(estado.material, indice));
+        item.append(repasar);
+      }
       lista.append(item);
     }
     const revision = elemento("section", "", "revision-resultado");
-    revision.append(elemento("h2", "Review these questions."), lista);
+    const encabezado = elemento("h2", "Review these questions.");
+    encabezado.id = "revision";
+    encabezado.tabIndex = -1;
+    revision.append(encabezado, lista);
     principal.append(revision);
+
+    // En móvil la revisión queda debajo del resumen: un salto directo evita buscarla.
+    const cantidad = falladas.length === 1 ? "1 missed question" : `${falladas.length} missed questions`;
+    const saltar = elemento("button", `See ${cantidad}`, "boton secundario saltar-revision");
+    saltar.append(icono("arrow-down"));
+    saltar.addEventListener("click", () => {
+      encabezado.focus({ preventScroll: true });
+      encabezado.scrollIntoView({ block: "start" });
+    });
+    resumen.append(saltar);
   }
 
   const volver = elemento("button", "Back to the material", "boton principal");
