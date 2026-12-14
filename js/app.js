@@ -34,6 +34,7 @@ try {
 codigo.value = codigoURL;
 
 volverEntrada.addEventListener("click", () => {
+  cerrarIndice();
   estado = {};
   progresoAnterior.clear();
   try {
@@ -203,17 +204,17 @@ function ofertasEquipos(promos, moneda) {
   return seccion;
 }
 
-function habilitarFlechas(grupo) {
+function habilitarFlechas(grupo, elegirAlMover = true) {
   grupo.addEventListener("keydown", evento => {
     const pasos = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 };
     const paso = pasos[evento.key];
-    if (!paso) return;
+    if (!paso || (!elegirAlMover && escritorio.matches)) return;
     evento.preventDefault();
     const botones = Array.from(grupo.children);
     const indice = botones.indexOf(evento.target);
     const siguiente = botones[(indice + paso + botones.length) % botones.length];
     siguiente.focus();
-    siguiente.click();
+    if (elegirAlMover) siguiente.click();
   });
 }
 
@@ -238,6 +239,55 @@ function crearProgreso(tipo, actual, total) {
   }
   progreso.append(rotulo, avance);
   return progreso;
+}
+
+function cerrarIndice() {
+  document.querySelector(".panel-indice[open]")?.close();
+}
+
+const escritorio = matchMedia("(min-width: 1024px)");
+escritorio.addEventListener("change", () => {
+  if (escritorio.matches) cerrarIndice();
+});
+
+function prepararIndiceMovil(lateral, navegacion) {
+  const panel = elemento("dialog", "", "panel-indice");
+  panel.id = "panel-indice";
+  const titulo = elemento("h2", "Contents");
+  titulo.id = "titulo-indice";
+  panel.setAttribute("aria-labelledby", titulo.id);
+  const abrir = elemento("button", "Contents", "abrir-indice");
+  abrir.prepend(icono("list"));
+  abrir.setAttribute("aria-controls", panel.id);
+  abrir.setAttribute("aria-haspopup", "dialog");
+  abrir.setAttribute("aria-expanded", "false");
+  const cerrar = elemento("button", "", "cerrar-indice");
+  cerrar.setAttribute("aria-label", "Close");
+  cerrar.append(icono("x"));
+  const encabezado = elemento("div", "", "cabecera-indice");
+  encabezado.append(titulo, cerrar);
+  panel.append(encabezado);
+  lateral.append(abrir, panel);
+  abrir.addEventListener("click", () => {
+    abrir.focus({ preventScroll: true });
+    panel.append(navegacion);
+    panel.showModal();
+    abrir.setAttribute("aria-expanded", "true");
+    const actual = navegacion.querySelector("[aria-current]");
+    actual.focus({ preventScroll: true });
+    actual.scrollIntoView({ block: "nearest" });
+  });
+  cerrar.addEventListener("click", () => panel.close());
+  panel.addEventListener("click", evento => {
+    if (evento.target === panel && evento.clientY < panel.getBoundingClientRect().top) panel.close();
+  });
+  panel.addEventListener("close", () => {
+    if (panel.open) return;
+    abrir.setAttribute("aria-expanded", "false");
+    lateral.append(navegacion);
+    if (escritorio.matches && lateral.isConnected) navegacion.querySelector("[aria-current]").focus();
+  });
+  return panel;
 }
 
 function mostrarMaterial(material) {
@@ -267,11 +317,19 @@ function mostrarMaterial(material) {
   for (const [posicion, destino] of secciones.entries()) {
     const enlace = elemento("button", destino.titulo);
     enlace.prepend(elemento("span", String(posicion + 1).padStart(2, "0")));
-    enlace.addEventListener("click", () => mostrar(posicion));
+    enlace.addEventListener("click", () => {
+      if (panel?.open) {
+        panel.close();
+        if (enlace.hasAttribute("aria-current")) return;
+      }
+      mostrar(posicion);
+    });
     navegacion.append(enlace);
   }
+  habilitarFlechas(navegacion, false);
   const zonaProgreso = elemento("div");
   if (secciones.length) lateral.append(zonaProgreso, navegacion);
+  const panel = secciones.length ? prepararIndiceMovil(lateral, navegacion) : null;
   principal.replaceChildren(lateral);
   function mostrar(indice) {
     const contenido = elemento("div", "", "contenido-material");
@@ -312,6 +370,7 @@ function mostrarMaterial(material) {
 }
 
 function iniciarExamen(preguntas) {
+  cerrarIndice();
   volverEntrada.hidden = true;
   progresoAnterior.delete("Question");
   const orden = [...preguntas];
