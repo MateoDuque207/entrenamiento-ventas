@@ -628,3 +628,12 @@ test('Contenido publica el ícono de sección y acepta el bloque calculadora', (
   assert.equal(fila.icono, 'clock');
   assert.equal(fila.tipo, 'calculadora');
 });
+
+test('Contenido acepta los bloques de práctica', () => {
+  const tipos = ['tarjetas', 'clasificar', 'ordenar', 'escenario', 'revelar', 'buscador', 'embudo', 'impulso', 'semana'];
+  for (const tipo of tipos) {
+    const tablas = crearTablas();
+    Object.assign(tablas.Contenido[0], { tipo, texto: 'A | B' });
+    assert.equal(publicar(tablas).contenido[0].tipo, tipo);
+  }
+});

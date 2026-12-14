@@ -45,6 +45,7 @@ volverEntrada.addEventListener("click", () => {
   progresoAnterior.clear();
   try {
     localStorage.removeItem("nombre");
+    localStorage.removeItem(claveProgreso());
   } catch { /* El almacenamiento es opcional. */ }
   volverEntrada.hidden = cabecera.hidden = true;
   inicialesVendedor.textContent = nombreVendedor.textContent = "";
@@ -320,9 +321,31 @@ function seccionesMaterial(material) {
   return secciones;
 }
 
-function mostrarMaterial(material, inicial = 0) {
+// Progreso del material en este dispositivo: secciones vistas y la última abierta.
+// Se guarda por título de sección, así sobrevive a cambios de orden en el Sheet.
+const claveProgreso = () => "progreso:" + (document.documentElement.dataset.marca || "base");
+function leerProgreso() {
+  try {
+    const guardado = JSON.parse(localStorage.getItem(claveProgreso()) || "{}");
+    return { vistas: new Set(guardado.vistas || []), ultima: guardado.ultima || "" };
+  } catch {
+    return { vistas: new Set(), ultima: "" };
+  }
+}
+function guardarProgreso(progreso) {
+  try {
+    localStorage.setItem(claveProgreso(), JSON.stringify({ vistas: [...progreso.vistas], ultima: progreso.ultima }));
+  } catch { /* El progreso queda solo en memoria. */ }
+}
+
+function mostrarMaterial(material, inicial = null) {
   progresoAnterior.delete("Section");
   const secciones = seccionesMaterial(material);
+  const progreso = leerProgreso();
+  if (inicial === null) {
+    const ultima = secciones.findIndex(seccion => seccion.titulo === progreso.ultima);
+    inicial = ultima >= 0 ? ultima : 0;
+  }
   principal.className = "material";
   const lateral = elemento("div", "", "lateral");
   const navegacion = elemento("nav", "", "indice-material");
@@ -330,6 +353,10 @@ function mostrarMaterial(material, inicial = 0) {
   for (const [posicion, destino] of secciones.entries()) {
     const enlace = elemento("button", destino.titulo);
     enlace.prepend(elemento("span", String(posicion + 1).padStart(2, "0")));
+    const visto = elemento("span", "", "visto");
+    visto.append(icono("check"), elemento("span", ", visited", "solo-lector"));
+    visto.hidden = !progreso.vistas.has(destino.titulo);
+    enlace.append(visto);
     enlace.addEventListener("click", () => {
       if (panel?.open) {
         panel.close();
@@ -354,6 +381,10 @@ function mostrarMaterial(material, inicial = 0) {
     if (seccion) {
       navegacion.querySelector("[aria-current]")?.removeAttribute("aria-current");
       navegacion.children[indice].setAttribute("aria-current", "step");
+      progreso.vistas.add(seccion.titulo);
+      progreso.ultima = seccion.titulo;
+      navegacion.children[indice].querySelector(".visto").hidden = false;
+      guardarProgreso(progreso);
       zonaProgreso.replaceChildren(crearProgreso("Section", indice + 1, secciones.length));
       const encabezado = elemento("div", "", "encabezado-seccion");
       encabezado.append(elemento("div", "Section " + String(indice + 1).padStart(2, "0"), "numero-seccion"), titulo);
@@ -494,7 +525,7 @@ function iniciarExamen(preguntas) {
         "Go back to the material to start a new exam.");
       const volver = elemento("button", "Back to the material", "boton principal");
       volver.prepend(icono("arrow-left"));
-      volver.addEventListener("click", () => mostrarMaterial(estado.material));
+      volver.addEventListener("click", () => mostrarMaterial(estado.material, 0));
       acciones.replaceChildren(volver);
       volver.focus();
     }
@@ -604,11 +635,22 @@ function mostrarResultado({ nota, aprobado, correctas, total, falladas }) {
 
   const volver = elemento("button", "Back to the material", "boton principal");
   volver.prepend(icono("arrow-left"));
-  volver.addEventListener("click", () => mostrarMaterial(estado.material));
+  volver.addEventListener("click", () => mostrarMaterial(estado.material, 0));
   resumen.append(volver);
   volverEntrada.hidden = false;
   titulo.focus();
   window.scrollTo(0, 0);
+  // Al aprobar, la nota sube contando una vez. Es solo visual: el lector oye el aria-label.
+  if (aprobado && !movimientoReducido.matches) {
+    const inicio = performance.now();
+    const paso = ahora => {
+      const avance = Math.min(1, (ahora - inicio) / 700);
+      cifra.textContent = `${Math.round(nota * (1 - (1 - avance) ** 3))}%`;
+      if (avance < 1) requestAnimationFrame(paso);
+      else titulo.classList.add("celebrar");
+    };
+    requestAnimationFrame(paso);
+  }
 }
 
 entrada.addEventListener("submit", async evento => {

@@ -182,6 +182,9 @@ a:not(.boton) { color: var(--tinta); text-underline-offset: .2em; }
 .indice-material button[aria-current] > span { color: var(--riel-texto); }
 .indice-material button:hover { background: var(--riel-hover); text-decoration: underline; }
 .indice-material button[aria-current] { border-color: var(--rojo); background: var(--riel-activo); font-weight: 700; }
+.indice-material .visto { margin-left: auto; display: inline-flex; color: var(--riel-numero); }
+.indice-material .visto .ico { width: 16px; height: 16px; }
+.indice-material .visto[hidden] { display: none; }
 .abrir-indice { display: none; }
 .panel-indice {
   inset: auto 0 0; margin: 0; width: 100%; max-width: none; max-height: 80dvh;
@@ -522,7 +525,7 @@ tbody tr:nth-child(even) .rotulo { color: var(--tinta); }
 .cifra-calculo { display: grid; gap: var(--e-1); align-content: start; padding-top: var(--e-3); border-top: 2px solid var(--tinta); }
 .cifra-calculo strong { font: 800 2.5rem/1 var(--fuente-titulo); letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
 .cifra-calculo span { font-size: 15px; color: var(--tinta-2); }
-.cifra-calculo:last-child strong { width: fit-content; padding: 0 var(--e-2); background: var(--neon); }
+.cifra-calculo.destacada strong { width: fit-content; padding: 0 var(--e-2); background: var(--neon); }
 
 @media (min-width: 1024px) {
   .simbolo-seccion { width: 72px; height: 72px; }
@@ -542,6 +545,113 @@ tbody tr:nth-child(even) .rotulo { color: var(--tinta); }
 }
 .marca-grupo:has(.logo-empresa:not([hidden])) .marca-logo { padding-left: var(--e-4); border-left: 1px solid var(--filete); }
 .panel-acceso .logo-empresa { margin-bottom: var(--e-6); }
+
+/* Bloques de práctica: un campo niebla con controles de 48 px. Aciertos y fallos siempre con icono y palabra. */
+.practica { display: grid; gap: var(--e-4); padding: var(--e-5); border-radius: var(--r-tarjeta); background: var(--niebla); }
+.ayuda-practica { font-size: 15px; color: var(--tinta); }
+.practica .rotulo, .practica .ficha-buscador dt { color: var(--tinta); }
+.contador-practica { font-size: 14px; color: var(--tinta); font-variant-numeric: tabular-nums; }
+.frase-practica { font: 700 1.375rem/1.3 var(--fuente-titulo); letter-spacing: -.01em; }
+.resumen-practica { font: 700 1.25rem/1.3 var(--fuente-titulo); }
+.estado-practica { display: grid; gap: var(--e-3); justify-items: start; }
+.estado-practica:empty { display: none; }
+.aviso-practica { display: flex; gap: var(--e-2); align-items: center; font-weight: 700; }
+.aviso-practica.acierto, .aviso-practica.acierto .ico { color: var(--exito); }
+.aviso-practica.fallo, .aviso-practica.fallo .ico { color: var(--error); }
+.porque-practica { color: var(--tinta); }
+.botones-practica { display: flex; flex-wrap: wrap; gap: var(--e-3); }
+.practica .boton.secundario { background: var(--papel); }
+.elegida-bien { border-color: var(--exito) !important; outline: 1px solid var(--exito); outline-offset: -2px; }
+.elegida-mal { border-color: var(--error) !important; outline: 1px solid var(--error); outline-offset: -2px; }
+.practica .ico-check { color: var(--exito); }
+.practica .ico-x { color: var(--error); }
+.practica .boton.principal .ico-check { color: inherit; }
+
+/* Tarjetas que se voltean */
+.lista-tarjetas { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr)); gap: var(--e-3); }
+.tarjeta { width: 100%; min-height: 9rem; display: grid; place-items: center; padding: var(--e-4); border: 1px solid var(--tinta); border-radius: var(--r-tarjeta); background: var(--papel); color: var(--tinta); font: inherit; text-align: center; cursor: pointer; }
+.tarjeta[aria-pressed="true"] { background: var(--tinta); color: var(--papel); }
+.cara-frente { font: 800 4rem/1 var(--fuente-titulo); letter-spacing: -.03em; }
+.cara-reverso { display: grid; gap: var(--e-2); }
+.cara-reverso strong { font: 700 1.25rem/1.2 var(--fuente-titulo); }
+.cara-reverso span { font-size: 15px; line-height: 1.45; }
+.cara-frente[hidden], .cara-reverso[hidden] { display: none; }
+
+/* Clasificar y escenario */
+.zona-clasificar { display: grid; gap: var(--e-4); justify-items: start; }
+.zona-clasificar .frase-practica { min-height: 3.6em; }
+.opciones-escenario { display: grid; gap: var(--e-3); }
+.opcion-escenario { display: flex; justify-content: space-between; gap: var(--e-3); align-items: center; min-height: 56px; padding: var(--e-3) var(--e-4); border: 1px solid var(--filete-fuerte); border-radius: var(--r-tarjeta); background: var(--papel); color: var(--tinta); font: inherit; text-align: left; cursor: pointer; }
+.opcion-escenario:disabled { cursor: default; color: var(--tinta); }
+.escenario > .turno, .escenario > .acotacion { padding: 0; border: 0; }
+.escenario > .turno span, .escenario > .acotacion { font: 700 1.25rem/1.35 var(--fuente-titulo); color: var(--tinta); }
+
+/* Ordenar */
+.orden-elegido, .respuesta-orden { margin: 0; padding: 0; list-style: none; display: grid; gap: var(--e-2); }
+.respuesta-orden { list-style: decimal; padding-left: var(--e-5); }
+.paso-elegido { width: 100%; display: flex; gap: var(--e-3); align-items: center; min-height: 48px; padding: var(--e-2) var(--e-4); border: 1px solid var(--tinta); border-radius: var(--r-tarjeta); background: var(--papel); color: var(--tinta); font: inherit; text-align: left; cursor: pointer; }
+.paso-elegido .ico { margin-left: auto; }
+.numero-paso { font: 800 1.25rem/1 var(--fuente-titulo); }
+.banco-orden { display: flex; flex-wrap: wrap; gap: var(--e-2); }
+.rotulo-respuesta { font-weight: 700; }
+
+/* Revelar línea por línea */
+.lineas-reveladas { border-bottom: 0; }
+.lineas-reveladas p:first-child { border-top: 0; }
+.pie-revelar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--e-3); }
+.pie-revelar .contador-practica { margin-right: auto; }
+
+/* Buscador */
+.resultado-buscador { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: var(--e-3); }
+.ficha-buscador { display: grid; gap: var(--e-3); align-content: start; padding: var(--e-4); border: 1px solid var(--filete); border-radius: var(--r-tarjeta); background: var(--papel); }
+.ficha-buscador dl { display: grid; gap: var(--e-2); }
+.ficha-buscador dt { font-size: 14px; color: var(--tinta-2); }
+.ficha-buscador dd { font-weight: 700; }
+.valor-buscador { display: grid; gap: var(--e-1); }
+.valor-buscador strong { width: fit-content; padding: 0 var(--e-2); border: 1px solid var(--tinta); background: var(--neon); font: 800 2rem/1.1 var(--fuente-titulo); font-variant-numeric: tabular-nums; }
+
+/* Embudo */
+.control-embudo { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--e-2) var(--e-4); }
+.valor-control { font: 800 2rem/1 var(--fuente-titulo); font-variant-numeric: tabular-nums; }
+.control-embudo input { grid-column: 1 / -1; width: 100%; min-height: 48px; accent-color: var(--rojo); }
+.etapas-embudo { margin: 0; padding: 0; list-style: none; display: grid; gap: var(--e-2); }
+.etapa { display: grid; grid-template-columns: 4.5rem minmax(0, 1fr); align-items: center; column-gap: var(--e-3); }
+.etapa strong { font: 800 1.75rem/1.1 var(--fuente-titulo); font-variant-numeric: tabular-nums; }
+.barra-etapa { grid-column: 1 / -1; height: 10px; width: var(--ancho); background: var(--tinta); border-radius: 2px; margin-top: var(--e-1); transition: width var(--t-normal) var(--curva); }
+.etapa.final strong { width: fit-content; padding: 0 var(--e-2); background: var(--neon); }
+.etapa.final .barra-etapa { background: var(--rojo); }
+
+/* Tren del sí */
+.medidor-impulso { margin: 0; padding: 0; list-style: none; display: flex; gap: var(--e-2); align-items: center; }
+.medidor-impulso li { flex: 1; height: 12px; border: 1px solid var(--tinta); border-radius: 2px; background: var(--papel); }
+.medidor-impulso li.lleno { background: var(--tinta); }
+.medidor-impulso li.meta { flex: 0 0 auto; height: auto; padding: var(--e-1) var(--e-3); font-weight: 700; font-size: 14px; }
+.medidor-impulso li.meta.lleno { background: var(--neon); color: var(--tinta); }
+.zona-impulso { display: grid; gap: var(--e-4); justify-items: start; }
+
+/* Semana */
+.dias-semana { margin: 0; padding: 0; list-style: none; display: grid; gap: var(--e-2); }
+.dia { display: grid; grid-template-columns: 3.5rem minmax(0, 1fr); align-items: baseline; column-gap: var(--e-3); padding: var(--e-3) var(--e-4); border-radius: var(--r-tarjeta); background: var(--papel); }
+.dia > :not(.nombre-dia) { grid-column: 2; }
+.nombre-dia { font: 800 1.125rem/1.2 var(--fuente-titulo); }
+.horas-dia { font-weight: 500; font-variant-numeric: tabular-nums; }
+.nota-dia { font-size: 14px; color: var(--tinta-2); }
+.dia.libre .horas-dia { color: var(--tinta-2); }
+.dia.hoy { outline: 2px solid var(--rojo); outline-offset: -2px; }
+.marca-hoy { width: fit-content; padding: 0 var(--e-2); border-radius: var(--r-pildora); background: var(--rojo); color: var(--papel); font-size: 13px; font-weight: 700; }
+.llegada-dia { font-weight: 700; }
+
+@media (min-width: 1024px) {
+  .practica { padding: var(--e-6); }
+  .dias-semana { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+  .dia { grid-template-columns: 1fr; align-content: start; row-gap: var(--e-1); min-height: 9rem; }
+  .dia > :not(.nombre-dia) { grid-column: 1; }
+  .frase-practica { font-size: 1.625rem; }
+}
+
+@keyframes girarTarjeta { from { transform: perspective(600px) rotateY(-90deg); } }
+@keyframes aparecerLinea { from { opacity: 0; transform: translateY(6px); } }
+@keyframes celebrarNota { 40% { transform: scale(1.06); } }
 
 @keyframes entrarSimbolo { from { opacity: 0; transform: scale(.6) rotate(-12deg); } }
 
@@ -566,6 +676,9 @@ tbody tr:nth-child(even) .rotulo { color: var(--tinta); }
   .panel-acceso { animation-delay: 50ms; animation-fill-mode: backwards; }
   .cambio-condicion { animation: revelarPrecios 160ms var(--curva); }
   .simbolo-seccion { animation: entrarSimbolo var(--t-lento) var(--curva) 80ms backwards; }
+  .tarjeta.girar { animation: girarTarjeta var(--t-lento) var(--curva); }
+  .lineas-reveladas .recien { animation: aparecerLinea var(--t-normal) var(--curva); }
+  .nota.celebrar { animation: celebrarNota 480ms var(--curva) 1; }
   .indice-material button { transition: background-color var(--t-rapido) var(--curva), color var(--t-rapido) var(--curva); }
   .progreso::-webkit-progress-value { transition: width var(--t-lento) var(--curva); }
   .progreso::-moz-progress-bar { transition: width var(--t-lento) var(--curva); }

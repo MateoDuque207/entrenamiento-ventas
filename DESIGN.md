@@ -292,3 +292,13 @@ Con la columna `icono` del Sheet, el título de la sección lleva a la derecha u
 ### Calculadora
 
 Bloque `calculadora`: gastos mensuales a la izquierda (fila de 48 px, rótulo y campo de 9,5 rem) y resultado a la derecha desde 1024 px, fijo al hacer scroll. El resultado son tres cifras de 40 px con filete superior de 2 px; solo la última (activaciones) lleva `--neon`. El campo de lo que se gana por activación va sobre `--niebla`.
+
+### Bloques de práctica
+
+Tarjetas, clasificar, ordenar, escenario, revelar, buscador, embudo, impulso y semana comparten un campo `--niebla` con radio `--r-tarjeta` y relleno de 24 px (32 px desde 1024 px). Como máximo uno por sección. Todo control mide 48 px o más y funciona con teclado.
+
+- Acierto y error siempre con icono y palabra (`--exito`, `--error`) y un contorno de 1 px del mismo color; nunca solo color.
+- Lo destacado usa `--neon`: el valor elegido en el buscador, la última etapa del embudo y la meta del impulso.
+- Tarjetas, buscador, embudo y semana usan el ancho completo; clasificar, ordenar, escenario e impulso, la medida de lectura.
+- Movimiento: la tarjeta gira al voltearse (280 ms), cada línea revelada aparece (200 ms) y la nota aprobada sube contando una vez (700 ms). Nada se anima con `prefers-reduced-motion`.
+- En el índice, cada sección vista lleva un check en `--riel-numero`.

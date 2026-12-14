@@ -1,4 +1,5 @@
 import { icono } from "./iconos.js";
+import { tarjetas, clasificar, ordenar, escenario, revelar, buscador, embudo, impulso, semana } from "./practica.js";
 
 export function elemento(tipo, texto = "", clase = "") {
   const nodo = document.createElement(tipo);
@@ -142,7 +143,12 @@ function calculadora(lineas, moneda = "USD") {
     etiqueta.append(elemento("span", rotulo, "rotulo-calculo"), caja);
     return [etiqueta, entrada];
   };
-  for (const linea of lineas) {
+  // "~ 50 | Doors to knock weekly" agrega una cifra: activaciones × 50.
+  const extras = lineas.filter(linea => linea.startsWith("~ "))
+    .map(linea => linea.slice(2).split(" | "))
+    .map(([factor, rotulo]) => ({ factor: Number(factor), rotulo: (rotulo || "").trim() }))
+    .filter(extra => extra.factor > 0 && extra.rotulo);
+  for (const linea of lineas.filter(linea => !linea.startsWith("~ "))) {
     const [etiqueta, entrada] = campoDinero(linea);
     campos.push(entrada);
     gastos.append(etiqueta);
@@ -167,7 +173,9 @@ function calculadora(lineas, moneda = "USD") {
       activaciones === null
         ? cifra("—", "Activations needed weekly. Add what you earn per activation.")
         : cifra(String(activaciones), "Activations needed weekly"),
+      ...extras.map(extra => cifra(activaciones === null ? "—" : String(Math.ceil(activaciones * extra.factor)), extra.rotulo)),
     );
+    salida.children[2].classList.add("destacada");
   }
   raiz.addEventListener("input", calcular);
   calcular();
@@ -191,6 +199,15 @@ function cuerpoBloque({ tipo, titulo, texto }, opciones = {}) {
     }
     case "dialogo": return conversacion(lineas);
     case "calculadora": return calculadora(lineas, opciones.moneda || undefined);
+    case "tarjetas": return tarjetas(lineas);
+    case "clasificar": return clasificar(lineas);
+    case "ordenar": return ordenar(lineas);
+    case "escenario": return escenario(lineas);
+    case "revelar": return revelar(lineas);
+    case "buscador": return buscador(lineas);
+    case "embudo": return embudo(lineas);
+    case "impulso": return impulso(lineas);
+    case "semana": return semana(lineas);
     case "guion":
     case "nota": {
       const cita = tipo === "guion";
@@ -220,7 +237,7 @@ export function bloquesContenido(filas, opciones = {}) {
     const anterior = filas[i - 1]?.tipo;
     const alMargen = ["nota", "guion"].includes(tipo) &&
       ["texto", "pasos", "tabla", "dialogo"].includes(anterior);
-    if (["acronimo", "cifras", "ciclo", "tabla", "calculadora"].includes(tipo)) bloque.classList.add("ancho");
+    if (["acronimo", "cifras", "ciclo", "tabla", "calculadora", "tarjetas", "buscador", "embudo", "semana"].includes(tipo)) bloque.classList.add("ancho");
     if ((tipo === "positivo" && siguiente === "negativo") ||
         (tipo === "negativo" && siguiente === "positivo")) {
       const pareja = elemento("div", "", "pareja");
