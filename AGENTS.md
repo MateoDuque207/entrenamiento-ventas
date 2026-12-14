@@ -35,6 +35,8 @@ js/app.js             # estado y pantallas
 apps-script/Code.gs
 tests/backend.test.mjs
 docs/
+.agents/skills/       # skills manuales de revisión (product, design, security, release)
+.claude/skills/       # enlaces a .agents/skills para Claude Code
 AGENTS.md
 CLAUDE.md
 README.md
