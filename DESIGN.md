@@ -216,9 +216,13 @@ La animación nunca retrasa la acción. El contenido, la selección y el foco ca
 
 | Ancho | Comportamiento |
 |---|---|
-| < 600 px | Una columna. Portada: banda roja arriba y formulario abajo. Índice del material oculto: se ve solo el progreso. Botones a ancho completo. Por debajo de 440 px, los chips de condición muestran "No trade-in", "Tier 1" y "Tier 2" en una sola línea. |
+| < 600 px | Una columna. Portada: banda roja arriba y formulario abajo. Barra compacta del material con progreso y Contents. Botones a ancho completo. Por debajo de 440 px, los chips de condición muestran "No trade-in", "Tier 1" y "Tier 2" en una sola línea. |
 | 600–1023 px | Una columna más ancha (máx. 720 px). Equipos según el ancho disponible. |
 | ≥ 1024 px | Portada en dos paneles. Material con índice lateral. Equipos en columnas flexibles. |
+
+Por debajo de 1024 px, una barra blanca con filete inferior queda fija bajo la cabecera durante la lectura. A la izquierda conserva «Section X of N» y el progreso. A la derecha, «Contents» abre el índice. Se oculta «Section 0X» sobre el h1. La navegación final reserva el área segura inferior.
+
+«Contents» anuncia un diálogo y su estado expandido. El panel modal sube desde el borde inferior con opacidad en 220 ms y `--curva`. Con movimiento reducido aparece de inmediato. Usa `--riel-fondo`, título blanco, fondo exterior negro al 50 %, altura máxima de 80 dvh y desplazamiento interno. Reutiliza las filas y los estados del riel. La fila actual recibe foco al abrir y lleva `aria-current="step"`. Tab y las flechas recorren las filas. Enter elige una sección y enfoca su h1. Close, Escape, el fondo exterior y la fila ya activa cierran de inmediato y devuelven el foco a Contents. Los controles miden al menos 48 px.
 
 Se prueba el material en 360, 390, 768, 1024, 1366, 1920 y 2560 px, y a 683 y 960 px para representar el zoom del 200 %.
 
