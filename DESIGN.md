@@ -107,7 +107,7 @@ No contamos con licencia para usar la tipografía propietaria de referencia. Usa
 | display | Título de la portada | `clamp(40px, 7vw, 136px)` | 800 | 0,9 | -0,035 em |
 | h1 | Título de cada pantalla | 36 / 56 px | 800 | 1,0 | -0,025 em |
 | h2 | Subtítulos | 24 / 32 px | 700 | 1,1 | -0,015 em |
-| h3 | Nombre de equipo, pregunta fallada | 18 / 20 px | 700 | 1,25 | -0,01 em |
+| h3 | Nombre de equipo | 18 / 20 px | 700 | 1,25 | -0,01 em |
 | precio | Precio grande de la etiqueta | 56 / 64 px | 800 | 0,9 | -0,03 em |
 | cuerpo | Párrafos | 16 / 17 px | 400 | 1,5 | 0 |
 | etiqueta | Labels, botones, chips | 15 px | 700 | 1,2 | 0,01 em |
@@ -126,7 +126,10 @@ Reglas: los titulares van en sentence case, sin mayúsculas sostenidas. Las cifr
 - En escritorio la composición se ancla a la izquierda. El material usa `--ancho-comp: 90rem` y un margen interior de 4,25 rem (68 px con raíz de 16 px). El h1 y su regla negra de 2 px abarcan la composición. La lectura llega a 45 rem. Desde 1500 px comparte fila con un margen de hasta 34 rem separado por 3,5 rem. Desde 2200 px la raíz del material escala al 120 % sobre la base de 16 px y el margen interior alcanza 81,6 px. Los espacios editoriales definidos en píxeles usan el multiplicador `--escala-material`, que pasa de 1 a 1,2 en ese mismo umbral.
 - En material, h1 de 36/56 px, h2 de 28 px, h3 de 20 px y cuerpo de 17 px con interlineado 1,6. Sobre el título aparece el número de sección en sentence case, 15 px y tinta secundaria.
 - Previous section y Next section usan botones secundario y principal. Desde 600 px, Previous queda a la izquierda y la acción principal a la derecha, incluso cuando aparece sola. La misma alineación se aplica al examen. Por debajo de 600 px se apilan a ancho completo con la acción principal primero.
-- **Examen y resultado (PC):** una columna de `--ancho-lectura` (720 px) centrada, sin tarjeta alrededor; el aire viene del fondo blanco.
+- Desde 1024 px el examen ocupa una columna flexible de hasta 840 px centrada sobre blanco. El progreso abre la columna con una barra de 4 px. La pregunta usa Inter Tight 700 a 30 px con interlineado 1,2. Las opciones usan texto de 18 px, un mínimo de 64 px de alto, relleno de 16 × 24 px y 12 px de separación.
+- En el resultado, el resumen agrupa la nota, el estado con icono, el recuento y Back to the material. La nota mide 96 px en móvil y 128 px desde 600 px. Al aprobar lleva fondo neón. Al suspender aparece en negro sobre blanco, sin marco, y el estado y su icono usan `--error`.
+- En móvil y tablet la revisión sigue al resumen. Desde 1024 px el contenedor centrado mide hasta 76 rem, con 17,5–20 rem para el resumen, hasta 50 rem para la revisión y un espacio de `--e-8` entre ambos. Desde 1366 px el resumen permanece visible a `--alto-cabecera` más `--e-6` del borde superior. Cuando todas las respuestas son correctas, el resumen ocupa una sola columna centrada.
+- El h2 de revisión lleva una regla negra de 2 px. Cada pregunta usa 18 px y peso 700, con 24 px de espacio vertical a cada lado y un filete de 1 px entre preguntas. Las etiquetas de respuesta y explicación usan tinta a 14 px y peso 600.
 
 ## 6. Encabezado
 
@@ -168,7 +171,7 @@ Durante la carga, el botón de acceso conserva el fondo deshabilitado `--filete`
 ## 10. Contenedores
 
 - La regla es **pocos contenedores**: el contenido vive sobre el blanco de la página, separado por espacio y filetes.
-- Tarjeta solo para: etiqueta de equipo, opción de respuesta y pregunta fallada. Fondo blanco, borde 1 px `--filete`, `--r-tarjeta`, sin sombra.
+- Tarjeta solo para: etiqueta de equipo y opción de respuesta. Fondo blanco, borde 1 px `--filete`, `--r-tarjeta`, sin sombra.
 - Etiqueta de equipo: nombre del equipo (h3), bloque del precio en `--neon` con borde 1 px negro, la línea "with {plan}" en `fino`, y las filas de planes separadas por filetes.
 - Tablas: sin bordes verticales, encabezado con filete inferior de 2 px `--tinta`, filas con filete `--filete`, cifras alineadas a la derecha en `tabular-nums`.
 

@@ -380,7 +380,7 @@ function iniciarExamen(preguntas) {
   }
   const inicio = performance.now();
   const respuestas = Object.create(null);
-  principal.className = "evaluacion";
+  principal.className = "evaluacion examen";
   let duracion;
   let enviando = false;
 
@@ -476,7 +476,8 @@ function lineaRevision(rotulo, respuesta, simbolo) {
 }
 
 function mostrarResultado({ nota, aprobado, correctas, total, falladas }) {
-  principal.className = "evaluacion";
+  principal.className = "evaluacion resultado";
+  const resumen = elemento("div", "", "resumen-resultado");
   const titulo = elemento("h1", "", aprobado ? "nota aprobada" : "nota no-aprobada");
   titulo.tabIndex = -1;
   titulo.setAttribute("aria-label", `Your score is ${nota}%.`);
@@ -485,7 +486,8 @@ function mostrarResultado({ nota, aprobado, correctas, total, falladas }) {
   titulo.append(cifra);
   const veredicto = elemento("p", aprobado ? "You passed." : "You didn't pass this time.", "estado-nota");
   veredicto.prepend(icono(aprobado ? "check" : "alert-circle"));
-  principal.replaceChildren(elemento("p", "Your score", "sobretitulo"), titulo, veredicto,
+  principal.replaceChildren(resumen);
+  resumen.append(elemento("p", "Your score", "sobretitulo"), titulo, veredicto,
     elemento("p", `${correctas} of ${total} correct.`, "cuenta"));
   if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
     const inicio = performance.now();
@@ -515,13 +517,15 @@ function mostrarResultado({ nota, aprobado, correctas, total, falladas }) {
       item.append(detalle);
       lista.append(item);
     }
-    principal.append(elemento("h2", "Review these questions."), lista);
+    const revision = elemento("section", "", "revision-resultado");
+    revision.append(elemento("h2", "Review these questions."), lista);
+    principal.append(revision);
   }
 
   const volver = elemento("button", "Back to the material", "boton principal");
   volver.prepend(icono("arrow-left"));
   volver.addEventListener("click", () => mostrarMaterial(estado.material));
-  principal.append(volver);
+  resumen.append(volver);
   volverEntrada.hidden = false;
   titulo.focus();
   window.scrollTo(0, 0);
