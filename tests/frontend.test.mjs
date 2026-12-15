@@ -27,3 +27,19 @@ test('moneda: formatea con el código de Config y no rompe con un código invál
   assert.equal(formatoMoneda('dólares', 0)(1200), 'dólares 1,200');
   assert.equal(formatoMoneda('', 2)(3), '3.00');
 });
+
+test('calculadora: lee escalones de pago y calcula clientes por semana', async () => {
+  const { leerEscalones, clientesNecesarios } = await import('../js/bloques.js');
+  const escalones = leerEscalones(['Rent', '# 1-3 | 100', '# 4-5 | $120', '# 6+ | 140', '# malo | 9', '= Only with autopay']);
+  assert.deepEqual(escalones.map(({ desde, hasta, pago }) => [desde, hasta, pago]),
+    [[1, 3, 100], [4, 5, 120], [6, Infinity, 140]]);
+  // 250 a la semana: 3 clientes a 100 = 300.
+  assert.deepEqual(clientesNecesarios(250, escalones), { clientes: 3, pago: 100, siguiente: { faltan: 1, pago: 120 } });
+  // 400: con 4 a 120 = 480 alcanza (3 a 100 no).
+  assert.equal(clientesNecesarios(400, escalones).clientes, 4);
+  // 1000: 6 a 140 = 840 no alcanza; hacen falta 8 a 140.
+  assert.deepEqual(clientesNecesarios(1000, escalones), { clientes: 8, pago: 140, siguiente: null });
+  assert.equal(clientesNecesarios(0, escalones).clientes, 0);
+  assert.equal(clientesNecesarios(500, leerEscalones(['# 1-2 | 100'])), null);
+  assert.equal(clientesNecesarios(500, []), null);
+});

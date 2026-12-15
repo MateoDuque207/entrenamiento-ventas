@@ -978,3 +978,16 @@ html[data-marca="att"] .datos-examen strong { color: var(--rojo); }
 /* Volver al resultado desde una sección abierta para repasar. */
 .volver-resultado { width: auto; min-width: 0; margin-bottom: var(--e-5); }
 .con-lamina > .volver-resultado { justify-self: start; }
+
+/* Calculadora con pagos por escalón: la tabla de pagos va en lugar del campo "What you earn". */
+.pago-escalones { padding: var(--e-4); background: var(--niebla); border-radius: var(--r-tarjeta); }
+.rotulo-escalones { margin: 0 0 var(--e-2); font: 700 1rem/1.3 var(--fuente-titulo); }
+.tabla-escalones { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.tabla-escalones th { padding: var(--e-1) 0; text-align: left; font-size: 14px; font-weight: 600; color: var(--tinta-2); border-bottom: 1px solid var(--filete-fuerte); }
+.tabla-escalones td { padding: var(--e-2) 0; border-bottom: 1px solid var(--filete); font-weight: 500; }
+.tabla-escalones :is(th, td):last-child { text-align: right; font-weight: 700; }
+.condicion-escalones { margin: var(--e-3) 0 0; font-size: 14px; font-weight: 600; }
+.ayuda-escalones { margin: var(--e-1) 0 0; font-size: 14px; color: var(--tinta); }
+.siguiente-escalon { grid-column: 1 / -1; margin: 0; padding: var(--e-3) var(--e-4); border-left: 3px solid var(--rojo); background: var(--niebla); font-weight: 600; }
+html[data-marca="att"] .pago-escalones { background: #EDF3FA; border-radius: 12px; }
+.tabla-escalones tr, .tabla-escalones tbody tr:nth-child(even) { background: transparent; }
