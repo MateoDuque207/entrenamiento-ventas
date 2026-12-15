@@ -136,6 +136,38 @@ export function formatoMoneda(codigo, decimales) {
   }
 }
 
+// Escalones de pago: "# 1-4 | 150", "# 9+ | 200". Devuelve [{ desde, hasta, pago }] ordenados.
+export function leerEscalones(lineas) {
+  return lineas.filter(linea => linea.startsWith("# "))
+    .map(linea => {
+      const [rango = "", monto = ""] = linea.slice(2).split(" | ").map(parte => parte.trim());
+      const partes = /^(\d+)\s*(?:-\s*(\d+)|(\+))?$/.exec(rango);
+      const pago = Number(monto.replace(/[^\d.]/g, ""));
+      if (!partes || !(pago > 0)) return null;
+      const desde = Number(partes[1]);
+      const hasta = partes[3] ? Infinity : Number(partes[2] ?? partes[1]);
+      return desde > 0 && hasta >= desde ? { desde, hasta, pago } : null;
+    })
+    .filter(Boolean)
+    .sort((a, b) => a.desde - b.desde);
+}
+
+// Cuántos clientes por semana hacen falta para cubrir `semanal` si el pago por línea depende de
+// cuántos clientes se cierran (todas las líneas de la semana cobran la tarifa de su escalón).
+// Supone una línea por cliente, el caso más conservador. Devuelve null si ningún escalón alcanza.
+export function clientesNecesarios(semanal, escalones) {
+  if (!escalones.length) return null;
+  if (!(semanal > 0)) return { clientes: 0, pago: 0, siguiente: null };
+  for (const [i, escalon] of escalones.entries()) {
+    const necesarios = Math.max(escalon.desde, Math.ceil(semanal / escalon.pago));
+    if (necesarios <= escalon.hasta) {
+      const siguiente = escalones[i + 1] ? { faltan: escalones[i + 1].desde - necesarios, pago: escalones[i + 1].pago } : null;
+      return { clientes: necesarios, pago: escalon.pago, siguiente };
+    }
+  }
+  return null;
+}
+
 // Calculadora de punto de equilibrio. Cada línea del Sheet es un gasto mensual.
 // Los números se quedan en el navegador: no se guardan ni se envían.
 function calculadora(lineas, moneda = "USD") {
@@ -161,7 +193,10 @@ function calculadora(lineas, moneda = "USD") {
     .map(linea => linea.slice(2).split(" | "))
     .map(([factor, rotulo]) => ({ factor: Number(factor), rotulo: (rotulo || "").trim() }))
     .filter(extra => extra.factor > 0 && extra.rotulo);
-  for (const linea of lineas.filter(linea => !linea.startsWith("~ "))) {
+  // "# rango | pago" define pagos por escalón; "= texto" es la condición que se muestra debajo.
+  const escalones = leerEscalones(lineas);
+  const condicion = lineas.find(linea => linea.startsWith("= "))?.slice(2).trim() || "";
+  for (const linea of lineas.filter(linea => !/^[~#=] /.test(linea))) {
     const [etiqueta, entrada] = campoDinero(linea);
     campos.push(entrada);
     gastos.append(etiqueta);
@@ -178,6 +213,10 @@ function calculadora(lineas, moneda = "USD") {
   function calcular() {
     const total = campos.reduce((suma, campo) => suma + leerMonto(campo.value), 0);
     const semanal = total * 12 / 52;
+    if (escalones.length) {
+      calcularPorEscalon(total, semanal);
+      return;
+    }
     const porActivacion = leerMonto(pago.value);
     const activaciones = porActivacion > 0 ? Math.ceil(semanal / porActivacion) : null;
     salida.replaceChildren(
@@ -190,10 +229,51 @@ function calculadora(lineas, moneda = "USD") {
     );
     salida.children[2].classList.add("destacada");
   }
+  function calcularPorEscalon(total, semanal) {
+    const plan = clientesNecesarios(semanal, escalones);
+    const cifras = [
+      cifra(formato.format(total), "Monthly total"),
+      cifra(formato.format(Math.ceil(semanal)), "Need to make weekly"),
+    ];
+    if (!total) cifras.push(cifra("—", "Customers needed weekly. Add your expenses."));
+    else if (!plan) cifras.push(cifra("—", "Customers needed weekly. Your expenses are above the top level."));
+    else {
+      cifras.push(cifra(String(plan.clientes), `Customers needed weekly, at ${formato.format(plan.pago)} per line`));
+      cifras.push(...extras.map(extra => cifra(String(Math.ceil(plan.clientes * extra.factor)), extra.rotulo)));
+    }
+    salida.replaceChildren(...cifras);
+    salida.children[2].classList.add("destacada");
+    if (plan?.siguiente && total) {
+      const { faltan, pago: mejor } = plan.siguiente;
+      salida.append(elemento("p", `${faltan} more ${faltan === 1 ? "customer" : "customers"} and every line pays ${formato.format(mejor)}.`, "siguiente-escalon"));
+    }
+  }
+
   raiz.addEventListener("input", calcular);
   calcular();
   const lado = elemento("div", "", "lado-calculo");
-  lado.append(etiquetaPago, salida, elemento("p", "Your numbers stay on this device. Nothing is saved or sent.", "ayuda"));
+  if (escalones.length) {
+    // Con escalones no se pregunta cuánto gana: se muestra la tabla de pagos del Sheet.
+    const tabla = elemento("table", "", "tabla-escalones");
+    const cuerpo = elemento("tbody");
+    const cabeza = elemento("thead");
+    const filaCabeza = elemento("tr");
+    filaCabeza.append(elemento("th", "Customers per week"), elemento("th", "Per line"));
+    cabeza.append(filaCabeza);
+    for (const { desde, hasta, pago } of escalones) {
+      const fila = elemento("tr");
+      fila.append(elemento("td", hasta === Infinity ? `${desde} or more` : desde === hasta ? String(desde) : `${desde} to ${hasta}`), elemento("td", formato.format(pago)));
+      cuerpo.append(fila);
+    }
+    tabla.append(cabeza, cuerpo);
+    const caja = elemento("div", "", "pago-escalones");
+    caja.append(elemento("p", "Your payout", "rotulo-escalones"), tabla);
+    if (condicion) caja.append(elemento("p", condicion, "condicion-escalones"));
+    caja.append(elemento("p", "Resets every week. Counts one line per customer.", "ayuda-escalones"));
+    lado.append(caja, salida, elemento("p", "Your numbers stay on this device. Nothing is saved or sent.", "ayuda"));
+  } else {
+    lado.append(etiquetaPago, salida, elemento("p", "Your numbers stay on this device. Nothing is saved or sent.", "ayuda"));
+  }
   raiz.append(gastos, lado);
   return raiz;
 }

@@ -102,7 +102,7 @@ En la celda `texto`, separa los campos de una línea con un espacio, una barra v
 | ciclo | Un paso por línea en orden de repetición | Role-play ↵ Share feedback ↵ Swap roles |
 | nota | Un recordatorio | Confirm a time together. |
 | tabla | Una fila por línea con los encabezados en la primera | Signal \| Next step ↵ Ready \| Agree on a trial |
-| calculadora | Un gasto mensual por línea. Una línea `~ factor \| rótulo` agrega una cifra: activaciones × factor. El vendedor escribe montos y ve el total mensual, lo que necesita a la semana (mensual × 12 ÷ 52) y las activaciones semanales según lo que gana por activación. Los números no se guardan ni se envían | Rent ↵ Food ↵ Car note |
+| calculadora | Un gasto mensual por línea. Una línea `~ factor \| rótulo` agrega una cifra: activaciones × factor. Si hay líneas `# rango \| pago` (por ejemplo `# 1-3 \| 100` y `# 6+ \| 140`), el pago por línea depende de cuántos clientes se cierran en la semana: la calculadora muestra esa tabla en lugar del campo de pago y calcula los clientes semanales necesarios (una línea por cliente, todas las líneas cobran la tarifa de su escalón) y cuántos faltan para el siguiente escalón. Una línea `= texto` es la condición del pago y se muestra bajo la tabla. El vendedor escribe montos y ve el total mensual, lo que necesita a la semana (mensual × 12 ÷ 52) y las activaciones semanales según lo que gana por activación. Los números no se guardan ni se envían | Rent ↵ Food ↵ Car note |
 | tarjetas | Frente, título y detalle por línea. Cada tarjeta se voltea al tocarla | S \| Smile \| It's contagious. |
 | clasificar | Primera línea: las categorías. Después, `frase \| categoría`. Una frase a la vez, con respuesta inmediata y total al final | Buying sign \| Not interested ↵ Comes outside the door \| Buying sign |
 | ordenar | Los pasos en el orden correcto (`título \| detalle`). Se muestran mezclados y el vendedor los toca en orden | 3 yes's ↵ Build impulse ↵ Ask for the business |
@@ -378,6 +378,7 @@ Todo en inglés. Estos son los textos exactos.
 | Progreso | Section 2 of 5, Question 4 of 15 |
 | Resultado | Your score is 87%. You passed. / You didn't pass this time. / Your results / 13 Correct, 2 Incorrect (el lector de pantalla oye «13 of 15 correct.») |
 | Falladas | Review these questions. You answered / Correct answer / Why |
+| Calculadora con escalones | Your payout, Customers per week, Per line, 1 to 4 / 9 or more, Resets every week. Counts one line per customer., Customers needed weekly, at $150 per line, Customers needed weekly. Add your expenses., Customers needed weekly. Your expenses are above the top level., 2 more customers and every line pays $165. |
 | Calculadora | Your monthly expenses, What you earn per activation, Monthly total, Need to make weekly, Activations needed weekly, Activations needed weekly. Add what you earn per activation., Your numbers stay on this device. Nothing is saved or sent. |
 | Portada AT&T | Everything you need to get started, from your schedule to closing the sale. Then take a short quiz. / Internal training for authorized sales representatives. Not an official AT&T website. |
 
