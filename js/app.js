@@ -329,6 +329,9 @@ function antesDelExamen(material) {
   return caja;
 }
 
+// Examen con banda y mapa de preguntas: solo AT&T.
+const examenGuiado = document.documentElement.dataset.marca === "att";
+
 // Columna derecha de la sección (solo AT&T, desde 1440 px): la lámina, "In this section" con los
 // subtítulos de la sección y "Up next". En pantallas menores las tarjetas se ocultan y queda la lámina.
 const columnaGuia = document.documentElement.dataset.marca === "att";
@@ -581,6 +584,52 @@ function iniciarExamen(preguntas) {
   let duracion;
   let enviando = false;
 
+  // Mapa de preguntas (AT&T, escritorio): se puede volver a cualquier respondida o ir a la
+  // primera sin responder. Nunca más allá, para no llegar a "Submit exam" con preguntas en blanco.
+  let actualizarMapa = null;
+  function mapaExamen(actual) {
+    const panel = elemento("aside", "", "panel-examen");
+    panel.setAttribute("aria-label", "Your exam");
+    const lista = elemento("ol", "", "mapa-examen");
+    const botones = orden.map((item, i) => {
+      const boton = elemento("button", String(i + 1));
+      boton.type = "button";
+      boton.addEventListener("click", () => {
+        if (!enviando && i !== actual) mostrarPregunta(i);
+      });
+      const fila = elemento("li");
+      fila.append(boton);
+      lista.append(fila);
+      return boton;
+    });
+    const cuenta = elemento("p", "", "meta-examen");
+    actualizarMapa = () => {
+      const frontera = orden.findIndex(item => !respuestas[item.id]);
+      const alcance = frontera === -1 ? orden.length - 1 : frontera;
+      botones.forEach((boton, i) => {
+        const respondida = Boolean(respuestas[orden[i].id]);
+        boton.className = i === actual ? "actual" : respondida ? "hecho" : "";
+        boton.disabled = i > alcance;
+        boton.setAttribute("aria-label", `Question ${i + 1}${respondida ? ", answered" : ""}${i === actual ? ", current" : ""}`);
+        if (i === actual) boton.setAttribute("aria-current", "step");
+      });
+      const hechas = orden.filter(item => respuestas[item.id]).length;
+      cuenta.replaceChildren(elemento("strong", `${hechas} of ${orden.length}`), document.createTextNode(" answered"));
+    };
+    actualizarMapa();
+    const leyenda = elemento("div", "", "leyenda-examen");
+    leyenda.setAttribute("aria-hidden", "true");
+    leyenda.append(elemento("span", "Answered", "hecho"), elemento("span", "Current", "actual"));
+    panel.append(elemento("p", "Your exam", "titulo-riel"), lista, leyenda, cuenta);
+    const minima = Number(estado.material?.nota_minima);
+    if (Number.isFinite(minima) && minima > 0) {
+      const meta = elemento("p", "You need ", "meta-examen");
+      meta.append(elemento("strong", `${minima}%`), document.createTextNode(" to pass."));
+      panel.append(meta);
+    }
+    return panel;
+  }
+
   function mostrarPregunta(indice) {
     const { id, pregunta, opciones } = orden[indice];
     const ultima = indice === orden.length - 1;
@@ -615,6 +664,7 @@ function iniciarExamen(preguntas) {
           boton.tabIndex = boton === opcion ? 0 : -1;
         }
         siguiente.disabled = false;
+        actualizarMapa?.();
       });
       grupo.append(opcion);
     }
@@ -721,7 +771,23 @@ function iniciarExamen(preguntas) {
       acciones.append(anterior);
     }
     acciones.append(siguiente);
-    principal.replaceChildren(progreso, titulo, grupo, aviso, acciones, estadoEnvio);
+    if (examenGuiado) {
+      // AT&T: banda con el número y el tema arriba, y el mapa de preguntas al lado en escritorio.
+      const banda = elemento("div", "", "banda-examen");
+      const fila = elemento("div", "", "fila-banda");
+      const numero = elemento("p", "", "numero-pregunta");
+      numero.setAttribute("aria-hidden", "true");
+      numero.append(elemento("strong", String(indice + 1)), elemento("span", `of ${orden.length}`));
+      fila.append(numero);
+      if (orden[indice].tema) fila.append(elemento("p", orden[indice].tema, "tema-pregunta"));
+      const segmentos = elemento("ol", "", "segmentos");
+      segmentos.setAttribute("aria-hidden", "true");
+      orden.forEach((item, i) => segmentos.append(elemento("li", "", i === indice ? "actual" : respuestas[item.id] ? "hecho" : "")));
+      banda.append(progreso, fila, segmentos);
+      principal.replaceChildren(banda, titulo, grupo, aviso, acciones, estadoEnvio, mapaExamen(indice));
+    } else {
+      principal.replaceChildren(progreso, titulo, grupo, aviso, acciones, estadoEnvio);
+    }
     const rotulo = principal.querySelector("label");
     rotulo.tabIndex = -1;
     rotulo.focus();
