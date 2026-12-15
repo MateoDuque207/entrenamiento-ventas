@@ -18,6 +18,14 @@ const volverEntrada = elemento("button", "Not you?", "volver-entrada");
 volverEntrada.type = "button";
 volverEntrada.hidden = true;
 identidad.append(volverEntrada);
+// AT&T: en celular, "Contents" y el avance van dentro de la cabecera, en una sola franja fija.
+const navegacionGuiada = document.documentElement.dataset.marca === "att";
+const ranuraIndice = elemento("div", "", "ranura-indice");
+const avanceCabecera = elemento("div", "", "avance-cabecera");
+if (navegacionGuiada) {
+  identidad.before(ranuraIndice);
+  cabecera.append(avanceCabecera);
+}
 const avisoCarga = elemento("p", "", "aviso-carga");
 avisoCarga.setAttribute("role", "status");
 boton.after(avisoCarga);
@@ -274,7 +282,8 @@ escritorio.addEventListener("change", () => {
   if (escritorio.matches) cerrarIndice();
 });
 
-function prepararIndiceMovil(lateral, navegacion) {
+// `contenedor` recibe el botón y el panel; `lateral` es donde vive el índice cuando el panel está cerrado.
+function prepararIndiceMovil(contenedor, navegacion, lateral = contenedor) {
   const panel = elemento("dialog", "", "panel-indice");
   panel.id = "panel-indice";
   const titulo = elemento("h2", "Contents");
@@ -291,7 +300,8 @@ function prepararIndiceMovil(lateral, navegacion) {
   const encabezado = elemento("div", "", "cabecera-indice");
   encabezado.append(titulo, cerrar);
   panel.append(encabezado);
-  lateral.append(abrir, panel);
+  if (contenedor === lateral) lateral.append(abrir, panel);
+  else contenedor.replaceChildren(abrir, panel);
   abrir.addEventListener("click", () => {
     abrir.focus({ preventScroll: true });
     panel.append(navegacion);
@@ -308,7 +318,7 @@ function prepararIndiceMovil(lateral, navegacion) {
   panel.addEventListener("close", () => {
     if (panel.open) return;
     abrir.setAttribute("aria-expanded", "false");
-    lateral.append(navegacion);
+    if (lateral.isConnected) lateral.append(navegacion);
     if (escritorio.matches && lateral.isConnected) navegacion.querySelector("[aria-current]").focus();
   });
   return panel;
@@ -474,6 +484,26 @@ function guardarProgreso(progreso) {
   } catch { /* El progreso queda solo en memoria. */ }
 }
 
+// AT&T: cuántas secciones vigentes se abrieron (no la posición). `titulo` agrega "Your training".
+function avanceVisitas(visitadas, total, { titulo = false, porcentaje = false } = {}) {
+  const caja = elemento("div", "", "avance-visitas");
+  const texto = `${visitadas} of ${total} ${total === 1 ? "section" : "sections"} visited`;
+  if (titulo) caja.append(elemento("p", "Your training", "titulo-avance"));
+  const fila = elemento("p", "", "fila-avance");
+  fila.append(elemento("span", texto));
+  if (porcentaje) {
+    const cifra = elemento("span", `${Math.round(100 * visitadas / Math.max(total, 1))}%`, "porcentaje-avance");
+    cifra.setAttribute("aria-hidden", "true");
+    fila.append(cifra);
+  }
+  const barra = elemento("progress", "", "progreso");
+  barra.max = Math.max(total, 1);
+  barra.value = visitadas;
+  barra.setAttribute("aria-label", texto);
+  caja.append(fila, barra);
+  return caja;
+}
+
 // `repaso`: se llegó desde el resultado; cada sección ofrece volver a él.
 function mostrarMaterial(material, inicial = null, { repaso = null } = {}) {
   progresoAnterior.delete("Section");
@@ -493,6 +523,7 @@ function mostrarMaterial(material, inicial = null, { repaso = null } = {}) {
     const visto = elemento("span", "", "visto");
     visto.append(icono("check"), elemento("span", ", visited", "solo-lector"));
     visto.hidden = !progreso.vistas.has(huella(destino.titulo));
+    enlace.classList.toggle("visitada", !visto.hidden);
     enlace.append(visto);
     enlace.addEventListener("click", () => {
       if (panel?.open) {
@@ -506,7 +537,10 @@ function mostrarMaterial(material, inicial = null, { repaso = null } = {}) {
   habilitarFlechas(navegacion, false);
   const zonaProgreso = elemento("div");
   if (secciones.length) lateral.append(zonaProgreso, navegacion);
-  const panel = secciones.length ? prepararIndiceMovil(lateral, navegacion) : null;
+  const panel = !secciones.length ? null
+    : navegacionGuiada ? prepararIndiceMovil(ranuraIndice, navegacion, lateral) : prepararIndiceMovil(lateral, navegacion);
+  const conteoPanel = elemento("p", "", "conteo-indice");
+  if (navegacionGuiada && panel) panel.querySelector(".cabecera-indice h2").after(conteoPanel);
   principal.replaceChildren(lateral);
   function mostrar(indice) {
     const contenido = elemento("div", "", "contenido-material");
@@ -521,8 +555,17 @@ function mostrarMaterial(material, inicial = null, { repaso = null } = {}) {
       progreso.vistas.add(huella(seccion.titulo));
       progreso.ultima = huella(seccion.titulo);
       navegacion.children[indice].querySelector(".visto").hidden = false;
+      navegacion.children[indice].classList.add("visitada");
       guardarProgreso(progreso);
-      zonaProgreso.replaceChildren(crearProgreso("Section", indice + 1, secciones.length));
+      if (navegacionGuiada) {
+        // Solo cuentan las secciones vigentes: una que salió del Sheet ya no suma.
+        const visitadas = secciones.filter(item => progreso.vistas.has(huella(item.titulo))).length;
+        zonaProgreso.replaceChildren(avanceVisitas(visitadas, secciones.length, { titulo: true, porcentaje: true }));
+        avanceCabecera.replaceChildren(avanceVisitas(visitadas, secciones.length));
+        conteoPanel.textContent = `${visitadas} of ${secciones.length} visited`;
+      } else {
+        zonaProgreso.replaceChildren(crearProgreso("Section", indice + 1, secciones.length));
+      }
       const encabezado = elemento("div", "", "encabezado-seccion");
       encabezado.append(elemento("div", "Section " + String(indice + 1).padStart(2, "0"), "numero-seccion"), titulo);
       if (seccion.simbolo) {

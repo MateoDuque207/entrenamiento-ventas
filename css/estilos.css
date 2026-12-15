@@ -1196,3 +1196,125 @@ html[data-marca="att"] .examen h1.pregunta:focus-visible { outline: 2px solid va
   html[data-marca="att"] .resultado-detallado .tarjeta-fallo .pregunta { font-size: 22px; }
   html[data-marca="att"] .resultado-detallado .revision dd { font-size: 19px; }
 }
+
+/* Navegación de AT&T: índice azul noche como una secuencia (actual, visitada, pendiente),
+   avance por secciones visitadas y, en celular, una sola cabecera con Contents y el avance. */
+html[data-marca="att"] {
+  --att-noche: #001E42;
+  --att-azul: #0057B8;
+  --att-celeste: #009FDB;
+  --att-palido: #B9DDF6;
+  --att-pendiente: #C9D5E3;
+  --riel-fondo: var(--att-noche);
+  --riel-texto: #FFFFFF;
+  --riel-texto-2: var(--att-palido);
+  --riel-pista: rgb(255 255 255 / .16);
+}
+html[data-marca="att"] .ranura-indice, html[data-marca="att"] .avance-cabecera { display: none; }
+html[data-marca="att"] .iniciales { background: var(--att-azul); color: #fff; }
+
+/* Avance: "Your training", "2 of 11 sections visited" y la barra. */
+.avance-visitas { display: grid; gap: var(--e-2); }
+.titulo-avance { margin: 0; font: 800 13px/1.2 var(--fuente-titulo); color: var(--att-palido); }
+.fila-avance { display: flex; justify-content: space-between; gap: var(--e-3); margin: 0; font-size: 14px; font-weight: 600; }
+.porcentaje-avance { font-variant-numeric: tabular-nums; color: var(--att-palido); }
+html[data-marca="att"] .avance-visitas .progreso { margin: 0; height: 6px; border-radius: 3px; overflow: hidden; }
+html[data-marca="att"] .avance-visitas .progreso::-webkit-progress-bar { background: var(--riel-pista); border-radius: 3px; }
+html[data-marca="att"] .avance-visitas .progreso::-webkit-progress-value { background: var(--att-celeste); border-radius: 3px; }
+html[data-marca="att"] .avance-visitas .progreso::-moz-progress-bar { background: var(--att-celeste); border-radius: 3px; }
+html[data-marca="att"] .material .lateral .avance-visitas { color: #fff; }
+
+/* Índice: un círculo por sección, unidos por una línea fina. */
+html[data-marca="att"] .indice-material { gap: 0; margin-top: var(--e-6); }
+html[data-marca="att"] .indice-material button {
+  position: relative; align-items: flex-start; gap: var(--e-3); min-height: 48px;
+  padding: 10px var(--e-3) 10px 10px; border: 0; border-radius: 10px;
+  color: var(--att-pendiente); font-weight: 500; line-height: 1.35;
+}
+html[data-marca="att"] .indice-material button::before {
+  content: ""; position: absolute; left: 23px; top: 0; bottom: 0; width: 2px; background: rgb(255 255 255 / .16);
+}
+html[data-marca="att"] .indice-material button:first-child::before { top: 24px; }
+html[data-marca="att"] .indice-material button:last-child::before { bottom: calc(100% - 24px); }
+html[data-marca="att"] .indice-material button > span:first-child {
+  position: relative; display: grid; place-items: center; flex: 0 0 28px; width: 28px; height: 28px;
+  border: 1.5px solid rgb(255 255 255 / .45); border-radius: 50%; background: var(--att-noche);
+  color: var(--att-pendiente); font: 700 12px/1 var(--fuente-titulo);
+}
+html[data-marca="att"] .indice-material button:hover { background: rgb(255 255 255 / .06); text-decoration: none; color: #fff; }
+/* Visitada: el número da paso a un check. */
+html[data-marca="att"] .indice-material .visto {
+  position: absolute; left: 10px; top: 10px; width: 28px; height: 28px; margin: 0;
+  display: grid; place-items: center; border-radius: 50%; background: var(--att-celeste); color: var(--att-noche);
+}
+html[data-marca="att"] .indice-material .visto .ico { width: 15px; height: 15px; stroke-width: 3; }
+html[data-marca="att"] .indice-material .visitada { color: #fff; }
+/* Actual: fondo azul, texto blanco en negrita y su número en un círculo claro. */
+html[data-marca="att"] .indice-material button[aria-current] { background: var(--att-azul); color: #fff; font-weight: 700; }
+html[data-marca="att"] .indice-material button[aria-current] > span:first-child { border-color: #fff; background: #fff; color: var(--att-azul); }
+html[data-marca="att"] .indice-material button[aria-current] .visto { display: none; }
+html[data-marca="att"] .indice-material button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+
+/* Panel del índice en celular: mismo azul noche, esquinas superiores redondeadas y su cabecera fija. */
+html[data-marca="att"] .panel-indice { border-radius: 20px 20px 0 0; padding-top: 0; }
+html[data-marca="att"] .cabecera-indice {
+  position: sticky; top: 0; z-index: 1; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center;
+  margin-inline: calc(-1 * var(--e-5)); padding: var(--e-4) var(--e-5) var(--e-3); background: var(--att-noche);
+}
+html[data-marca="att"] .cabecera-indice h2 { grid-column: 1; margin: 0; font-size: 24px; }
+html[data-marca="att"] .conteo-indice { grid-column: 1; margin: 2px 0 0; font-size: 14px; color: var(--att-palido); }
+html[data-marca="att"] .cabecera-indice .cerrar-indice { grid-column: 2; grid-row: 1 / span 2; }
+html[data-marca="att"] .panel-indice .indice-material { margin-top: var(--e-2); }
+
+@media (max-width: 1023px) {
+  /* Material en celular: la cabecera lleva Contents, la identidad y el avance (unos 88 px). */
+  html[data-marca="att"]:has(main.material) { --alto-cabecera: 86px; }
+  html[data-marca="att"] body:has(> main.material) .marca-grupo { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
+  html[data-marca="att"] body:has(> main.material) .ranura-indice { display: block; }
+  html[data-marca="att"] body:has(> main.material) .ranura-indice .abrir-indice { margin-left: calc(-1 * var(--e-2)); padding-inline: var(--e-2); }
+  html[data-marca="att"] body:has(> main.material) .avance-cabecera { display: block; padding: 2px var(--e-5) 14px; }
+  html[data-marca="att"] body:has(> main.material) .franja { height: 52px; }
+  html[data-marca="att"] .avance-cabecera .avance-visitas { grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: var(--e-3); }
+  html[data-marca="att"] .avance-cabecera .fila-avance { font-size: 13px; line-height: 1.3; color: var(--tinta-2); white-space: nowrap; }
+  html[data-marca="att"] .avance-cabecera .progreso { --pista: var(--filete); }
+  html[data-marca="att"] .avance-cabecera .progreso::-webkit-progress-bar { background: var(--filete); }
+  html[data-marca="att"] .material .lateral { display: none; }
+}
+
+@media (min-width: 1024px) {
+  /* Escritorio: cabecera un poco más alta, la identidad con más peso y el título algo menor. */
+  html[data-marca="att"] { --alto-cabecera: 72px; }
+  html[data-marca="att"] .cabecera .marca-logo { font-size: 22px; }
+  html[data-marca="att"] .identidad .iniciales { width: 38px; height: 38px; font-size: 14px; }
+  html[data-marca="att"] #vendedor { font-weight: 600; }
+  html[data-marca="att"] .material .lateral .indice-material { margin-top: var(--e-6); }
+}
+@media (max-width: 1023px) {
+  html[data-marca="att"] .contenido-material :focus { scroll-margin-top: calc(var(--alto-cabecera) + var(--e-4)); }
+}
+@media (max-width: 1023px) {
+  /* La posición queda junto al contenido; el avance de la cabecera cuenta visitas. */
+  html[data-marca="att"] .material .numero-seccion { display: block; }
+}
+
+/* Semana de AT&T: el turno de hoy en grande y la semana en resumen (7 columnas; 4 en celular). */
+html[data-marca="att"] .semana-guiada { gap: var(--e-3); }
+.turno-hoy { display: grid; gap: var(--e-1); padding: var(--e-5); border-radius: 14px; background: #001E42; color: #fff; }
+.turno-hoy p { margin: 0; }
+.rotulo-hoy { font: 800 14px/1.2 var(--fuente-titulo); color: #B9DDF6; }
+.horas-hoy { font: 800 clamp(1.5rem, 1.1rem + 1.4vw, 2rem)/1.1 var(--fuente-titulo); letter-spacing: -.02em; }
+.llegada-hoy { width: fit-content; margin-top: var(--e-2) !important; padding: 4px 12px; border-radius: 999px; background: #FFC52E; color: #002B5C; font-size: 14px; font-weight: 700; }
+.nota-hoy { font-size: 14px; color: #B9DDF6; }
+html[data-marca="att"] .semana-guiada .dias-semana { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+html[data-marca="att"] .semana-guiada .dia { display: block; min-height: 0; padding: 10px 4px; border-radius: 10px; background: var(--papel); text-align: center; }
+.dia-corto { display: grid; justify-items: center; gap: 2px; }
+html[data-marca="att"] .semana-guiada .nombre-dia { font-size: 14px; }
+html[data-marca="att"] .semana-guiada .horas-dia { font-size: 13px; font-weight: 600; white-space: nowrap; }
+.marca-nota { font-weight: 800; color: #0057B8; line-height: 1; }
+html[data-marca="att"] .semana-guiada .dia.hoy { outline: 2px solid #0057B8; outline-offset: -2px; }
+html[data-marca="att"] .semana-guiada .dia.libre { background: transparent; box-shadow: inset 0 0 0 1.5px #C9D5E3; }
+html[data-marca="att"] .semana-guiada .dia.libre .horas-dia { color: var(--tinta-2); }
+.notas-semana p { margin: 0; font-size: 13px; color: var(--tinta-2); }
+@media (min-width: 600px) {
+  html[data-marca="att"] .semana-guiada .dias-semana { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+}

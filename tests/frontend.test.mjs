@@ -83,3 +83,12 @@ test('turno: horas válidas, descanso escrito y llegada antes de medianoche', as
   assert.equal(estadoDia('9:00 AM', ''), 'otro');
   assert.equal(estadoDia('Training'), 'otro');
 });
+
+test('semana: hora corta para la vista compacta', async () => {
+  const { horaCorta } = await import('../js/practica.js');
+  assert.equal(horaCorta('10:00 AM'), '10a');
+  assert.equal(horaCorta('8:00 PM'), '8p');
+  assert.equal(horaCorta('9:30 PM'), '9:30p');
+  assert.equal(horaCorta('12:00 PM'), '12p');
+  assert.equal(horaCorta('Training'), 'Training');
+});
