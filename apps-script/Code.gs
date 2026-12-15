@@ -257,6 +257,7 @@ function actualizarResumen_(hoja, columnasDetalle) {
   }
 }
 
+// Cada fila lleva `__fila` (no enumerable): su número en el Sheet, aunque haya filas vacías antes.
 function readTable(nombrePestana) {
   const hoja = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(nombrePestana);
   if (!hoja) throw new Error('No existe la pestaña ' + nombrePestana);
@@ -264,10 +265,16 @@ function readTable(nombrePestana) {
   const [encabezados, ...filas] = hoja.getDataRange().getValues();
   const columnas = encabezados.map(nombre => String(nombre).trim());
   return filas
-    .filter(fila => fila.some((valor, i) => columnas[i] && valor !== ''))
-    .map(fila => Object.fromEntries(
+    .map((fila, i) => [fila, i + 2])
+    .filter(([fila]) => fila.some((valor, i) => columnas[i] && valor !== ''))
+    .map(([fila, numero]) => Object.defineProperty(Object.fromEntries(
       columnas.flatMap((nombre, i) => nombre ? [[nombre, fila[i]]] : [])
-    ));
+    ), '__fila', { value: numero, enumerable: false }));
+}
+
+// "SI" (como se escribió siempre) o "YES" (la lista desplegable de la hoja en inglés).
+function esSi_(valor) {
+  return ['SI', 'SÍ', 'YES'].includes(limpiarTexto_(valor).toUpperCase());
 }
 
 // El llamador mantiene el bloqueo del script durante la lectura y actualización del contador.
@@ -401,13 +408,13 @@ function notaMinima_(valor) {
     // "80%" ya es porcentaje: no se vuelve a multiplicar. "0,8" y "0.8" son fracciones.
     if (porcentaje) {
       const exacto = Number(porcentaje[1].replace(',', '.'));
-      return exacto > 0 && exacto <= 100 ? exacto : null;
+      return exacto >= 1 && exacto <= 100 ? exacto : null;
     }
     if (decimal) numero = Number(texto.replace(',', '.'));
   }
   if (numero === null) return null;
   if (numero > 0 && numero <= 1) numero = Math.round(numero * 1000) / 10;
-  return numero > 0 && numero <= 100 ? numero : null;
+  return numero >= 1 && numero <= 100 ? numero : null;
 }
 
 // Problemas que impiden calificar el examen. El GET y el POST usan esta misma revisión para que
@@ -415,24 +422,27 @@ function notaMinima_(valor) {
 function problemasExamen_(filas, config, hoy) {
   const problemas = [];
   if (notaMinima_(config.nota_minima) === null) {
-    problemas.push('Config: nota_minima debe ser un número entre 1 y 100 (por ejemplo 80 o 80%).');
+    problemas.push('Config: nota_minima must be a number from 1 to 100 (for example 80 or 80%).');
   }
   // Una fila activa y vigente sin id, pregunta, a o b no se publica: si se omitiera en silencio,
   // el examen tendría menos preguntas y la nota cambiaría. Se reporta antes de filtrar.
+  // Los mensajes son para los team leads: en inglés y con el número de fila del Sheet.
+  const fila_ = (fila, i) => fila.__fila || i + 2;
   for (const [i, fila] of filas.entries()) {
-    if (limpiarTexto_(fila.activa).toUpperCase() !== 'SI' || !filaVigente_(fila, hoy)) continue;
+    if (!esSi_(fila.activa) || !filaVigente_(fila, hoy)) continue;
     const faltan = ['id', 'pregunta', 'a', 'b'].filter(campo => !limpiarTexto_(fila[campo]));
     if (faltan.length) {
-      problemas.push('Preguntas fila ' + (i + 2) + (limpiarTexto_(fila.id) ? ' (' + limpiarTexto_(fila.id) + ')' : '') +
-        ': está activa pero le falta ' + faltan.join(', ') + '.');
+      problemas.push('Preguntas row ' + fila_(fila, i) + (limpiarTexto_(fila.id) ? ' (' + limpiarTexto_(fila.id) + ')' : '') +
+        ': it is active but ' + faltan.join(', ') + (faltan.length === 1 ? ' is' : ' are') + ' empty.');
     }
   }
   const activas = preguntasActivas_(filas, hoy);
-  if (!activas.length) problemas.push('Preguntas: no hay preguntas activas y vigentes.');
+  if (!activas.length) problemas.push('Preguntas: there are no active questions for today.');
   for (const fila of activas) {
     const correcta = limpiarTexto_(fila.correcta).toUpperCase();
     if (!/^[A-D]$/.test(correcta) || !limpiarTexto_(fila[correcta.toLowerCase()])) {
-      problemas.push('Preguntas ' + limpiarTexto_(fila.id) + ': la columna correcta debe ser una letra con texto.');
+      problemas.push('Preguntas row ' + fila_(fila, filas.indexOf(fila)) + ' (' + limpiarTexto_(fila.id) +
+        '): "correcta" must be A, B, C or D, and that option needs text.');
     }
   }
   return problemas;
@@ -444,12 +454,12 @@ function revisarExamen() {
   const zonaLibro = libro.getSpreadsheetTimeZone();
   const hoy = Utilities.formatDate(new Date(), zonaLibro, 'yyyy-MM-dd');
   const problemas = problemasExamen_(leerConFechas_('Preguntas', zonaLibro), leerConfig_(), hoy);
-  Logger.log(problemas.length ? problemas.join('\n') : 'El examen está listo.');
+  Logger.log(problemas.length ? problemas.join('\n') : 'The exam is ready.');
   return problemas;
 }
 
 function preguntaDisponible_(fila, hoy) {
-  return limpiarTexto_(fila.activa).toUpperCase() === 'SI' && filaVigente_(fila, hoy) &&
+  return esSi_(fila.activa) && filaVigente_(fila, hoy) &&
     limpiarTexto_(fila.id) && limpiarTexto_(fila.pregunta) && limpiarTexto_(fila.a) && limpiarTexto_(fila.b);
 }
 
@@ -522,7 +532,7 @@ function gradeExam(preguntas, respuestas, config) {
   }
   const detalle = [];
   const falladas = [];
-  const mostrar = limpiarTexto_(config.mostrar_respuestas).toUpperCase() === 'SI';
+  const mostrar = esSi_(config.mostrar_respuestas);
   for (const fila of preguntasActivas_(preguntas, config.hoy)) {
     const id = limpiarTexto_(fila.id);
     const respuesta = respuestas[id];

@@ -1,0 +1,502 @@
+// Organización de la hoja para los team leads. Todo lo que ellos leen va en inglés.
+// prepararHoja() se puede repetir: rehace las pestañas de lectura, las listas, las notas y las
+// protecciones sin tocar el contenido ni los resultados. Usa funciones de Code.gs
+// (setup, encabezados_, letraColumna_, revisarExamen, leerConfig_, notaMinima_).
+
+const PANEL = { inicio: 'Home', personas: 'People', reporte: 'Question report', guia: 'Block guide' };
+const DESCRIPCION_PROTECCION = 'Training:';
+const SEMANA_ACTUAL = 'This week';
+const TODAS_LAS_SEMANAS = 'All weeks';
+
+const TIPOS_BLOQUE = ['texto', 'pasos', 'acronimo', 'dialogo', 'guion', 'positivo', 'negativo',
+  'cifras', 'ciclo', 'nota', 'tabla', 'calculadora', 'tarjetas', 'clasificar', 'ordenar',
+  'escenario', 'revelar', 'buscador', 'embudo', 'impulso', 'semana'];
+const ICONOS = ['hand', 'clock', 'smile', 'smartphone', 'message-circle', 'wind', 'repeat', 'eye',
+  'trophy', 'door-open', 'zap', 'trending-up', 'target', 'calculator', 'users', 'party-popper'];
+
+// Notas de cada encabezado: qué va en la columna, en palabras de un team lead.
+const NOTAS = {
+  Config: {
+    clave: 'Setting name. Do not change it.',
+    valor: 'Setting value. You can change it.',
+  },
+  Contenido: {
+    orden: 'Order of the block. Lower numbers go first.',
+    seccion: 'Section name. Rows with the same name show on the same screen, in order.',
+    titulo: 'Optional heading above the block.',
+    tipo: 'Kind of block. Pick one from the list. See the "Block guide" tab for how to write each one.',
+    texto: 'The content. Its format depends on the type: see the "Block guide" tab.',
+    desde: 'Optional. First day this row shows (a date).',
+    hasta: 'Optional. Last day this row shows (a date).',
+    icono: 'Optional. Icon and illustration for the section. Only on the first row of a section.',
+  },
+  Preguntas: {
+    id: 'Unique code for the question, like A13. Never reuse an old code for a different question.',
+    activa: 'YES to use it in the exam, NO to leave it out.',
+    tema: 'Topic. Groups the results in "Question report".',
+    pregunta: 'The question reps see.',
+    a: 'Option A (required).',
+    b: 'Option B (required).',
+    c: 'Option C (optional).',
+    d: 'Option D (optional).',
+    correcta: 'Letter of the right answer. That option must have text.',
+    explicacion: 'Why it is right. Reps see it after the exam if "mostrar_respuestas" is YES in Config.',
+    desde: 'Optional. First day the question is used.',
+    hasta: 'Optional. Last day the question is used.',
+    seccion: 'Optional. Section that reviews this topic. Reps get a button to go back to it.',
+  },
+  Resultados: {
+    fecha: 'When the exam was sent.', codigo: 'Weekly code used.', nombre: 'Name the rep typed.',
+    intento: 'How many times this rep has sent the exam with this code.', nota: 'Score (%).',
+    correctas: 'Right answers.', total: 'Questions in the exam.', aprobado: 'TRUE if they passed.',
+    duracion_seg: 'Seconds the exam took.', falladas: 'Codes of the questions they missed.',
+  },
+};
+
+function onOpen() {
+  SpreadsheetApp.getUi().createMenu('Training')
+    .addItem('Copy the link for reps', 'mostrarLink')
+    .addItem('New weekly code…', 'nuevoCodigoSemana')
+    .addItem('Check the exam', 'revisarExamenMenu')
+    .addSeparator()
+    .addItem('How to write content', 'abrirGuia')
+    .addItem('Set up or repair this sheet', 'prepararHoja')
+    .addToUi();
+}
+
+// ---------- Menú ----------
+
+function valorConfig_(clave) {
+  return leerConfig_()[clave];
+}
+
+function linkVendedores_() {
+  const base = limpiarTexto_(valorConfig_('link'));
+  const codigo = limpiarTexto_(valorConfig_('codigo_semana'));
+  if (!base || !codigo) return null;
+  return base.replace(/[?#].*$/, '') + '?codigo=' + encodeURIComponent(codigo);
+}
+
+function mostrarLink() {
+  const ui = SpreadsheetApp.getUi();
+  const link = linkVendedores_();
+  if (!link) {
+    ui.alert('Link for reps', 'Add the site link in the Config tab, in the row "link" (without the code).', ui.ButtonSet.OK);
+    return;
+  }
+  const plantilla = HtmlService.createTemplate(
+    '<div style="font:14px Arial,sans-serif">' +
+    '<p>Send this link to your reps. It already includes this week\'s code.</p>' +
+    '<input id="l" readonly value="<?= link ?>" style="width:100%;padding:8px;font-size:14px" onclick="this.select()">' +
+    '<p><button onclick="navigator.clipboard.writeText(document.getElementById(\'l\').value).then(function(){document.getElementById(\'m\').textContent=\'Copied.\'})" ' +
+    'style="padding:8px 14px;font-size:14px">Copy link</button> <span id="m"></span></p></div>');
+  plantilla.link = link;
+  ui.showModalDialog(plantilla.evaluate().setWidth(460).setHeight(170), 'Link for reps');
+}
+
+// Código de 8 caracteres sin letras que se confunden (O/0, I/1), como "K7Q2-M9XB".
+function generarCodigo_() {
+  const letras = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  const bytes = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256,
+    Utilities.getUuid() + Utilities.getUuid(), Utilities.Charset.UTF_8);
+  const texto = bytes.slice(0, 8).map(b => letras[(b + 256) % 32]).join('');
+  return texto.slice(0, 4) + '-' + texto.slice(4);
+}
+
+function nuevoCodigoSemana() {
+  const ui = SpreadsheetApp.getUi();
+  const respuesta = ui.alert('New weekly code',
+    'This replaces this week\'s code. Reps with the old link or code will not be able to enter. ' +
+    'Results already sent stay saved. Continue?', ui.ButtonSet.YES_NO);
+  if (respuesta !== ui.Button.YES) return;
+  const bloqueo = LockService.getScriptLock();
+  bloqueo.waitLock(10000);
+  try {
+    const hoja = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('Config');
+    const [fila] = filasConValor_(hoja, 'clave', 'codigo_semana');
+    if (!fila) throw new Error('Config needs a row "codigo_semana".');
+    hoja.getRange(fila, encabezados_(hoja).indexOf('valor') + 1).setValue(generarCodigo_());
+    SpreadsheetApp.flush();
+  } finally {
+    bloqueo.releaseLock();
+  }
+  mostrarLink();
+}
+
+function revisarExamenMenu() {
+  const ui = SpreadsheetApp.getUi();
+  const problemas = revisarExamen();
+  ui.alert('Check the exam', problemas.length
+    ? 'Fix these before reps take the exam:\n\n' + problemas.join('\n')
+    : 'The exam is ready.', ui.ButtonSet.OK);
+}
+
+function abrirGuia() {
+  const hoja = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(PANEL.guia);
+  if (hoja) hoja.activate();
+  else prepararHoja();
+}
+
+// ---------- Fórmulas (texto puro, se prueban sin Sheets) ----------
+
+// Rango de una columna por su encabezado, desde la fila 2: "Resultados!C2:C".
+function columna_(pestana, columnas, nombre) {
+  const indice = columnas.indexOf(nombre);
+  if (indice < 0) throw new Error(pestana + ' needs a column "' + nombre + '".');
+  const letra = letraColumna_(indice + 1);
+  return "'" + pestana + "'!" + letra + '2:' + letra;
+}
+
+const CODIGO_ACTUAL = 'INDEX(Config!B:B,MATCH("codigo_semana",Config!A:A,0))';
+const LINK_SITIO = 'IFERROR(INDEX(Config!B:B,MATCH("link",Config!A:A,0)),"")';
+const NOTA_MINIMA = 'LET(m,IFERROR(VALUE(SUBSTITUTE(SUBSTITUTE(INDEX(Config!B:B,MATCH("nota_minima",Config!A:A,0))&"","%",""),",",".")),0),IF(m<=1,m*100,m))';
+
+function formulasPanel_(columnas) {
+  const R = nombre => columna_('Resultados', columnas.Resultados, nombre);
+  const D = nombre => columna_('Detalle', columnas.Detalle, nombre);
+  const P = nombre => columna_('Preguntas', columnas.Preguntas, nombre);
+  const persona = `LOWER(TRIM(${R('nombre')}))`;
+  const aprobo = `(${R('aprobado')}&""="TRUE")`;
+  const esActiva = `REGEXMATCH(UPPER(TRIM(${P('activa')})),"^(SI|SÍ|YES)$")`;
+  // Filtro de la semana: con "This week" solo el código actual; con "All weeks", todo.
+  // Fuera de FILTER, comparar un rango da un solo valor: por eso estas fórmulas van en ARRAYFORMULA.
+  const semana = (columna, selector) => `((${selector}="${TODAS_LAS_SEMANAS}")+(${columna}=${CODIGO_ACTUAL}))*(${columna}<>"")>0`;
+  return {
+    codigo: `=${CODIGO_ACTUAL}`,
+    link: `=IF(${LINK_SITIO}="","Add the site link in Config (row ""link"")",HYPERLINK(${LINK_SITIO}&"?codigo="&${CODIGO_ACTUAL},${LINK_SITIO}&"?codigo="&${CODIGO_ACTUAL}))`,
+    examen: `=SUMPRODUCT(--${esActiva})&" active questions · "&${NOTA_MINIMA}&"% to pass"`,
+    // Si FILTER no encuentra nada da error: IFERROR lo vuelve 0 (COUNTUNIQUE contaría el error como 1).
+    presentaron: `=IFERROR(ROWS(UNIQUE(FILTER(${persona},${R('codigo')}=${CODIGO_ACTUAL}))),0)`,
+    aprobaron: `=IFERROR(ROWS(UNIQUE(FILTER(${persona},${R('codigo')}=${CODIGO_ACTUAL},${aprobo}))),0)`,
+    faltan: '=B8-B9',
+    intentos: `=COUNTIF(${R('codigo')},${CODIGO_ACTUAL})`,
+    dificiles: `=IFERROR(LET(id,${D('id_pregunta')},cod,${D('codigo')},ok,${D('acierto')},` +
+      `u,UNIQUE(FILTER(id,cod=${CODIGO_ACTUAL},id<>"")),` +
+      `tasa,MAP(u,LAMBDA(i,AVERAGE(FILTER(ok,id=i,cod=${CODIGO_ACTUAL})))),` +
+      `texto,MAP(u,LAMBDA(i,IFERROR(INDEX(${P('pregunta')},MATCH(i,${P('id')},0)),i))),` +
+      `tema,MAP(u,LAMBDA(i,IFERROR(INDEX(${P('tema')},MATCH(i,${P('id')},0)),""))),` +
+      `SORTN(HSTACK(texto,tema,tasa),3,0,3,TRUE)),"No exams yet this week.")`,
+    personas: `=ARRAYFORMULA(IFERROR(LET(nom,${R('nombre')},cod,${R('codigo')},nota,${R('nota')},ok,${R('aprobado')}&"",f,${R('fecha')},` +
+      `sel,${semana(R('codigo'), '$B$2')},` +
+      // Una fila por persona y semana; con "This week" todas comparten el mismo código.
+      `clave,LOWER(TRIM(nom))&"|"&cod,` +
+      `k,UNIQUE(FILTER(clave,sel,nom<>"")),` +
+      `nombre,MAP(k,LAMBDA(x,INDEX(FILTER(nom,clave=x,sel),1))),` +
+      `veces,MAP(k,LAMBDA(x,ROWS(FILTER(nom,clave=x,sel)))),` +
+      `mejor,MAP(k,LAMBDA(x,MAX(FILTER(nota,clave=x,sel)))),` +
+      `paso,MAP(k,LAMBDA(x,IF(OR(FILTER(ok,clave=x,sel)="TRUE"),"Yes","Not yet"))),` +
+      `ultima,MAP(k,LAMBDA(x,MAX(FILTER(f,clave=x,sel)))),` +
+      `semana,MAP(k,LAMBDA(x,INDEX(FILTER(cod,clave=x,sel),1))),` +
+      `SORT(HSTACK(nombre,veces,mejor,paso,ultima,semana),5,FALSE)),"No one has taken the exam yet."))`,
+    reporte: `=ARRAYFORMULA(IFERROR(LET(id,${D('id_pregunta')},cod,${D('codigo')},ok,${D('acierto')},` +
+      `sel,${semana(D('codigo'), '$B$2')},` +
+      `u,UNIQUE(FILTER(id,sel,id<>"")),` +
+      `texto,MAP(u,LAMBDA(i,IFERROR(INDEX(${P('pregunta')},MATCH(i,${P('id')},0)),"(question no longer in Preguntas)"))),` +
+      `tema,MAP(u,LAMBDA(i,IFERROR(INDEX(${P('tema')},MATCH(i,${P('id')},0)),""))),` +
+      `veces,MAP(u,LAMBDA(i,ROWS(FILTER(ok,id=i,sel)))),` +
+      `tasa,MAP(u,LAMBDA(i,AVERAGE(FILTER(ok,id=i,sel)))),` +
+      `SORT(HSTACK(texto,tema,u,veces,tasa),5,TRUE)),"No answers yet."))`,
+  };
+}
+
+// Ejemplos de la guía: inventados, uno por tipo de bloque.
+const GUIA_BLOQUES = [
+  ['texto', 'Plain text. A line that starts with "- " is a bullet.', 'Prepare together.\n- Pick a partner\n- Choose roles'],
+  ['pasos', 'One step per line: title | detail (detail is optional).', 'Listen | Ask one question\nPause'],
+  ['acronimo', 'One letter per line: letter | word | explanation.', 'A | Ask | Ask permission\nS | Study | Listen for a priority'],
+  ['dialogo', 'One turn per line: Name: what they say. A line without a name is a stage note.', 'Rep: Is now a good time?\nWait for a reply.\nCustomer: Yes.'],
+  ['guion', 'A line to say word for word.', 'Would a short trial help?'],
+  ['positivo', 'Things to do, one per line.', 'Ask permission\nListen first'],
+  ['negativo', 'Things to avoid, one per line.', 'Interrupt\nAssume agreement'],
+  ['cifras', 'One number per line: value | label.', '6 | Greetings\n3 | Conversations'],
+  ['ciclo', 'Steps that repeat, one per line, in order.', 'Role-play\nShare feedback\nSwap roles'],
+  ['nota', 'A short reminder.', 'Confirm a time together.'],
+  ['tabla', 'A table: one row per line, headers on the first line, cells separated by " | ".', 'Signal | Next step\nReady | Agree on a trial'],
+  ['calculadora', 'Break-even calculator. One monthly expense per line. "# 1-4 | 150" is a pay level by customers per week, "# 9+ | 200" the top level, "= text" the condition shown under the table.', 'Rent\nFood\nCar note\n# 1-4 | 150\n# 5+ | 165\n= Only with autopay'],
+  ['tarjetas', 'Flip cards, one per line: front | title | detail.', "S | Smile | It's contagious."],
+  ['clasificar', 'Sorting game. First line: the categories. Then one phrase per line: phrase | category.', 'Buying sign | Not interested\nComes outside the door | Buying sign'],
+  ['ordenar', 'Put in order. The steps in the right order, one per line (title | detail).', "3 yes's\nBuild impulse\nAsk for the business"],
+  ['escenario', 'Scenario. First line: the situation. Then options: "+ right answer | why" or "- wrong answer | why".', "Prospect: I can't talk now.\n+ Offer to come back | They're busy.\n- Pitch anyway | Burns the bridge."],
+  ['revelar', 'Practice out loud: lines show one at a time. "Name: text" shows as a chat.', "Rep: Hey, how's it going?\nRep: How many lines do you have?"],
+  ['buscador', 'Like a table. Reps pick a value of the first column and see its rows; the last column stands out.', 'Customer has | New phone | Price\nPhone K2 | Phone K5 | $4.50'],
+  ['embudo', 'Funnel: value | stage, one per line. A slider moves the first stage and the rest follow.', '100 | Doors knocked\n2 | Sales'],
+  ['impulso', 'Yes train: one yes question per line. "= text" is the final message.', 'Do you have your ID on you?\n= Now ask for the business.'],
+  ['semana', 'Weekly schedule: Day | start | end | note, one day per line, day names in English. "Off" for a day off.', 'Monday | 10:00 AM | 8:00 PM\nSaturday | 10:00 AM | 7:00 PM | Optional\nSunday | Off'],
+];
+
+// ---------- Armado ----------
+
+function prepararHoja() {
+  setup(); // Crea lo que falte y agrega columnas nuevas (Code.gs). Toma y suelta su propio bloqueo.
+  const libro = SpreadsheetApp.getActiveSpreadsheet();
+  const bloqueo = LockService.getScriptLock();
+  bloqueo.waitLock(10000);
+  try {
+    asegurarConfig_(libro.getSheetByName('Config'));
+    pasarSiAYes_(libro);
+    const columnas = Object.fromEntries(['Resultados', 'Detalle', 'Preguntas', 'Contenido']
+      .map(nombre => [nombre, encabezados_(libro.getSheetByName(nombre))]));
+    const formulas = formulasPanel_(columnas);
+    armarInicio_(libro, formulas);
+    armarPersonas_(libro, formulas);
+    armarReporte_(libro, formulas);
+    armarGuia_(libro);
+    listasYNotas_(libro);
+    ordenarPestanas_(libro);
+    proteger_(libro);
+    SpreadsheetApp.flush();
+  } finally {
+    bloqueo.releaseLock();
+  }
+  libro.getSheetByName(PANEL.inicio).activate();
+}
+
+function hojaLimpia_(libro, nombre) {
+  const hoja = libro.getSheetByName(nombre) || libro.insertSheet(nombre);
+  hoja.clear();
+  hoja.clearConditionalFormatRules();
+  hoja.getRange(1, 1, hoja.getMaxRows(), hoja.getMaxColumns()).clearDataValidations();
+  hoja.setHiddenGridlines(true);
+  return hoja;
+}
+
+function titulo_(hoja, texto, ayuda) {
+  hoja.getRange('A1').setValue(texto).setFontSize(20).setFontWeight('bold').setFontColor('#001E42');
+  if (ayuda) hoja.getRange('A2').setValue(ayuda).setFontColor('#5B6B7F');
+}
+
+function encabezadoTabla_(rango, valores) {
+  rango.setValues([valores]).setFontWeight('bold').setBackground('#001E42').setFontColor('#FFFFFF');
+}
+
+function asegurarConfig_(hoja) {
+  if (!filasConValor_(hoja, 'clave', 'link').length) {
+    hoja.appendRow(['link', '']);
+  }
+  const ayudas = {
+    titulo: 'Title of the training.',
+    codigo_semana: 'Code reps type to enter. Change it every week from the menu Training > New weekly code.',
+    nota_minima: 'Score to pass, from 1 to 100. Example: 80.',
+    mostrar_respuestas: 'YES: after the exam, reps see the right answer to what they missed. NO: they only see what they missed.',
+    moneda: 'Currency code for prices, like USD.',
+    link: 'Site link without the code, like https://example.github.io/training/att/. Used by "Copy the link for reps".',
+  };
+  const columnas = encabezados_(hoja);
+  let ayuda = columnas.indexOf('about') + 1;
+  if (!ayuda) {
+    ayuda = columnas.length + 1;
+    hoja.getRange(1, ayuda).setValue('about');
+  }
+  const claves = hoja.getRange(2, 1, Math.max(hoja.getLastRow() - 1, 1), 1).getValues().map(fila => limpiarTexto_(fila[0]));
+  claves.forEach((clave, i) => {
+    if (ayudas[clave]) hoja.getRange(i + 2, ayuda).setValue(ayudas[clave]).setFontColor('#5B6B7F').setWrap(true);
+  });
+  hoja.setColumnWidth(ayuda, 420);
+  hoja.setColumnWidth(2, 260);
+}
+
+// Las listas desplegables muestran YES/NO; el código acepta los dos.
+function pasarSiAYes_(libro) {
+  const cambiar = (hoja, nombreColumna, filas) => {
+    const indice = encabezados_(hoja).indexOf(nombreColumna);
+    if (indice < 0 || hoja.getLastRow() < 2) return;
+    const rango = hoja.getRange(2, indice + 1, hoja.getLastRow() - 1, 1);
+    const valores = rango.getValues().map((fila, i) => {
+      if (filas && !filas.includes(i + 2)) return fila;
+      const v = limpiarTexto_(fila[0]).toUpperCase();
+      return [v === 'SI' || v === 'SÍ' ? 'YES' : fila[0]];
+    });
+    rango.setValues(valores);
+  };
+  cambiar(libro.getSheetByName('Preguntas'), 'activa');
+  const config = libro.getSheetByName('Config');
+  cambiar(config, 'valor', filasConValor_(config, 'clave', 'mostrar_respuestas'));
+}
+
+function armarInicio_(libro, f) {
+  const hoja = hojaLimpia_(libro, PANEL.inicio);
+  titulo_(hoja, 'Training dashboard', 'Updates on its own. Use the Training menu above to change the weekly code or copy the link.');
+  const filas = [
+    [3, "This week's code", f.codigo],
+    [4, 'Link for reps', f.link],
+    [5, 'Exam', f.examen],
+    [8, 'Took the exam', f.presentaron],
+    [9, 'Passed', f.aprobaron],
+    [10, 'Still need to pass', f.faltan],
+    [11, 'Exam attempts', f.intentos],
+  ];
+  for (const [fila, rotulo, formula] of filas) {
+    hoja.getRange(fila, 1).setValue(rotulo).setFontColor('#5B6B7F');
+    hoja.getRange(fila, 2).setFormula(formula).setFontWeight('bold');
+  }
+  hoja.getRange('B3').setFontSize(16);
+  hoja.getRange('B8:B11').setFontSize(16).setHorizontalAlignment('left');
+  hoja.getRange('A7').setValue('This week').setFontWeight('bold').setFontSize(13).setFontColor('#001E42');
+  hoja.getRange('A13').setValue('Hardest questions this week').setFontWeight('bold').setFontSize(13).setFontColor('#001E42');
+  encabezadoTabla_(hoja.getRange('A14:C14'), ['Question', 'Topic', 'Correct']);
+  hoja.getRange('A15').setFormula(f.dificiles);
+  hoja.getRange('C15:C17').setNumberFormat('0%');
+  hoja.getRange('A15:B17').setWrap(true);
+  hoja.getRange('A19').setValue('Each rep, one by one: see the "People" tab. Every question: "Question report".').setFontColor('#5B6B7F');
+  hoja.setColumnWidth(1, 300);
+  hoja.setColumnWidth(2, 360);
+  hoja.setColumnWidth(3, 90);
+}
+
+function selectorSemana_(hoja) {
+  hoja.getRange('A2').setValue('Show').setFontColor('#5B6B7F');
+  hoja.getRange('B2').setValue(SEMANA_ACTUAL).setFontWeight('bold').setBackground('#EDF3FA')
+    .setDataValidation(SpreadsheetApp.newDataValidation()
+      .requireValueInList([SEMANA_ACTUAL, TODAS_LAS_SEMANAS], true).setAllowInvalid(false).build());
+}
+
+function armarPersonas_(libro, f) {
+  const hoja = hojaLimpia_(libro, PANEL.personas);
+  titulo_(hoja, 'People');
+  selectorSemana_(hoja);
+  encabezadoTabla_(hoja.getRange('A4:F4'), ['Name', 'Attempts', 'Best score', 'Passed', 'Last attempt', 'Week code']);
+  hoja.getRange('A5').setFormula(f.personas);
+  hoja.getRange('C5:C').setNumberFormat('0"%"');
+  hoja.getRange('E5:E').setNumberFormat('mmm d, yyyy');
+  const rango = hoja.getRange('D5:D');
+  hoja.setConditionalFormatRules([
+    SpreadsheetApp.newConditionalFormatRule().whenTextEqualTo('Yes').setBackground('#E5F3EA').setFontColor('#0B6B2E').setRanges([rango]).build(),
+    SpreadsheetApp.newConditionalFormatRule().whenTextEqualTo('Not yet').setBackground('#FFF4D6').setFontColor('#7A4B00').setRanges([rango]).build(),
+  ]);
+  hoja.setFrozenRows(4);
+  [240, 90, 100, 90, 130, 120].forEach((ancho, i) => hoja.setColumnWidth(i + 1, ancho));
+}
+
+function armarReporte_(libro, f) {
+  const hoja = hojaLimpia_(libro, PANEL.reporte);
+  titulo_(hoja, 'Question report');
+  selectorSemana_(hoja);
+  encabezadoTabla_(hoja.getRange('A4:E4'), ['Question', 'Topic', 'Code', 'Answers', 'Correct']);
+  hoja.getRange('A5').setFormula(f.reporte);
+  hoja.getRange('E5:E').setNumberFormat('0%');
+  hoja.getRange('A5:B').setWrap(true);
+  hoja.setConditionalFormatRules([
+    SpreadsheetApp.newConditionalFormatRule().whenNumberLessThan(0.6).setBackground('#FDEBED').setFontColor('#9B1C2C')
+      .setRanges([hoja.getRange('E5:E')]).build(),
+  ]);
+  hoja.setFrozenRows(4);
+  [420, 220, 70, 80, 80].forEach((ancho, i) => hoja.setColumnWidth(i + 1, ancho));
+  hoja.getRange('G2').setValue('Lowest first. Red: under 60% right, worth reviewing in the next meeting.').setFontColor('#5B6B7F');
+}
+
+function armarGuia_(libro) {
+  const hoja = hojaLimpia_(libro, PANEL.guia);
+  titulo_(hoja, 'Block guide', 'How to write the "texto" cell for each "tipo" in Contenido. In a cell, press Ctrl+Enter (Cmd+Enter on Mac) for a new line.');
+  encabezadoTabla_(hoja.getRange('A4:C4'), ['tipo', 'What it shows and how to write it', 'Example (copy it)']);
+  hoja.getRange(5, 1, GUIA_BLOQUES.length, 3).setValues(GUIA_BLOQUES).setWrap(true).setVerticalAlignment('top');
+  hoja.getRange(5, 1, GUIA_BLOQUES.length, 1).setFontWeight('bold');
+  hoja.getRange(5, 3, GUIA_BLOQUES.length, 1).setFontFamily('Roboto Mono').setBackground('#F5F7FA');
+  hoja.setFrozenRows(4);
+  [110, 420, 360].forEach((ancho, i) => hoja.setColumnWidth(i + 1, ancho));
+}
+
+function regla_(lista, ayuda, permitirOtros = false) {
+  return SpreadsheetApp.newDataValidation().requireValueInList(lista, true)
+    .setAllowInvalid(permitirOtros).setHelpText(ayuda).build();
+}
+
+function columnaDatos_(hoja, nombre) {
+  const indice = encabezados_(hoja).indexOf(nombre);
+  return indice < 0 ? null : hoja.getRange(2, indice + 1, hoja.getMaxRows() - 1, 1);
+}
+
+function listasYNotas_(libro) {
+  const contenido = libro.getSheetByName('Contenido');
+  const preguntas = libro.getSheetByName('Preguntas');
+  columnaDatos_(contenido, 'tipo')?.setDataValidation(regla_(TIPOS_BLOQUE, 'Pick a block type. See the "Block guide" tab.'));
+  columnaDatos_(contenido, 'icono')?.setDataValidation(regla_(ICONOS, 'Optional. Pick an icon for the section.'));
+  columnaDatos_(preguntas, 'activa')?.setDataValidation(regla_(['YES', 'NO'], 'YES to use it in the exam.'));
+  columnaDatos_(preguntas, 'correcta')?.setDataValidation(regla_(['A', 'B', 'C', 'D'], 'Letter of the right answer.'));
+  const secciones = columnaDatos_(contenido, 'seccion');
+  if (secciones) {
+    columnaDatos_(preguntas, 'seccion')?.setDataValidation(SpreadsheetApp.newDataValidation()
+      .requireValueInRange(secciones, true).setAllowInvalid(true)
+      .setHelpText('Optional. A section name from Contenido, or Plans and prices, Phone deals, Discounts.').build());
+  }
+  for (const nombre of ['Contenido', 'Preguntas', 'Planes', 'Precios', 'PromosEquipos', 'Descuentos']) {
+    const hoja = libro.getSheetByName(nombre);
+    for (const fecha of ['desde', 'hasta']) {
+      columnaDatos_(hoja, fecha)?.setDataValidation(SpreadsheetApp.newDataValidation().requireDate()
+        .setAllowInvalid(true).setHelpText('Optional. A date, like 12/31/2026.').build());
+    }
+  }
+  const config = libro.getSheetByName('Config');
+  const [filaMostrar] = filasConValor_(config, 'clave', 'mostrar_respuestas');
+  if (filaMostrar) config.getRange(filaMostrar, 2).setDataValidation(regla_(['YES', 'NO'], 'YES to show the right answers after the exam.'));
+
+  for (const [nombre, notas] of Object.entries(NOTAS)) {
+    const hoja = libro.getSheetByName(nombre);
+    encabezados_(hoja).forEach((columna, i) => {
+      if (notas[columna]) hoja.getRange(1, i + 1).setNote(notas[columna]);
+    });
+    hoja.getRange(1, 1, 1, hoja.getLastColumn()).setFontWeight('bold').setBackground('#EDF3FA');
+  }
+  // Lectura cómoda: textos largos con salto de línea y columnas más anchas.
+  const anchos = { Contenido: { texto: 420, titulo: 200, seccion: 200 }, Preguntas: { pregunta: 320, explicacion: 280 } };
+  for (const [nombre, columnas] of Object.entries(anchos)) {
+    const hoja = libro.getSheetByName(nombre);
+    const enc = encabezados_(hoja);
+    for (const [columna, ancho] of Object.entries(columnas)) {
+      const i = enc.indexOf(columna);
+      if (i < 0) continue;
+      hoja.setColumnWidth(i + 1, ancho);
+      hoja.getRange(2, i + 1, hoja.getMaxRows() - 1, 1).setWrap(true);
+    }
+  }
+  // Columnas técnicas: las usa el sitio, no las personas.
+  const ocultar = { Resultados: ['id_intento', 'huella', 'recibo'], Detalle: ['id_intento'] };
+  for (const [nombre, columnas] of Object.entries(ocultar)) {
+    const hoja = libro.getSheetByName(nombre);
+    const enc = encabezados_(hoja);
+    for (const columna of columnas) if (enc.includes(columna)) hoja.hideColumns(enc.indexOf(columna) + 1);
+  }
+}
+
+function ordenarPestanas_(libro) {
+  const orden = [
+    [PANEL.inicio, '#001E42'], [PANEL.personas, '#001E42'], [PANEL.reporte, '#001E42'],
+    ['Contenido', '#0057B8'], ['Preguntas', '#0057B8'], ['Planes', '#0057B8'], ['Precios', '#0057B8'],
+    ['PromosEquipos', '#0057B8'], ['Descuentos', '#0057B8'], [PANEL.guia, '#009FDB'],
+    ['Config', '#5B6B7F'], ['Resultados', '#9AA7B6'], ['Detalle', '#9AA7B6'], ['Resumen', '#9AA7B6'],
+  ];
+  orden.forEach(([nombre, color], i) => {
+    const hoja = libro.getSheetByName(nombre);
+    if (!hoja) return;
+    hoja.setTabColor(color);
+    libro.setActiveSheet(hoja);
+    libro.moveActiveSheet(i + 1);
+  });
+  // "Question report" reemplaza a Resumen para las personas; Resumen sigue al día por si se necesita.
+  libro.getSheetByName('Resumen')?.hideSheet();
+}
+
+// Protección con advertencia: no bloquea a nadie, pero pregunta antes de cambiar algo delicado.
+function proteger_(libro) {
+  for (const hoja of libro.getSheets()) {
+    for (const tipo of [SpreadsheetApp.ProtectionType.SHEET, SpreadsheetApp.ProtectionType.RANGE]) {
+      for (const proteccion of hoja.getProtections(tipo)) {
+        if (String(proteccion.getDescription()).startsWith(DESCRIPCION_PROTECCION)) proteccion.remove();
+      }
+    }
+  }
+  const avisar = (objetivo, motivo) => objetivo.protect().setWarningOnly(true).setDescription(DESCRIPCION_PROTECCION + ' ' + motivo);
+  for (const nombre of ['Resultados', 'Detalle', 'Resumen']) {
+    avisar(libro.getSheetByName(nombre), 'the site writes here. Editing can break saved results.');
+  }
+  for (const nombre of [PANEL.inicio, PANEL.personas, PANEL.reporte, PANEL.guia]) {
+    const hoja = libro.getSheetByName(nombre);
+    const proteccion = avisar(hoja, 'this tab updates on its own.');
+    if (nombre === PANEL.personas || nombre === PANEL.reporte) proteccion.setUnprotectedRanges([hoja.getRange('B2')]);
+  }
+  for (const nombre of ['Contenido', 'Preguntas', 'Planes', 'Precios', 'PromosEquipos', 'Descuentos']) {
+    const hoja = libro.getSheetByName(nombre);
+    avisar(hoja.getRange(1, 1, 1, hoja.getMaxColumns()), 'the site reads these column names. Do not rename them.');
+  }
+  const config = libro.getSheetByName('Config');
+  avisar(config.getRange('A:A'), 'the site reads these setting names. Change only the values in column B.');
+}

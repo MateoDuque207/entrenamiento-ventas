@@ -718,7 +718,7 @@ test('una pregunta activa sin b, enunciado o id deja el examen no disponible, no
     assert.deepEqual(respuesta.preguntas, [], campo);
     const problemas = problemasExamen_(tablas.Preguntas, config, hoy);
     assert.equal(problemas.length, 1, campo);
-    assert.match(problemas[0], new RegExp('fila 3.*' + campo), campo);
+    assert.match(problemas[0], new RegExp('row 3.*' + campo), campo);
     assert.equal(gradeExam(tablas.Preguntas, { X01: 'A' }, { ...config, hoy }).error, 'examen_no_disponible', campo);
   }
   // Una fila inactiva o vencida incompleta no molesta.
@@ -732,4 +732,14 @@ test('la nota mínima distingue porcentajes de fracciones y rechaza formatos rar
   assert.equal(notaMinima_('0,8'), 80);
   assert.equal(notaMinima_('80,5%'), 80.5);
   for (const valor of ['0x50', '1e2', '80 puntos', '%80', '0%']) assert.equal(notaMinima_(valor), null, valor);
+});
+
+test('acepta YES como SI y rechaza mínimas por debajo de 1 %', () => {
+  const tablas = crearTablas();
+  tablas.Preguntas[0].activa = ' Yes ';
+  assert.equal(publicar(tablas).preguntas.length, 1);
+  const resultado = gradeExam(preguntasExamen, { X01: 'B', X02: 'A', X03: 'A' }, { nota_minima: 80, mostrar_respuestas: 'YES', hoy });
+  assert.equal(resultado.falladas[0].correcta, '9 GB');
+  for (const valor of ['0.5%', 0.005, '0,5%']) assert.equal(notaMinima_(valor), null, String(valor));
+  assert.equal(notaMinima_('1%'), 1);
 });

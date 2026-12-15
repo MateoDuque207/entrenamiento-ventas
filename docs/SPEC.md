@@ -178,7 +178,7 @@ Se muestran tal cual, como texto, para no forzar un formato.
 | columna | ejemplo | nota |
 |---|---|---|
 | id | P01 | Único. Nunca reutilizar un id para otra pregunta |
-| activa | SI | NO = no sale en el examen |
+| activa | YES | NO = no sale en el examen. También vale SI |
 | tema | Phone deals | Para el resumen de errores |
 | pregunta | Which plan gives the lowest monthly payment on Orbit One? | |
 | a | Basic | Obligatoria |
@@ -349,9 +349,22 @@ Reglas:
 - Escribe 1 fila en Resultados y 1 fila por pregunta en Detalle, todo dentro de `LockService.getScriptLock()` con `waitLock(10000)`. Si no consigue el lock, responde `error_interno`.
 - Sanitiza `nombre` antes de escribirlo (ver AGENTS.md).
 
+### Hoja para los team leads (`apps-script/Hoja.gs`)
+
+Los team leads ven todos los resultados y editan contenido y preguntas. Todo lo que leen va en inglés; los nombres de pestañas y columnas que usa el código no cambian. `prepararHoja()` se puede repetir y arma:
+
+- **Home:** código de la semana, link para los vendedores (Config `link` + `?codigo=`), preguntas activas y nota mínima, cuántos presentaron y aprobaron esta semana, y las 3 preguntas con menos acierto de la semana, con su texto.
+- **People:** una fila por vendedor y semana: intentos, mejor nota, si aprobó (`aprobado` del servidor) y último intento. Selector `This week` / `All weeks` en B2.
+- **Question report:** cada pregunta respondida con su texto, tema, código, respuestas y acierto, de menor a mayor; rojo por debajo de 60 %. Reemplaza a Resumen, que queda oculta pero al día.
+- **Block guide:** cómo escribir cada `tipo` de Contenido, con un ejemplo copiable.
+- **Menú Training:** copiar el link para vendedores, nuevo código semanal (8 caracteres sin O/0 ni I/1, bajo el bloqueo del script), revisar el examen (`revisarExamen`, mensajes en inglés con la fila) y abrir la guía.
+- Listas desplegables (`tipo`, `icono`, `activa` y `mostrar_respuestas` YES/NO, `correcta` A–D, `seccion` de Preguntas desde Contenido, fechas), notas en cada encabezado, columnas técnicas ocultas (`id_intento`, `huella`, `recibo`) y protección con advertencia en Resultados, Detalle, Resumen, las pestañas de lectura, los encabezados y las claves de Config.
+
+`activa` y `mostrar_respuestas` aceptan `YES` o `SI`; `prepararHoja` pasa los `SI` a `YES`. Las fórmulas toman las columnas por su nombre al armarse: si alguien mueve columnas, basta con repetir `prepararHoja`.
+
 ### Desplegar
 
-1. En el Sheet: Extensiones > Apps Script. Pega `Code.gs`, corre `setup()` una vez y acepta los permisos.
+1. En el Sheet: Extensiones > Apps Script. Pega `Code.gs` y `Hoja.gs`, corre `setup()` una vez y acepta los permisos. Después corre `prepararHoja()`.
 2. Configuración del proyecto > Zona horaria: `America/New_York` (o la que se acuerde).
 3. Implementar > Nueva implementación > Aplicación web. Ejecutar como: yo. Quién tiene acceso: cualquier usuario.
 4. Copia la URL que termina en `/exec` y pégala en `js/config.js`.

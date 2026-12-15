@@ -1,0 +1,165 @@
+// prepararHoja() con un libro simulado: comprueba que corre de punta a punta y deja la hoja lista
+// para los team leads. Las fórmulas se probaron en un Google Sheet real; aquí se prueba su armado.
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { test } from 'node:test';
+import { runInNewContext } from 'node:vm';
+
+const fuente = readFileSync(new URL('../apps-script/Code.gs', import.meta.url), 'utf8') + '\n' +
+  readFileSync(new URL('../apps-script/Hoja.gs', import.meta.url), 'utf8');
+
+// Cualquier método que no se simula devuelve el mismo objeto: así funcionan las cadenas de formato.
+function encadenable(base = {}, registro = []) {
+  const proxy = new Proxy(base, {
+    get(objeto, nombre) {
+      if (nombre in objeto) return objeto[nombre];
+      if (typeof nombre === 'symbol') return undefined;
+      return (...args) => { registro.push([nombre, ...args]); return proxy; };
+    },
+  });
+  return proxy;
+}
+
+function crearLibro(datos) {
+  const registro = [];
+  const hojas = new Map();
+  const protecciones = [];
+  const crearHoja = (nombre, filas = []) => {
+    const celdas = filas.map(fila => [...fila]);
+    const formulas = {};
+    const notas = {};
+    const ocultas = [];
+    const hoja = encadenable({
+      celdas, formulas, notas, ocultas,
+      getName: () => nombre,
+      getLastRow: () => celdas.filter(fila => fila.some(v => v !== '' && v != null)).length,
+      getLastColumn: () => Math.max(0, ...celdas.map(fila => fila.length)),
+      getMaxRows: () => 1000,
+      getMaxColumns: () => 26,
+      clear: () => { celdas.length = 0; return hoja; },
+      appendRow: fila => { celdas.push([...fila]); return hoja; },
+      hideColumns: indice => { ocultas.push(indice); return hoja; },
+      getProtections: () => [],
+      protect: () => {
+        const proteccion = encadenable({ remove() {} });
+        protecciones.push([nombre, proteccion]);
+        return proteccion;
+      },
+      getDataRange: () => hoja.getRange(1, 1, Math.max(celdas.length, 1), Math.max(hoja.getLastColumn(), 1)),
+      getRange(fila, columna = 1, alto = 1, ancho = 1) {
+        if (typeof fila === 'string') {
+          const [, letra, numero] = /^([A-Z]+)(\d*)/.exec(fila);
+          columna = letra.charCodeAt(0) - 64;
+          fila = Number(numero) || 1;
+        }
+        const rango = encadenable({
+          getValues: () => Array.from({ length: alto }, (_, i) =>
+            Array.from({ length: ancho }, (_, j) => celdas[fila - 1 + i]?.[columna - 1 + j] ?? '')),
+          setValues: valores => {
+            valores.forEach((filaValores, i) => filaValores.forEach((valor, j) => {
+              celdas[fila - 1 + i] ??= [];
+              celdas[fila - 1 + i][columna - 1 + j] = valor;
+            }));
+            return rango;
+          },
+          setValue: valor => rango.setValues([[valor]]),
+          setFormula: formula => { formulas[String.fromCharCode(64 + columna) + fila] = formula; return rango; },
+          setNote: nota => { notas[celdas[0]?.[columna - 1]] = nota; return rango; },
+          getFormula: () => '',
+          protect: () => {
+            const proteccion = encadenable({ remove() {} });
+            protecciones.push([nombre + '!rango', proteccion]);
+            return proteccion;
+          },
+        }, registro);
+        return rango;
+      },
+    }, registro);
+    hojas.set(nombre, hoja);
+    return hoja;
+  };
+  for (const [nombre, filas] of Object.entries(datos)) crearHoja(nombre, filas);
+  const libro = encadenable({
+    getSheetByName: nombre => hojas.get(nombre) ?? null,
+    insertSheet: nombre => crearHoja(nombre),
+    getSheets: () => [...hojas.values()],
+    getSpreadsheetTimeZone: () => 'America/New_York',
+  }, registro);
+  const entorno = {
+    SpreadsheetApp: encadenable({
+      getActiveSpreadsheet: () => libro,
+      flush() {},
+      ProtectionType: { SHEET: 'SHEET', RANGE: 'RANGE' },
+      newDataValidation: () => encadenable({}, registro),
+      newConditionalFormatRule: () => encadenable({}, registro),
+    }, registro),
+    LockService: { getScriptLock: () => ({ waitLock() {}, releaseLock() {} }) },
+    Session: { getScriptTimeZone: () => 'America/New_York' },
+    Utilities: {
+      formatDate: () => '2032-02-29', getUuid: () => 'aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee',
+      DigestAlgorithm: { SHA_256: 'sha' }, Charset: { UTF_8: 'utf8' },
+      computeDigest: () => Array.from({ length: 32 }, (_, i) => i * 37 - 128),
+    },
+  };
+  const api = runInNewContext(fuente + '\n({ prepararHoja, generarCodigo_, formulasPanel_ });', entorno);
+  return { api, hojas, protecciones };
+}
+
+const datos = () => ({
+  Config: [['clave', 'valor'], ['titulo', 'Practice'], ['codigo_semana', 'K7Q2-M9XB'], ['nota_minima', 80], ['mostrar_respuestas', 'SI'], ['moneda', 'USD']],
+  Contenido: [['orden', 'seccion', 'titulo', 'tipo', 'texto', 'desde', 'hasta', 'icono'], [1, 'Welcome', '', 'texto', 'Hi.', '', '', 'hand']],
+  Planes: [['orden', 'producto', 'plan', 'incluye', 'notas', 'desde', 'hasta']],
+  Precios: [['orden', 'producto', 'plan', 'lineas', 'precio', 'notas', 'desde', 'hasta']],
+  PromosEquipos: [['orden', 'categoria', 'equipo', 'plan', 'trade_in', 'descuento', 'mensual', 'condicion', 'notas', 'desde', 'hasta']],
+  Descuentos: [['orden', 'nombre', 'aplica_a', 'lineas', 'descuento', 'notas', 'desde', 'hasta']],
+  Preguntas: [['id', 'activa', 'tema', 'pregunta', 'a', 'b', 'c', 'd', 'correcta', 'explicacion', 'desde', 'hasta', 'seccion'],
+    ['Q1', 'SI', 'Plans', 'Which plan?', 'One', 'Two', '', '', 'A', '', '', '', '']],
+  Resultados: [['fecha', 'codigo', 'nombre', 'intento', 'nota', 'correctas', 'total', 'aprobado', 'duracion_seg', 'falladas', 'id_intento', 'huella', 'recibo']],
+  Detalle: [['fecha', 'codigo', 'nombre', 'intento', 'id_pregunta', 'tema', 'respuesta', 'correcta', 'acierto', 'id_intento']],
+  Resumen: [['id_pregunta']],
+});
+
+test('prepararHoja arma las pestañas en inglés, las notas, las listas y las protecciones', () => {
+  const { api, hojas, protecciones } = crearLibro(datos());
+  api.prepararHoja();
+  for (const nombre of ['Home', 'People', 'Question report', 'Block guide']) assert.ok(hojas.has(nombre), nombre);
+  const inicio = hojas.get('Home');
+  assert.match(inicio.formulas.B3, /codigo_semana/);
+  assert.match(inicio.formulas.B9, /'Resultados'!H2:H/);
+  assert.match(hojas.get('People').formulas.A5, /^=ARRAYFORMULA\(/);
+  assert.equal(hojas.get('People').celdas[1][1], 'This week');
+  // Config gana la fila "link" y la columna de ayuda; SI pasa a YES.
+  const config = hojas.get('Config').celdas;
+  assert.ok(config.some(fila => fila[0] === 'link'));
+  assert.equal(config[0][2], 'about');
+  assert.equal(config.find(fila => fila[0] === 'mostrar_respuestas')[1], 'YES');
+  assert.equal(hojas.get('Preguntas').celdas[1][1], 'YES');
+  // Columnas técnicas ocultas y notas en los encabezados.
+  assert.deepEqual(hojas.get('Resultados').ocultas, [11, 12, 13]);
+  assert.match(hojas.get('Preguntas').notas.correcta, /right answer/);
+  assert.equal(hojas.get('Block guide').celdas.filter(fila => fila?.[0] && fila[0] !== 'tipo').length >= 21, true);
+  assert.ok(protecciones.length >= 12);
+  // Repetirla no duplica la fila "link".
+  api.prepararHoja();
+  assert.equal(hojas.get('Config').celdas.filter(fila => fila[0] === 'link').length, 1);
+});
+
+test('el código semanal tiene 8 caracteres sin letras que se confunden', () => {
+  const { api } = crearLibro(datos());
+  const codigo = api.generarCodigo_();
+  assert.match(codigo, /^[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}$/);
+});
+
+test('las fórmulas siguen las columnas por su nombre aunque estén en otro orden', () => {
+  const { api } = crearLibro(datos());
+  const columnas = {
+    Resultados: ['nombre', 'codigo', 'fecha', 'aprobado', 'nota'],
+    Detalle: ['acierto', 'id_pregunta', 'codigo'],
+    Preguntas: ['pregunta', 'id', 'tema', 'activa'],
+    Contenido: [],
+  };
+  const f = api.formulasPanel_(columnas);
+  assert.match(f.presentaron, /LOWER\(TRIM\('Resultados'!A2:A\)\),'Resultados'!B2:B=/);
+  assert.match(f.dificiles, /id,'Detalle'!B2:B,cod,'Detalle'!C2:C,ok,'Detalle'!A2:A/);
+  assert.throws(() => api.formulasPanel_({ ...columnas, Resultados: ['nombre'] }), /Resultados needs a column "/);
+});
