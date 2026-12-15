@@ -329,6 +329,70 @@ function antesDelExamen(material) {
   return caja;
 }
 
+// Columna derecha de la sección (solo AT&T, desde 1440 px): la lámina, "In this section" con los
+// subtítulos de la sección y "Up next". En pantallas menores las tarjetas se ocultan y queda la lámina.
+const columnaGuia = document.documentElement.dataset.marca === "att";
+function columnaDeSeccion(contenido, ilustracion, destino) {
+  const columna = elemento("aside", "", "riel-seccion");
+  columna.setAttribute("aria-label", "Section guide");
+  ilustracion.replaceWith(columna);
+  columna.append(ilustracion);
+
+  const temas = [...contenido.querySelectorAll("h2")]
+    .filter(titulo => !titulo.closest(".riel-seccion, .antes-examen, .practica") && titulo.textContent.trim());
+  if (temas.length >= 2) {
+    const tarjeta = elemento("nav", "", "tarjeta-riel temas-riel");
+    tarjeta.setAttribute("aria-label", "In this section");
+    const lista = elemento("ol", "", "lista-riel");
+    const botones = temas.map((tema, posicion) => {
+      tema.id ||= "tema-" + (posicion + 1);
+      tema.tabIndex = -1;
+      const ir = elemento("button", tema.textContent.trim());
+      ir.type = "button";
+      ir.addEventListener("click", () => {
+        // El tema elegido queda marcado aunque la página no alcance a subirlo hasta arriba.
+        elegidoHasta = performance.now() + 1200;
+        marcar(posicion);
+        tema.scrollIntoView({ behavior: movimientoReducido.matches ? "auto" : "smooth", block: "start" });
+        tema.focus({ preventScroll: true });
+      });
+      const item = elemento("li");
+      item.append(ir);
+      lista.append(item);
+      return ir;
+    });
+    tarjeta.append(elemento("p", "In this section", "titulo-riel"), lista);
+    columna.append(tarjeta);
+    // Marca el tema que está a la vista mientras se baja por la sección.
+    let elegidoHasta = 0;
+    const marcar = actual => botones.forEach((boton, i) => {
+      if (i === actual) boton.setAttribute("aria-current", "true");
+      else boton.removeAttribute("aria-current");
+    });
+    marcar(0);
+    if ("IntersectionObserver" in window) {
+      const observador = new IntersectionObserver(entradas => {
+        if (!columna.isConnected) {
+          observador.disconnect();
+          return;
+        }
+        if (performance.now() < elegidoHasta) return;
+        const visibles = entradas.filter(entrada => entrada.isIntersecting).map(entrada => temas.indexOf(entrada.target));
+        if (visibles.length) marcar(Math.min(...visibles));
+      }, { rootMargin: "-20% 0px -60% 0px" });
+      temas.forEach(tema => observador.observe(tema));
+    }
+  }
+
+  const proxima = elemento("div", "", "tarjeta-riel siguiente-riel");
+  const ir = elemento("button", destino.texto, "boton principal");
+  ir.append(icono("arrow-right"));
+  ir.disabled = !destino.activo;
+  ir.addEventListener("click", destino.ir);
+  proxima.append(elemento("p", "Up next", "titulo-riel"), elemento("p", destino.nombre, "nombre-riel"), ir);
+  columna.append(proxima);
+}
+
 // Ícono de carga dentro de un span: así la rotación la hace el compositor y no el hilo principal.
 function girando() {
   const giro = elemento("span", "", "giro");
@@ -460,6 +524,14 @@ function mostrarMaterial(material, inicial = null, { repaso = null } = {}) {
     }
     const ultima = indice + 1 >= secciones.length;
     if (ultima) contenido.append(antesDelExamen(material));
+    // AT&T: la columna derecha lleva la lámina, los temas de la sección y la siguiente sección.
+    const ilustracionActual = contenido.querySelector(":scope > .lamina");
+    if (columnaGuia && ilustracionActual) {
+      const siguienteDestino = ultima
+        ? { nombre: "Exam", texto: "Start exam", ir: () => iniciarExamen(material.preguntas), activo: material.preguntas.length > 0 }
+        : { nombre: secciones[indice + 1].titulo, texto: "Go to next section", ir: () => mostrar(indice + 1), activo: true };
+      columnaDeSeccion(contenido, ilustracionActual, siguienteDestino);
+    }
     const siguiente = elemento("button", ultima ? "Start exam" : "Next section", "boton principal");
     if (ultima) {
       siguiente.disabled = !material.preguntas.length;
