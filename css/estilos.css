@@ -67,7 +67,7 @@ h1 { font-size: 36px; font-weight: 800; line-height: 1; letter-spacing: -.025em;
 h2, h1.pregunta { font-weight: 700; font-size: 24px; line-height: 1.1; letter-spacing: -.015em; }
 h3 { font-size: 18px; line-height: 1.25; letter-spacing: -.01em; }
 p { max-width: 70ch; }
-main { overflow-wrap: anywhere; }
+main { overflow-wrap: break-word; }
 button, input { color: inherit; font: inherit; }
 button { cursor: pointer; }
 .ico { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
@@ -177,7 +177,7 @@ a:not(.boton) { color: var(--tinta); text-underline-offset: .2em; }
 .pareja.lado { margin-top: calc(var(--e-6) * var(--escala-material)); grid-template-columns: minmax(0,1fr); }
 
 .indice-material { display: grid; margin-top: var(--e-5); padding-block: var(--e-1); gap: calc(var(--e-1) * var(--escala-material)); }
-.indice-material button { display: flex; align-items: center; gap: var(--e-3); min-height: var(--e-7); padding: var(--e-3) var(--e-4); background: transparent; color: var(--riel-texto); text-align: left; border: 0; border-left: 3px solid transparent; min-width: 0; overflow-wrap: anywhere; font-size: 15px; }
+.indice-material button { display: flex; align-items: center; gap: var(--e-3); min-height: var(--e-7); padding: var(--e-3) var(--e-4); background: transparent; color: var(--riel-texto); text-align: left; border: 0; border-left: 3px solid transparent; min-width: 0; overflow-wrap: break-word; font-size: 15px; }
 .indice-material button > span { flex: 0 0 2ch; font: 700 13px/1 var(--fuente-titulo); font-variant-numeric: tabular-nums; color: var(--riel-numero); }
 .indice-material button[aria-current] > span { color: var(--riel-texto); }
 .indice-material button:hover { background: var(--riel-hover); text-decoration: underline; }
@@ -259,7 +259,7 @@ tbody tr:nth-child(even) .rotulo { color: var(--tinta); }
 .comparativa th:first-child { white-space: nowrap; }
 .campo-descuento { display: none; }
 
-.bloque { margin-top: var(--e-6); min-width: 0; overflow-wrap: anywhere; }
+.bloque { margin-top: var(--e-6); min-width: 0; overflow-wrap: break-word; }
 .bloque h2 { margin-bottom: var(--e-4); }
 .lista-bloque { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--e-4); }
 .grande { display: block; font: 800 40px/1 var(--fuente-titulo); letter-spacing: -.03em; }
@@ -753,7 +753,7 @@ html[data-marca="att"] .escena {
 .tablero-lamina { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--e-2); width: 100%; max-width: 21rem; }
 .celda-tablero { display: grid; gap: var(--e-1); padding: var(--e-4); border-radius: 10px; background: rgb(255 255 255 / .12); border: 1px solid rgb(255 255 255 / .3); color: var(--l-blanco); }
 .celda-tablero strong { font: 800 3rem/1 var(--fuente-titulo); }
-.celda-tablero span { font-weight: 700; font-size: 15px; overflow-wrap: anywhere; }
+.celda-tablero span { font-weight: 700; font-size: 15px; overflow-wrap: break-word; }
 .cuenta-tablero { font-size: 14px; font-weight: 500 !important; min-height: 1.4em; opacity: .85; }
 .celda-tablero.activa { border-color: var(--l-oro); background: var(--l-oro); color: var(--l-oscuro); }
 
@@ -892,20 +892,7 @@ html[data-marca="att"] .resultado-detallado .tarjeta-fallo { box-shadow: 0 10px 
 }
 .aprobado .acciones-resultado .boton.secundario:hover { background: rgb(255 255 255 / .12); }
 
-/* Portada de AT&T: escena de calle, camino de tres pasos y tarjeta de acceso. Verizon no cambia. */
-html[data-marca="att"] .presentacion {
-  --l-fondo: var(--rojo); --l-oscuro: #002B5C; --l-claro: #009FDB; --l-palido: #B9DDF6; --l-oro: #FFC52E; --l-blanco: #FFFFFF;
-  padding-bottom: var(--e-8);
-  background-image: radial-gradient(circle at 1px 1px, rgb(255 255 255 / .14) 1px, transparent 1.6px), radial-gradient(70% 60% at 85% 10%, rgb(255 255 255 / .2), transparent 70%);
-  background-size: 16px 16px, auto;
-}
-.escena-portada { display: block; width: 100%; max-width: 34rem; margin-top: var(--e-5); }
-.camino { position: relative; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: var(--e-5) 0 0; padding: 0; list-style: none; max-width: 34rem; }
-.camino::before { content: ""; position: absolute; top: 22px; left: calc(100% / 6); right: calc(100% / 6); border-top: 2px dashed rgb(255 255 255 / .55); }
-.camino li { position: relative; display: grid; justify-items: center; gap: var(--e-2); text-align: center; font-size: 14px; font-weight: 700; line-height: 1.2; }
-.paso-icono { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--papel); color: var(--rojo); }
-.camino li:last-child .paso-icono { background: var(--l-oro); color: var(--l-oscuro); }
-.paso-icono .ico { width: 22px; height: 22px; }
+/* Portada de AT&T: panel azul noche con la vista previa de la app y tarjeta de acceso. Verizon no cambia. */
 html[data-marca="att"] .panel-acceso {
   position: relative; align-self: start; margin: calc(-1 * var(--e-7)) var(--e-4) var(--e-6); padding: var(--e-5);
   border-radius: 16px; background: var(--papel);
@@ -915,29 +902,60 @@ html[data-marca="att"] #entrada .boton.principal { background: var(--rojo); bord
 html[data-marca="att"] #entrada .boton.principal:hover { background: var(--rojo-hover); border-color: var(--rojo-hover); }
 html[data-marca="att"] #entrada .boton[aria-busy="true"] { color: var(--papel); }
 html[data-marca="att"] .campo input:focus-visible { border-color: var(--rojo); box-shadow: inset 0 0 0 1px var(--rojo); }
-
 @media (min-width: 600px) {
   html[data-marca="att"] .panel-acceso { margin-inline: var(--e-5); padding: var(--e-6); }
-  .camino li { font-size: 15px; }
 }
-
 @media (min-width: 1024px) {
   html[data-marca="att"] .portada { background: #EDF3FA; }
-  html[data-marca="att"] .presentacion { padding: var(--e-7); }
-  html[data-marca="att"] .presentacion .titulo-entrada { margin-top: 0; font-size: clamp(56px, 5.4vw, 104px); }
-  html[data-marca="att"] .presentacion p { font-size: 22px; max-width: 32ch; }
-  .escena-portada { width: min(100%, 46rem, (100svh - 31rem) * 2.18); max-width: none; margin-top: auto; }
-  .camino { width: min(100%, 46rem, (100svh - 31rem) * 2.18); max-width: none; margin-top: var(--e-6); }
-  .camino::before { top: 26px; }
-  .paso-icono { width: 52px; height: 52px; }
-  .paso-icono .ico { width: 24px; height: 24px; }
   html[data-marca="att"] .panel-acceso { align-self: center; justify-self: center; width: min(100% - 2 * var(--e-7), 32rem); margin: var(--e-7); padding: var(--e-7) var(--e-6); }
 }
-
-@keyframes decirSi { from { opacity: 0; transform: translateY(8px) scale(.85); } }
-@media (prefers-reduced-motion: no-preference) {
-  .escena-portada .burbuja-si { transform-box: fill-box; transform-origin: 30% 100%; animation: decirSi 360ms var(--curva) 450ms backwards; }
+html[data-marca="att"] .presentacion{background:#001E42;background-image:radial-gradient(60% 50% at 70% 55%,rgb(0 159 219/.45),transparent 70%),radial-gradient(circle at 1px 1px,rgb(255 255 255/.1) 1px,transparent 1.6px);background-size:auto,16px 16px;padding-bottom:var(--e-8)}
+html[data-marca="att"] .titulo-entrada{color:#fff}
+html[data-marca="att"] .marcador{display:inline-flex;align-items:center;gap:8px;width:fit-content;margin-bottom:var(--e-3);padding:6px 12px;border-radius:999px;background:rgb(255 255 255/.1);color:#B9DDF6;font-size:13px;font-weight:700}
+html[data-marca="att"] .marcador::before{content:"";width:8px;height:8px;border-radius:50%;background:#FFC52E}
+html[data-marca="att"] .telefono{display:block;width:min(100%,22rem);margin:var(--e-5) auto 0}
+html[data-marca="att"] .chips{list-style:none;padding:0;margin:var(--e-4) 0 0;display:flex;flex-wrap:wrap;gap:var(--e-2);justify-content:center}
+html[data-marca="att"] .chips li{flex:none;white-space:nowrap;display:flex;gap:6px;align-items:center;padding:8px 14px;border-radius:999px;background:rgb(255 255 255/.12);font-size:14px;font-weight:700}
+html[data-marca="att"] .chips .ico{width:18px;height:18px;color:#009FDB}
+html[data-marca="att"] .chips li:last-child{background:#FFC52E;color:#002B5C}html[data-marca="att"] .chips li:last-child .ico{color:#002B5C}
+@media(min-width:1024px){
+html[data-marca="att"] .portada{grid-template-columns:minmax(0,60fr) minmax(0,40fr)}
+html[data-marca="att"] .presentacion{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);grid-template-rows:auto auto 1fr;column-gap:var(--e-5);padding:var(--e-7) var(--e-8);align-content:stretch}
+html[data-marca="att"] .marcador{grid-column:1/-1}
+html[data-marca="att"] .presentacion .titulo-entrada{grid-column:1/-1;margin:0;font-size:clamp(56px,4.6vw,96px);line-height:.92}
+html[data-marca="att"] .texto-c{grid-column:1;grid-row:3;align-self:center}
+html[data-marca="att"] .texto-c p{font-size:clamp(18px,1.35vw,24px);max-width:22ch;margin-top:0}
+html[data-marca="att"] .chips{justify-content:start;flex-wrap:wrap;margin-top:var(--e-6);gap:var(--e-2)}
+html[data-marca="att"] .chips li{padding:10px 16px;font-size:16px}html[data-marca="att"] .chips .ico{width:20px;height:20px}
+html[data-marca="att"] .telefono{grid-column:2;grid-row:3;align-self:center;justify-self:center;margin:0;width:min(100%,44rem,(100svh - 15rem) * .95)}
+html[data-marca="att"] .panel-acceso{align-self:center}
 }
-@media (min-width: 1800px) {
-  .escena-portada, .camino { width: min(100%, 56rem, (100svh - 31rem) * 2.18); }
+
+/* Que ninguna palabra se parta: en pantallas muy angostas el título baja un punto y,
+   con lámina al lado, el acrónimo y la calculadora usan menos columnas. */
+@media (max-width: 359px) {
+  .material h1 { font-size: 1.875rem; }
+  .campo-calculo { grid-template-columns: minmax(0, 1fr) 8rem; gap: var(--e-3); }
+  .lado-calculo .pago { grid-template-columns: minmax(0, 1fr); }
+}
+@media (min-width: 1024px) {
+  .con-lamina .lista-acronimo:not(:has(> :nth-child(5))) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .con-lamina .lista-acronimo li:not(:nth-child(5n + 1)) { border-left: 0; }
+  .con-lamina .lista-acronimo li:nth-child(even) { border-left: 1px solid var(--filete); }
+  .con-lamina .lista-acronimo li:nth-child(n + 3) { border-top: 1px solid var(--filete); }
+  .con-lamina .calculadora { grid-template-columns: minmax(0, 1fr); gap: var(--e-6); }
+}
+@media (1024px <= width < 1600px) {
+  html[data-marca="att"] .chips li { padding: 8px 12px; font-size: 14px; }
+}
+@media (1024px <= width < 1440px) {
+  html[data-marca="att"] .presentacion { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); padding-inline: var(--e-7); }
+  html[data-marca="att"] .chips { gap: 6px; }
+  html[data-marca="att"] .chips li { gap: 4px; padding: 8px 10px; font-size: 13px; }
+  html[data-marca="att"] .chips .ico { width: 16px; height: 16px; }
+  html[data-marca="att"] .presentacion { column-gap: var(--e-4); }
+}
+@media (max-width: 359px) {
+  html[data-marca="att"] .chips { gap: 6px; }
+  html[data-marca="att"] .chips li { gap: 4px; padding: 8px 10px; font-size: 13px; }
 }

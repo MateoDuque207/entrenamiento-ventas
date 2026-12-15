@@ -319,7 +319,20 @@ A pedido del cliente (14 de diciembre de 2026), la versión AT&T se permite prof
 
 ### Portada de AT&T
 
-El panel azul lleva, bajo el título, una escena de calle en el estilo de las láminas: casas, una puerta abierta con luz, el vendedor en oro y una burbuja «Yes!». Debajo va el camino de tres pasos: íconos en círculos blancos unidos por una línea punteada, con el último en oro. El formulario es una tarjeta blanca con sombra que en móvil se monta sobre el borde del panel y en escritorio flota sobre un fondo #EDF3FA. El botón de entrada es azul. La burbuja aparece una vez al cargar, salvo con `prefers-reduced-motion`.
+- **Panel:** azul noche (#001E42), con trama de puntos y un brillo celeste detrás de la ilustración.
+- **Contenido del panel, en orden:**
+  - Una pastilla «New hire onboarding».
+  - El título en dos líneas.
+  - El texto.
+  - Tres pastillas de pasos (Read, Quiz, Score). La última va en oro.
+  - Una vista previa de la app: un celular inclinado con la sección de horario, la tarjeta «92 % You passed!» y la pastilla «3 yes's» flotando encima.
+- **Desde 1024 px:**
+  - El panel ocupa el 60 % y el formulario el 40 %, sobre #EDF3FA.
+  - El título va a todo el ancho del panel.
+  - Debajo, el texto y las pastillas van a la izquierda y el celular a la derecha.
+  - El celular crece con el alto de la pantalla.
+- **Formulario:** es una tarjeta blanca con sombra. En móvil se monta sobre el borde del panel. El botón es azul.
+- **Ninguna palabra se parte.** El contenido corta solo entre palabras (`overflow-wrap: break-word`) y las pastillas no se cortan por dentro.
 
 ### Resultado detallado (AT&T)
 
