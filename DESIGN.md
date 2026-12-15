@@ -334,6 +334,15 @@ A pedido del cliente (14 de diciembre de 2026), la versión AT&T se permite prof
 - **Formulario:** es una tarjeta blanca con sombra. En móvil se monta sobre el borde del panel. El botón es azul.
 - **Ninguna palabra se parte.** El contenido corta solo entre palabras (`overflow-wrap: break-word`) y las pastillas no se cortan por dentro.
 
+### Columna guía de AT&T
+
+Desde 1440 px, la columna derecha de cada sección con lámina es una guía fija al hacer scroll, con tres cosas:
+- **La lámina.**
+- **«In this section»:** los subtítulos de la sección, como botones que llevan a cada uno. El tema a la vista va marcado con una línea de `--rojo`. Solo aparece si hay dos subtítulos o más.
+- **«Up next»:** el nombre de la siguiente sección con su botón. En la última sección dice «Exam» y el botón «Start exam».
+
+En AT&T la sección se centra en el espacio disponible. Desde 2200 px todo crece: escala 1,3, sección de 100 rem, columna de 28 rem y bloques de lectura de 52 rem. Por debajo de 1440 px las tarjetas se ocultan y queda solo la lámina bajo el título. Verizon no cambia.
+
 ### Movimiento de AT&T
 
 Todo se anima una sola vez, al aparecer, y nada con `prefers-reduced-motion`:
