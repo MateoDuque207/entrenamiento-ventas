@@ -1,4 +1,4 @@
-import { elemento, tabla, bloquesContenido } from "./bloques.js";
+import { elemento, tabla, bloquesContenido, formatoMoneda } from "./bloques.js";
 import { icono, colocarIconos, ICONOS_SECCION } from "./iconos.js";
 import { lamina } from "./laminas.js";
 import { enviarExamen, getContenido } from "./api.js";
@@ -24,6 +24,13 @@ boton.after(avisoCarga);
 let estado = {};
 const progresoAnterior = new Map();
 const codigoURL = new URLSearchParams(location.search).get("codigo") || "";
+// El código del enlace se usa para rellenar el campo y se quita de la barra de direcciones,
+// así no queda en el historial ni en una captura. Queda solo en memoria.
+if (codigoURL) {
+  const sinCodigo = new URL(location.href);
+  sinCodigo.searchParams.delete("codigo");
+  history.replaceState(null, "", sinCodigo.pathname + sinCodigo.search + sinCodigo.hash);
+}
 // Firefox actualiza el relleno nativo sin interpolar su ancho.
 const animaProgreso = CSS.supports("selector(::-webkit-progress-value)");
 const movimientoReducido = matchMedia("(prefers-reduced-motion: reduce)");
@@ -298,12 +305,35 @@ function prepararIndiceMovil(lateral, navegacion) {
   return panel;
 }
 
+// Lo que implica el examen, justo antes de "Start exam": cuántas preguntas y qué nota aprueba.
+function antesDelExamen(material) {
+  const caja = elemento("section", "", "antes-examen");
+  caja.setAttribute("aria-labelledby", "antes-examen");
+  const titulo = elemento("h2", "Ready for the exam?");
+  titulo.id = "antes-examen";
+  const total = material.preguntas.length;
+  if (!total) {
+    caja.append(titulo, elemento("p", "The exam isn't available yet. Ask your team lead."));
+    return caja;
+  }
+  const datos = elemento("ul", "", "datos-examen");
+  const dato = (valor, rotulo) => {
+    const item = elemento("li");
+    item.append(elemento("strong", valor), elemento("span", rotulo));
+    datos.append(item);
+  };
+  dato(String(total), total === 1 ? "question" : "questions");
+  const minima = Number(material.nota_minima);
+  if (Number.isFinite(minima) && minima > 0) dato(`${minima}%`, "to pass");
+  caja.append(titulo, datos, elemento("p", "You can go back and change your answers before you submit."));
+  return caja;
+}
+
 // Secciones del material en el orden del índice. El resultado las usa para enlazar los fallos.
 function seccionesMaterial(material) {
-  const opciones = { style: "currency", currency: material.moneda };
-  const enteros = new Intl.NumberFormat("en-US", { ...opciones, maximumFractionDigits: 0, minimumFractionDigits: 0 });
-  const fracciones = new Intl.NumberFormat("en-US", { ...opciones, minimumFractionDigits: 2, maximumFractionDigits: 2 });
-  const moneda = valor => (Number.isInteger(valor) ? enteros : fracciones).format(valor);
+  const enteros = formatoMoneda(material.moneda, 0);
+  const fracciones = formatoMoneda(material.moneda, 2);
+  const moneda = valor => (Number.isInteger(valor) ? enteros : fracciones)(valor);
   const secciones = [];
   for (const [titulo, filas] of agrupar(material.contenido, "seccion")) {
     // La primera fila con un ícono conocido le da su ícono a la sección.
@@ -339,7 +369,8 @@ function guardarProgreso(progreso) {
   } catch { /* El progreso queda solo en memoria. */ }
 }
 
-function mostrarMaterial(material, inicial = null) {
+// `repaso`: se llegó desde el resultado; cada sección ofrece volver a él.
+function mostrarMaterial(material, inicial = null, { repaso = null } = {}) {
   progresoAnterior.delete("Section");
   const secciones = seccionesMaterial(material);
   const progreso = leerProgreso();
@@ -396,17 +427,32 @@ function mostrarMaterial(material, inicial = null) {
         encabezado.append(marco);
       }
       contenido.append(encabezado);
+      if (repaso && estado.ultimoResultado) {
+        const regresar = elemento("button", "Back to your results", "boton secundario volver-resultado");
+        regresar.prepend(icono("arrow-left"));
+        regresar.addEventListener("click", () => mostrarResultado(estado.ultimoResultado, { volverA: repaso }));
+        contenido.append(regresar);
+      }
       // La lámina ocupa la columna derecha en escritorio y va bajo el título en móvil.
       const ilustracion = seccion.filas ? lamina(seccion.simbolo, seccion.filas) : null;
       if (ilustracion) {
         contenido.classList.add("con-lamina");
         contenido.append(ilustracion);
       }
-      contenido.append(seccion.mostrar());
+      try {
+        contenido.append(seccion.mostrar());
+      } catch (fallo) {
+        // Una fila mal escrita en el Sheet no deja la pantalla vacía: el resto sigue navegable.
+        console.warn("Sección con contenido inválido:", seccion.titulo, fallo);
+        const aviso = elemento("p", "", "error");
+        mostrarError(aviso, "Part of this section couldn't be shown. Let your team lead know.");
+        contenido.append(aviso);
+      }
     } else {
       contenido.append(titulo);
     }
     const ultima = indice + 1 >= secciones.length;
+    if (ultima) contenido.append(antesDelExamen(material));
     const siguiente = elemento("button", ultima ? "Start exam" : "Next section", "boton principal");
     if (ultima) {
       siguiente.disabled = !material.preguntas.length;
@@ -471,6 +517,8 @@ function iniciarExamen(preguntas) {
     anterior.addEventListener("click", () => mostrarPregunta(indice - 1));
     const aviso = elemento("p", "", "error");
     aviso.setAttribute("role", "alert");
+    const estadoEnvio = elemento("p", "", "aviso-carga");
+    estadoEnvio.setAttribute("role", "status");
 
     const primeraLetra = Object.keys(opciones)[0];
     for (const [letra, texto] of Object.entries(opciones)) {
@@ -499,6 +547,12 @@ function iniciarExamen(preguntas) {
       siguiente.disabled = anterior.disabled = true;
       for (const opcion of grupo.children) opcion.disabled = true;
       aviso.textContent = "";
+      // Mientras se guarda, el botón lo dice y, si tarda, se pide no cerrar la página.
+      siguiente.setAttribute("aria-busy", "true");
+      siguiente.replaceChildren(elemento("span", "Saving your exam…"), icono("loader-circle"));
+      const demora = setTimeout(() => {
+        estadoEnvio.textContent = "Still saving. Keep this page open.";
+      }, 4000);
       duracion ??= Math.round((performance.now() - inicio) / 1000);
       try {
         const resultado = await enviarExamen({
@@ -513,19 +567,62 @@ function iniciarExamen(preguntas) {
           mostrarConflicto();
           return;
         }
-        const mensajes = {
-          codigo_invalido: "That code isn't valid. Ask your team lead for this week's code.",
-          nombre_invalido: "Enter your first and last name (2 to 40 characters)."
-        };
+        // Errores que no se arreglan reenviando lo mismo: se ofrece la salida que sí sirve.
+        if (resultado.error === "codigo_invalido" || resultado.error === "nombre_invalido") {
+          salida("That code isn't valid anymore. Go back to the start and enter this week's code.",
+            "Back to the start", () => volverEntrada.click());
+          return;
+        }
+        if (resultado.error === "respuestas_invalidas") {
+          salida("The exam changed while you were taking it. Reload the training to get the latest version.",
+            "Reload the training", recargarMaterial);
+          return;
+        }
+        const mensajes = { demasiados_intentos: "Too many attempts. Wait a few minutes and try again." };
         mostrarError(aviso, mensajes[resultado.error] || "Couldn't save your exam. Try again in a moment.");
       } catch {
-        mostrarError(aviso, "Couldn't connect. Check your internet and try again.");
+        mostrarError(aviso, "Couldn't connect. Check your internet and try again. Your answers are still here.");
+      } finally {
+        clearTimeout(demora);
+        estadoEnvio.textContent = "";
+        siguiente.removeAttribute("aria-busy");
       }
       enviando = false;
       siguiente.textContent = "Try again";
       siguiente.disabled = anterior.disabled = false;
       for (const opcion of grupo.children) opcion.disabled = false;
       siguiente.focus();
+    }
+    function salida(mensaje, texto, accion) {
+      mostrarError(aviso, mensaje);
+      const ir = elemento("button", texto, "boton principal");
+      ir.addEventListener("click", accion);
+      acciones.replaceChildren(ir);
+      ir.focus();
+    }
+    // Vuelve a pedir el material con el mismo código y abre la última sección, antes del examen.
+    async function recargarMaterial() {
+      const ir = acciones.querySelector("button");
+      ir.disabled = true;
+      ir.setAttribute("aria-busy", "true");
+      try {
+        const material = await getContenido(estado.codigo);
+        if (material.ok) {
+          estado.material = material;
+          mostrarMaterial(material, seccionesMaterial(material).length - 1);
+          return;
+        }
+        if (material.error === "codigo_invalido") {
+          salida("That code isn't valid anymore. Go back to the start and enter this week's code.",
+            "Back to the start", () => volverEntrada.click());
+          return;
+        }
+        mostrarError(aviso, "Couldn't load the training. Try again in a moment.");
+      } catch {
+        mostrarError(aviso, "Couldn't connect. Check your internet and try again.");
+      }
+      ir.disabled = false;
+      ir.removeAttribute("aria-busy");
     }
     // El examen ya se guardó con otras respuestas: este intento no puede reenviarse.
     function mostrarConflicto() {
@@ -545,7 +642,7 @@ function iniciarExamen(preguntas) {
       acciones.append(anterior);
     }
     acciones.append(siguiente);
-    principal.replaceChildren(progreso, titulo, grupo, aviso, acciones);
+    principal.replaceChildren(progreso, titulo, grupo, aviso, acciones, estadoEnvio);
     const rotulo = principal.querySelector("label");
     rotulo.tabIndex = -1;
     rotulo.focus();
@@ -589,7 +686,7 @@ function medidorNota(nota, minima) {
   return { dibujo, avance, vuelta };
 }
 
-function mostrarResultadoDetallado({ nota, aprobado, correctas, total, falladas }) {
+function mostrarResultadoDetallado({ nota, aprobado, correctas, total, falladas }, { volverA = null } = {}) {
   const minima = Number(estado.material?.nota_minima);
   principal.className = "evaluacion resultado resultado-detallado";
   const encabezadoPagina = elemento("h1", "Your results", "titulo-resultado");
@@ -642,6 +739,7 @@ function mostrarResultadoDetallado({ nota, aprobado, correctas, total, falladas 
     const lista = elemento("ol", "", "revision tarjetas-fallo");
     falladas.forEach((fallo, posicion) => {
       const item = elemento("li", "", "tarjeta-fallo");
+      item.dataset.id = fallo.id;
       const cabeza = elemento("div", "", "cabeza-fallo");
       cabeza.append(elemento("span", String(posicion + 1), "numero-fallo"), elemento("h3", fallo.pregunta, "pregunta"));
       const detalle = elemento("dl");
@@ -653,7 +751,7 @@ function mostrarResultadoDetallado({ nota, aprobado, correctas, total, falladas 
       if (fallo.seccion && indice >= 0) {
         const repasar = elemento("button", `Review “${titulos[indice]}”`, "boton secundario ir-seccion");
         repasar.prepend(icono("book-open"));
-        repasar.addEventListener("click", () => mostrarMaterial(estado.material, indice));
+        repasar.addEventListener("click", () => mostrarMaterial(estado.material, indice, { repaso: fallo.id }));
         item.append(repasar);
       }
       lista.append(item);
@@ -680,6 +778,7 @@ function mostrarResultadoDetallado({ nota, aprobado, correctas, total, falladas 
   volver.addEventListener("click", () => mostrarMaterial(estado.material, 0));
   acciones.append(volver);
   volverEntrada.hidden = false;
+  if (volverA !== null && regresarAFallo(volverA)) return;
   titulo.focus();
   window.scrollTo(0, 0);
 
@@ -703,8 +802,19 @@ function mostrarResultadoDetallado({ nota, aprobado, correctas, total, falladas 
   }
 }
 
-function mostrarResultado(datos) {
-  if (resultadoDetallado) return mostrarResultadoDetallado(datos);
+// Al volver de repasar una sección: la pregunta de la que se salió queda a la vista y con el foco.
+function regresarAFallo(id) {
+  const tarjeta = [...principal.querySelectorAll(".revision li")].find(item => item.dataset.id === id);
+  if (!tarjeta) return false;
+  tarjeta.scrollIntoView({ block: "center" });
+  (tarjeta.querySelector(".ir-seccion") || tarjeta).focus({ preventScroll: true });
+  return true;
+}
+
+function mostrarResultado(datos, opciones = {}) {
+  estado.ultimoResultado = datos;
+  if (resultadoDetallado) return mostrarResultadoDetallado(datos, opciones);
+  const { volverA = null } = opciones;
   const { nota, aprobado, correctas, total, falladas } = datos;
   principal.className = "evaluacion resultado";
   const resumen = elemento("div", "", "resumen-resultado");
@@ -729,23 +839,13 @@ function mostrarResultado(datos) {
   principal.replaceChildren(encabezadoPagina, resumen);
   // "Your results" ya titula la pantalla; la nota se anuncia con su aria-label.
   resumen.append(titulo, veredicto, conteo);
-  if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
-    const inicio = performance.now();
-    function contar(ahora) {
-      if (!cifra.isConnected) return;
-      const avance = Math.max(0, Math.min(1, (ahora - inicio) / 600));
-      cifra.textContent = Math.round(avance * nota) + "%";
-      if (avance < 1) requestAnimationFrame(contar);
-    }
-    cifra.textContent = "0%";
-    requestAnimationFrame(contar);
-  }
 
   if (falladas.length) {
     const titulos = seccionesMaterial(estado.material).map(seccion => seccion.titulo);
     const lista = elemento("ul", "", "revision");
     for (const fallo of falladas) {
       const item = elemento("li");
+      item.dataset.id = fallo.id;
       item.append(elemento("h3", fallo.pregunta, "pregunta"));
       const detalle = elemento("dl");
       detalle.append(lineaRevision("You answered", fallo.tu_respuesta, "x", "respuesta-dada"));
@@ -761,7 +861,7 @@ function mostrarResultado(datos) {
       if (fallo.seccion && indice >= 0) {
         const repasar = elemento("button", `Review \u201c${titulos[indice]}\u201d`, "boton secundario ir-seccion");
         repasar.prepend(icono("book-open"));
-        repasar.addEventListener("click", () => mostrarMaterial(estado.material, indice));
+        repasar.addEventListener("click", () => mostrarMaterial(estado.material, indice, { repaso: fallo.id }));
         item.append(repasar);
       }
       lista.append(item);
@@ -789,6 +889,7 @@ function mostrarResultado(datos) {
   volver.addEventListener("click", () => mostrarMaterial(estado.material, 0));
   resumen.append(volver);
   volverEntrada.hidden = false;
+  if (volverA !== null && regresarAFallo(volverA)) return;
   titulo.focus();
   window.scrollTo(0, 0);
   // Al aprobar, la nota sube contando una vez. Es solo visual: el lector oye el aria-label.
@@ -818,6 +919,10 @@ entrada.addEventListener("submit", async evento => {
   const longitud = Array.from(vendedor).length;
   if (longitud < 2 || longitud > 40) {
     marcarError(nombre, "Enter your first and last name (2 to 40 characters).");
+    return;
+  }
+  if (!clave) {
+    marcarError(codigo, "Enter this week's code.");
     return;
   }
   boton.disabled = true;

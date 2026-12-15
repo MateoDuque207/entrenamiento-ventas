@@ -358,9 +358,21 @@ function preguntaDisponible_(fila, hoy) {
     limpiarTexto_(fila.id) && limpiarTexto_(fila.pregunta) && limpiarTexto_(fila.a) && limpiarTexto_(fila.b);
 }
 
+// Preguntas activas y vigentes, sin ids repetidos: si dos filas comparten id, vale solo la primera.
+// El GET y la calificación usan esta misma lista, así cada respuesta corresponde a una sola pregunta.
+function preguntasActivas_(filas, hoy) {
+  const vistos = new Set();
+  return filas.filter(fila => {
+    if (!preguntaDisponible_(fila, hoy)) return false;
+    const id = limpiarTexto_(fila.id);
+    if (vistos.has(id)) return false;
+    vistos.add(id);
+    return true;
+  });
+}
+
 function publicarPreguntas_(filas, hoy) {
-  return filas
-    .filter(fila => preguntaDisponible_(fila, hoy))
+  return preguntasActivas_(filas, hoy)
     .map(fila => ({
       id: limpiarTexto_(fila.id),
       tema: limpiarTexto_(fila.tema),
@@ -411,7 +423,7 @@ function gradeExam(preguntas, respuestas, config) {
   const detalle = [];
   const falladas = [];
   const mostrar = limpiarTexto_(config.mostrar_respuestas).toUpperCase() === 'SI';
-  for (const fila of preguntas.filter(fila => preguntaDisponible_(fila, config.hoy))) {
+  for (const fila of preguntasActivas_(preguntas, config.hoy)) {
     const id = limpiarTexto_(fila.id);
     const respuesta = respuestas[id];
     const correcta = limpiarTexto_(fila.correcta).toUpperCase();
@@ -517,7 +529,7 @@ function procesarEnvio_(envio) {
   const zonaLibro = libro.getSpreadsheetTimeZone();
   const hoy = Utilities.formatDate(fecha, zonaLibro, 'yyyy-MM-dd');
   const preguntas = leerConFechas_('Preguntas', zonaLibro);
-  const activas = preguntas.filter(fila => preguntaDisponible_(fila, hoy)).length;
+  const activas = preguntasActivas_(preguntas, hoy).length;
   if (Object.keys(respuestas).length > activas + MAX_CLAVES_EXTRA) {
     return { ok: false, error: 'respuestas_invalidas' };
   }

@@ -427,7 +427,9 @@ function puertas(filas) {
 
 // Tablero 2×2: cada respuesta del ejercicio enciende su letra.
 function tablero(filas) {
-  const acronimo = lineasDe(bloque(filas, "acronimo")).map(campos).slice(0, 4);
+  // Solo las líneas con letra y palabra: una fila incompleta no rompe el tablero.
+  const acronimo = lineasDe(bloque(filas, "acronimo")).map(campos).filter(([letra, palabra]) => letra && palabra).slice(0, 4);
+  if (!acronimo.length) return [null, null];
   const tabla = crear("div", "", "tablero-lamina");
   const celdas = new Map();
   for (const [letra, palabra] of acronimo) {
@@ -478,28 +480,59 @@ function curva(filas) {
   })];
 }
 
-// Diana: la fórmula, de afuera hacia adentro, y la flecha en el centro.
+// Diana: la fórmula, de afuera hacia adentro, y la flecha en el centro. Si la sección tiene el
+// ejercicio de ordenar, los pasos se ven como "?" hasta resolverlo, para no regalar la respuesta.
 function diana(filas) {
-  const pasos = lineasDe(bloque(filas, "ordenar")).slice(0, 4);
-  const dibujo = escena("Target: " + (pasos.join(", ") || "the impulse"));
+  const pasos = lineasDe(bloque(filas, "ordenar")).map(linea => campos(linea)[0]).filter(Boolean).slice(0, 4);
+  const conEjercicio = pasos.length > 0;
+  const dibujo = escena(conEjercicio ? "Target: put the steps below in order to reveal them on the target" : "Target");
   const cx = 92;
   const cy = 124;
   const radios = [80, 59, 38, 17];
   const clases = ["relleno-blanco sombra", "relleno-palido", "relleno-claro", "relleno-oro"];
   radios.forEach((r, i) => svg("circle", { cx, cy, r, class: clases[i] }, dibujo));
+  const reveladas = [];
+  const ocultas = [];
   pasos.forEach((paso, i) => {
     const y = 48 + i * 50;
     const r = radios[i] - 10;
     const [px, py] = [cx + r * 0.82, cy - r * 0.58 + i * 12 - 6];
-    const { izquierda } = pastilla(recortar(paso, 20), 310, y, dibujo, { clase: i === pasos.length - 1 ? "pastilla oro" : "pastilla", px: 12.5, alinear: "end" });
-    svg("path", { d: `M ${izquierda} ${y} L ${px} ${py}`, class: "trazo-blanco fino" }, dibujo);
+    const clase = i === pasos.length - 1 ? "pastilla oro" : "pastilla";
+    const real = pastilla(recortar(paso, 20), 310, y, dibujo, { clase, px: 12.5, alinear: "end" });
+    const pista = pastilla(String(i + 1) + "  ?", 310, y, dibujo, { clase, px: 12.5, alinear: "end" });
+    real.grupo.classList.add("oculta");
+    reveladas.push(real.grupo);
+    ocultas.push(pista.grupo);
+    const linea = svg("path", { d: `M ${pista.izquierda} ${y} L ${px} ${py}`, class: "trazo-blanco fino" }, dibujo);
+    linea.dataset.real = real.izquierda;
+    linea.dataset.pista = pista.izquierda;
+    reveladas.push(linea);
     svg("circle", { cx: px, cy: py, r: 3.5, class: "relleno-oscuro" }, dibujo);
   });
   // Flecha clavada en el centro.
   svg("line", { x1: cx, y1: cy, x2: cx - 62, y2: cy - 92, class: "flecha-diana" }, dibujo);
   svg("path", { d: `M ${cx - 62} ${cy - 92} l -4 -14 l 10 6 z M ${cx - 62} ${cy - 92} l -14 -4 l 6 10 z`, class: "relleno-oscuro" }, dibujo);
+  const mostrar = visible => {
+    for (const grupo of ocultas) grupo.classList.toggle("oculta", visible);
+    for (const nodo of reveladas) {
+      // La línea guía arranca en el borde de la pastilla que esté a la vista.
+      if (nodo.tagName === "path") {
+        nodo.setAttribute("d", nodo.getAttribute("d").replace(/^M [\d.]+ /, `M ${visible ? nodo.dataset.real : nodo.dataset.pista} `));
+      } else nodo.classList.toggle("oculta", !visible);
+    }
+  };
   const recordatorio = lineasDe(bloque(filas, "pasos")).map(campos).find(([titulo]) => /timing/i.test(titulo));
-  return [dibujo, pie(bloque(filas, "ordenar") ? "Hit it in this order" : "", recordatorio?.[1] ? recortar(recordatorio[1], 90) : "")];
+  const nota = pie(conEjercicio ? "Put the steps in order to reveal them" : "", recordatorio?.[1] ? recortar(recordatorio[1], 90) : "");
+  return [dibujo, nota, raiz => escuchar(raiz, ({ tipo, correcto, reinicio }) => {
+    if (tipo !== "ordenar") return;
+    if (correcto) {
+      mostrar(true);
+      nota.querySelector("strong").textContent = "That's the formula";
+    } else if (reinicio) {
+      mostrar(false);
+      nota.querySelector("strong").textContent = "Put the steps in order to reveal them";
+    }
+  })];
 }
 
 // Semana de trabajo: los primeros días cubren los gastos y los últimos son ahorro.
@@ -600,10 +633,19 @@ const DIBUJOS = {
   "party-popper": fiesta,
 };
 
+// La lámina es opcional: si el contenido de la sección no alcanza para dibujarla, no se muestra.
+// Nunca debe impedir leer la sección.
 export function lamina(nombre, filas) {
   if (!nombre) return null;
   const dibujar = DIBUJOS[nombre] || (lista => simbolo(nombre, lista));
-  const [dibujo, nota, conectar] = dibujar(filas);
+  let dibujo, nota, conectar;
+  try {
+    [dibujo, nota, conectar] = dibujar(filas);
+  } catch (error) {
+    console.warn("Lámina omitida:", nombre, error);
+    return null;
+  }
+  if (!dibujo) return null;
   const raiz = crear("aside", "", "lamina");
   raiz.setAttribute("aria-label", "Illustration");
   const marco = crear("div", "", "escena");

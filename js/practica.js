@@ -145,9 +145,22 @@ export function clasificar(lineas) {
   return raiz;
 }
 
+// Orden mezclado de n pasos, distinto del correcto cuando hay más de uno. Termina siempre:
+// baraja una vez y, si quedó igual, intercambia los dos primeros.
+export function mezclaDistinta(n, aleatorio = Math.random) {
+  const indices = Array.from({ length: n }, (_, i) => i);
+  for (let i = n - 1; i > 0; i--) {
+    const j = Math.floor(aleatorio() * (i + 1));
+    [indices[i], indices[j]] = [indices[j], indices[i]];
+  }
+  if (n > 1 && indices.every((valor, i) => valor === i)) [indices[0], indices[1]] = [indices[1], indices[0]];
+  return indices;
+}
+
 // ordenar: las líneas vienen en el orden correcto ("título | detalle"); se muestran mezcladas.
+// Cada paso se identifica por su posición, así dos pasos con el mismo texto no se confunden.
 export function ordenar(lineas) {
-  const pasos = lineas.map(fila => campos(fila)[0]).filter(Boolean);
+  const pasos = lineas.map(fila => campos(fila)[0]).filter(Boolean).map((titulo, id) => ({ id, titulo }));
   const raiz = marco("ordenar", "Tap the steps in the right order.");
   const elegidos = crear("ol", "", "orden-elegido");
   const banco = crear("div", "", "banco-orden");
@@ -156,14 +169,12 @@ export function ordenar(lineas) {
   raiz.append(elegidos, banco, estado);
   let orden = [];
 
-  function empezar() {
-    let mezcla = barajar(pasos);
-    if (pasos.length > 1) while (mezcla.every((paso, i) => paso === pasos[i])) mezcla = barajar(pasos);
+  function empezar(enfocar = false) {
     orden = [];
-    pintar(mezcla);
+    pintar(mezclaDistinta(pasos.length).map(i => pasos[i]), enfocar ? () => banco.querySelector("button") : null);
   }
 
-  function pintar(mezcla) {
+  function pintar(mezcla, foco = null) {
     elegidos.replaceChildren();
     banco.replaceChildren();
     estado.replaceChildren();
@@ -171,21 +182,21 @@ export function ordenar(lineas) {
       const item = crear("li");
       const quitar = crear("button", "", "paso-elegido");
       quitar.type = "button";
-      quitar.append(crear("span", String(i + 1).padStart(2, "0"), "numero-paso"), crear("span", paso));
-      quitar.setAttribute("aria-label", `${i + 1}. ${paso}. Tap to remove`);
+      quitar.append(crear("span", String(i + 1).padStart(2, "0"), "numero-paso"), crear("span", paso.titulo));
+      quitar.setAttribute("aria-label", `${i + 1}. ${paso.titulo}. Tap to remove`);
       quitar.addEventListener("click", () => {
         orden.splice(i, 1);
-        pintar(mezcla);
+        // El foco pasa al paso que quedó en ese lugar, o al anterior, o al banco.
+        pintar(mezcla, () => elegidos.children[Math.min(i, orden.length - 1)]?.firstElementChild || banco.querySelector("button"));
       });
       item.append(quitar);
       elegidos.append(item);
     }
     for (const paso of mezcla.filter(paso => !orden.includes(paso))) {
-      const poner = boton(paso, "secundario");
+      const poner = boton(paso.titulo, "secundario");
       poner.addEventListener("click", () => {
         orden.push(paso);
-        pintar(mezcla);
-        (banco.querySelector("button") || estado.querySelector("button"))?.focus();
+        pintar(mezcla, () => banco.querySelector("button") || estado.querySelector("button"));
       });
       banco.append(poner);
     }
@@ -195,12 +206,14 @@ export function ordenar(lineas) {
       revisar.addEventListener("click", () => corregir(mezcla));
       estado.append(revisar);
     }
+    foco?.()?.focus();
   }
 
   function corregir(mezcla) {
     let bien = 0;
     for (const [i, item] of Array.from(elegidos.children).entries()) {
-      const acierto = orden[i] === pasos[i];
+      // Se compara el texto: dos pasos iguales pueden ir en cualquiera de sus lugares.
+      const acierto = orden[i].titulo === pasos[i].titulo;
       if (acierto) bien++;
       const paso = item.firstElementChild;
       paso.disabled = true;
@@ -208,15 +221,20 @@ export function ordenar(lineas) {
       paso.append(icono(acierto ? "check" : "x"));
     }
     const todo = bien === pasos.length;
+    avisar({ tipo: "ordenar", correcto: todo });
     estado.replaceChildren(aviso(todo, todo ? "Perfect order." : `${bien} of ${pasos.length} in the right place.`));
     if (!todo) {
       const respuesta = crear("ol", "", "respuesta-orden");
-      for (const paso of pasos) respuesta.append(crear("li", paso));
+      for (const paso of pasos) respuesta.append(crear("li", paso.titulo));
       estado.append(crear("p", "The right order:", "rotulo-respuesta"), respuesta);
     }
     const otra = boton("Try again", "secundario");
-    otra.addEventListener("click", empezar);
+    otra.addEventListener("click", () => {
+      avisar({ tipo: "ordenar", reinicio: true });
+      empezar(true);
+    });
     estado.append(otra);
+    otra.focus();
     void mezcla;
   }
 
