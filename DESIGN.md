@@ -317,6 +317,10 @@ Cada sección con `icono` lleva una lámina: una escena propia en SVG (lienzo de
 
 A pedido del cliente (14 de diciembre de 2026), la versión AT&T se permite profundidad que el resto del documento prohíbe: sombras suaves en las láminas, en el resultado y en las tarjetas de repaso, la trama de puntos y un brillo radial en los paneles de marca. Todo está acotado con `html[data-marca="att"]`; Verizon no cambia.
 
+### Portada de AT&T
+
+El panel azul lleva, bajo el título, una escena de calle en el estilo de las láminas: casas, una puerta abierta con luz, el vendedor en oro y una burbuja «Yes!». Debajo va el camino de tres pasos: íconos en círculos blancos unidos por una línea punteada, con el último en oro. El formulario es una tarjeta blanca con sombra que en móvil se monta sobre el borde del panel y en escritorio flota sobre un fondo #EDF3FA. El botón de entrada es azul. La burbuja aparece una vez al cargar, salvo con `prefers-reduced-motion`.
+
 ### Resultado detallado (AT&T)
 
 - Resumen: medidor circular con la nota en el centro y la nota mínima como una marca sobre el anillo. Si aprueba, el panel es de `--rojo` con el texto blanco y la marca en oro. Si no aprueba, el panel es blanco con el anillo en `--rojo`.

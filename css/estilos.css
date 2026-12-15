@@ -891,3 +891,53 @@ html[data-marca="att"] .resultado-detallado .tarjeta-fallo { box-shadow: 0 10px 
   .resumen-resultado.celebrar .cifra-medidor { animation: celebrarNota 480ms var(--curva) 1; }
 }
 .aprobado .acciones-resultado .boton.secundario:hover { background: rgb(255 255 255 / .12); }
+
+/* Portada de AT&T: escena de calle, camino de tres pasos y tarjeta de acceso. Verizon no cambia. */
+html[data-marca="att"] .presentacion {
+  --l-fondo: var(--rojo); --l-oscuro: #002B5C; --l-claro: #009FDB; --l-palido: #B9DDF6; --l-oro: #FFC52E; --l-blanco: #FFFFFF;
+  padding-bottom: var(--e-8);
+  background-image: radial-gradient(circle at 1px 1px, rgb(255 255 255 / .14) 1px, transparent 1.6px), radial-gradient(70% 60% at 85% 10%, rgb(255 255 255 / .2), transparent 70%);
+  background-size: 16px 16px, auto;
+}
+.escena-portada { display: block; width: 100%; max-width: 34rem; margin-top: var(--e-5); }
+.camino { position: relative; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: var(--e-5) 0 0; padding: 0; list-style: none; max-width: 34rem; }
+.camino::before { content: ""; position: absolute; top: 22px; left: calc(100% / 6); right: calc(100% / 6); border-top: 2px dashed rgb(255 255 255 / .55); }
+.camino li { position: relative; display: grid; justify-items: center; gap: var(--e-2); text-align: center; font-size: 14px; font-weight: 700; line-height: 1.2; }
+.paso-icono { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--papel); color: var(--rojo); }
+.camino li:last-child .paso-icono { background: var(--l-oro); color: var(--l-oscuro); }
+.paso-icono .ico { width: 22px; height: 22px; }
+html[data-marca="att"] .panel-acceso {
+  position: relative; align-self: start; margin: calc(-1 * var(--e-7)) var(--e-4) var(--e-6); padding: var(--e-5);
+  border-radius: 16px; background: var(--papel);
+  box-shadow: 0 1px 2px rgb(0 30 70 / .08), 0 20px 40px -20px rgb(0 30 70 / .45);
+}
+html[data-marca="att"] #entrada .boton.principal { background: var(--rojo); border-color: var(--rojo); color: var(--papel); }
+html[data-marca="att"] #entrada .boton.principal:hover { background: var(--rojo-hover); border-color: var(--rojo-hover); }
+html[data-marca="att"] #entrada .boton[aria-busy="true"] { color: var(--papel); }
+html[data-marca="att"] .campo input:focus-visible { border-color: var(--rojo); box-shadow: inset 0 0 0 1px var(--rojo); }
+
+@media (min-width: 600px) {
+  html[data-marca="att"] .panel-acceso { margin-inline: var(--e-5); padding: var(--e-6); }
+  .camino li { font-size: 15px; }
+}
+
+@media (min-width: 1024px) {
+  html[data-marca="att"] .portada { background: #EDF3FA; }
+  html[data-marca="att"] .presentacion { padding: var(--e-7); }
+  html[data-marca="att"] .presentacion .titulo-entrada { margin-top: 0; font-size: clamp(56px, 5.4vw, 104px); }
+  html[data-marca="att"] .presentacion p { font-size: 22px; max-width: 32ch; }
+  .escena-portada { width: min(100%, 46rem, (100svh - 31rem) * 2.18); max-width: none; margin-top: auto; }
+  .camino { width: min(100%, 46rem, (100svh - 31rem) * 2.18); max-width: none; margin-top: var(--e-6); }
+  .camino::before { top: 26px; }
+  .paso-icono { width: 52px; height: 52px; }
+  .paso-icono .ico { width: 24px; height: 24px; }
+  html[data-marca="att"] .panel-acceso { align-self: center; justify-self: center; width: min(100% - 2 * var(--e-7), 32rem); margin: var(--e-7); padding: var(--e-7) var(--e-6); }
+}
+
+@keyframes decirSi { from { opacity: 0; transform: translateY(8px) scale(.85); } }
+@media (prefers-reduced-motion: no-preference) {
+  .escena-portada .burbuja-si { transform-box: fill-box; transform-origin: 30% 100%; animation: decirSi 360ms var(--curva) 450ms backwards; }
+}
+@media (min-width: 1800px) {
+  .escena-portada, .camino { width: min(100%, 56rem, (100svh - 31rem) * 2.18); }
+}
