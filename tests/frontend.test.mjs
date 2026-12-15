@@ -43,3 +43,43 @@ test('calculadora: lee escalones de pago y calcula clientes por semana', async (
   assert.equal(clientesNecesarios(500, leerEscalones(['# 1-2 | 100'])), null);
   assert.equal(clientesNecesarios(500, []), null);
 });
+
+test('calculadora: montos estrictos, sin negativos ni comas decimales', async () => {
+  const { leerMonto } = await import('../js/bloques.js');
+  for (const [texto, valor] of [['', 0], ['1,200', 1200], ['$950', 950], ['80.5', 80.5], ['1,200.50', 1200.5], ['USD 40', 40], ['0', 0]]) {
+    assert.equal(leerMonto(texto), valor, texto);
+  }
+  for (const texto of ['12,50', '-10', 'abc', '1,20', '$-5', '1.2.3']) assert.equal(leerMonto(texto), null, texto);
+});
+
+test('calculadora: omite escalones que se cruzan o siguen a uno abierto y no recomienda negativos', async () => {
+  const { leerEscalones, clientesNecesarios } = await import('../js/bloques.js');
+  const cruzados = leerEscalones(['# 1-5 | 100', '# 4+ | 110']);
+  assert.deepEqual(cruzados.map(({ desde, hasta }) => [desde, hasta]), [[1, 5]]);
+  const plan = clientesNecesarios(2000 * 12 / 52, cruzados);
+  assert.equal(plan.clientes, 5);
+  assert.equal(plan.siguiente, null);
+  assert.deepEqual(leerEscalones(['# 1+ | 100', '# 5-8 | 120']).length, 1);
+  assert.deepEqual(leerEscalones(['# 1-4 | -10']), []);
+  // Con centavos y un hueco (sin 5): el pago se conserva y el siguiente nunca es negativo.
+  const conHueco = leerEscalones(['# 1-4 | 150.50', '# 6+ | 200']);
+  assert.equal(conHueco[0].pago, 150.5);
+  for (const semanal of [0, 100, 600, 700, 2000]) {
+    const resultado = clientesNecesarios(semanal, conHueco);
+    if (resultado?.siguiente) assert.ok(resultado.siguiente.faltan > 0, String(semanal));
+  }
+});
+
+test('turno: horas válidas, descanso escrito y llegada antes de medianoche', async () => {
+  const { minutos, horaLlegada, estadoDia } = await import('../js/practica.js');
+  assert.equal(minutos('9:00 AM'), 540);
+  assert.equal(minutos('12:05 AM'), 5);
+  for (const texto of ['13:00 PM', '9:75 AM', '0:30 AM', '9 AM', '']) assert.equal(minutos(texto), null, texto);
+  assert.equal(horaLlegada(minutos('9:00 AM')), '8:45 AM');
+  assert.equal(horaLlegada(minutos('12:05 AM')), '11:50 PM the day before');
+  assert.equal(estadoDia('9:00 AM', '5:00 PM'), 'turno');
+  assert.equal(estadoDia('Off'), 'libre');
+  assert.equal(estadoDia('', ''), 'libre');
+  assert.equal(estadoDia('9:00 AM', ''), 'otro');
+  assert.equal(estadoDia('Training'), 'otro');
+});

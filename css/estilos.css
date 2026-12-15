@@ -519,6 +519,9 @@ tbody tr:nth-child(even) .rotulo { color: var(--tinta); }
 .entrada-dinero .signo { color: var(--tinta-2); margin-right: var(--e-1); }
 .entrada-dinero input { width: 100%; min-width: 0; border: 0; padding: 0; background: transparent; font: 500 1.0625rem/1 var(--fuente-texto); font-variant-numeric: tabular-nums; text-align: right; }
 .entrada-dinero input:focus { outline: none; }
+.error-calculo { display: block; margin-top: var(--e-1); color: var(--error); font-size: 14px; font-weight: 600; }
+.error-calculo[hidden] { display: none; }
+.entrada-dinero:has(input[aria-invalid]) { border-color: var(--error); }
 .lado-calculo { display: grid; gap: var(--e-4); align-content: start; }
 .lado-calculo .pago { border-bottom: 0; padding: var(--e-4); background: var(--niebla); border-radius: var(--r-tarjeta); }
 .resultado-calculo { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: var(--e-4); }
@@ -556,7 +559,8 @@ tbody tr:nth-child(even) .rotulo { color: var(--tinta); }
 .estado-practica { display: grid; gap: var(--e-3); justify-items: start; }
 .estado-practica:empty { display: none; }
 .aviso-practica { display: flex; gap: var(--e-2); align-items: center; font-weight: 700; }
-.aviso-practica.acierto, .aviso-practica.acierto .ico { color: var(--exito); }
+.aviso-practica.acierto { color: var(--tinta); }
+.aviso-practica.acierto .ico { color: var(--exito); }
 .aviso-practica.fallo, .aviso-practica.fallo .ico { color: var(--error); }
 .porque-practica { color: var(--tinta); }
 .botones-practica { display: flex; flex-wrap: wrap; gap: var(--e-3); }
@@ -565,6 +569,7 @@ tbody tr:nth-child(even) .rotulo { color: var(--tinta); }
 .elegida-mal { border-color: var(--error) !important; outline: 1px solid var(--error); outline-offset: -2px; }
 .practica .ico-check { color: var(--exito); }
 .practica .ico-x { color: var(--error); }
+.marca-correcta { display: inline-flex; flex: none; gap: 4px; align-items: center; font-size: 14px; font-weight: 700; color: var(--tinta); }
 .practica .boton.principal .ico-check { color: inherit; }
 
 /* Tarjetas que se voltean */
@@ -834,6 +839,9 @@ html[data-marca="att"] .resultado-detallado .resumen-resultado { box-shadow: 0 1
 .aprobado .pista-anillo { stroke: rgb(255 255 255 / .2); }
 .aprobado .avance-anillo { stroke: var(--papel); }
 .aprobado .marca-minima { stroke: #FFC52E; stroke-width: 4; }
+/* Debajo de la marca dorada va un trazo oscuro: así se distingue del arco blanco. */
+.marca-minima-fondo { stroke: transparent; stroke-width: 0; stroke-linecap: round; }
+.aprobado .marca-minima-fondo { stroke: #001E42; stroke-width: 8; }
 .centro-medidor { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: var(--e-1); }
 .resultado-detallado .cifra-medidor { margin: 0; font: 800 56px/1 var(--fuente-titulo); letter-spacing: -.04em; font-variant-numeric: tabular-nums; }
 .resultado-detallado .cifra-medidor.tres-cifras { font-size: 46px; }
@@ -929,6 +937,27 @@ html[data-marca="att"] .chips{justify-content:start;flex-wrap:wrap;margin-top:va
 html[data-marca="att"] .chips li{padding:10px 16px;font-size:16px}html[data-marca="att"] .chips .ico{width:20px;height:20px}
 html[data-marca="att"] .telefono{grid-column:2;grid-row:3;align-self:center;justify-self:center;margin:0;width:min(100%,44rem,(100svh - 15rem) * .95)}
 html[data-marca="att"] .panel-acceso{align-self:center}
+}
+
+/* Portada de AT&T en celular y tableta: el teléfono va al lado del texto para que el formulario
+   quepa en la primera pantalla; las pastillas quedan debajo, con aire antes de la tarjeta. */
+@media (max-width: 1023px) {
+  html[data-marca="att"] .presentacion { display: grid; grid-template-columns: minmax(0, 1fr) 9rem; column-gap: var(--e-2); padding-bottom: calc(var(--e-7) + var(--e-6)); }
+  html[data-marca="att"] .marcador, html[data-marca="att"] .presentacion .titulo-entrada { grid-column: 1 / -1; }
+  html[data-marca="att"] .texto-c { display: contents; }
+  html[data-marca="att"] .texto-c p { grid-column: 1; grid-row: 3; align-self: center; font-size: 17px; }
+  html[data-marca="att"] .chips { grid-column: 1 / -1; grid-row: 4; justify-content: start; margin-top: var(--e-5); }
+  html[data-marca="att"] .telefono { grid-column: 2; grid-row: 3; align-self: center; width: calc(100% + var(--e-4)); margin: var(--e-2) calc(-1 * var(--e-4)) 0 0; }
+}
+@media (600px <= width < 1024px) {
+  html[data-marca="att"] .presentacion { grid-template-columns: minmax(0, 1fr) 15rem; column-gap: var(--e-5); align-content: start; }
+  html[data-marca="att"] .texto-c p { font-size: 20px; max-width: 26ch; }
+  html[data-marca="att"] .telefono { width: 100%; margin: 0; }
+  html[data-marca="att"] #entrada { max-width: 30rem; margin-inline: auto; }
+}
+@media (max-width: 359px) {
+  html[data-marca="att"] .presentacion { grid-template-columns: minmax(0, 1fr) 7.5rem; }
+  html[data-marca="att"] .texto-c p { font-size: 16px; }
 }
 
 /* Que ninguna palabra se parta: en pantallas muy angostas el título baja un punto y,
@@ -1049,6 +1078,7 @@ html[data-marca="att"] .pago-escalones { background: #EDF3FA; border-radius: 12p
   html[data-marca="att"] .tarjeta-fallo:nth-child(2) { --n: 1; }
   html[data-marca="att"] .tarjeta-fallo:nth-child(3) { --n: 2; }
   html[data-marca="att"] .tarjeta-fallo:nth-child(4) { --n: 3; }
+  html[data-marca="att"] .sin-entrada :is(.cifras-resultado li, .tarjeta-fallo), .sin-entrada.evaluacion > * { animation: none; }
   html[data-marca="att"] .tarjeta-fallo:nth-child(n + 5) { --n: 4; }
   html[data-marca="att"] .antes-examen { animation: attEntrar 420ms var(--curva) 150ms backwards; }
 }
@@ -1064,11 +1094,16 @@ html[data-marca="att"] .pago-escalones { background: #EDF3FA; border-radius: 12p
   html[data-marca="att"] .tarjeta-riel { border-color: transparent; box-shadow: 0 1px 2px rgb(0 30 70 / .08), 0 12px 28px -18px rgb(0 30 70 / .35); }
   .titulo-riel { margin: 0 0 var(--e-3); font: 800 13px/1.2 var(--fuente-titulo); color: var(--rojo); }
   .lista-riel { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
-  .lista-riel button { display: block; width: 100%; min-height: 40px; padding: 8px 0 8px 14px; border: 0; border-left: 2px solid var(--filete); background: none; color: var(--tinta-2); font: 600 15px/1.3 var(--fuente-texto); text-align: left; cursor: pointer; }
+  .lista-riel button { display: block; width: 100%; min-height: 48px; padding: 8px 0 8px 14px; border: 0; border-left: 2px solid var(--filete); background: none; color: var(--tinta-2); font: 600 15px/1.3 var(--fuente-texto); text-align: left; cursor: pointer; }
   .lista-riel button:hover { color: var(--tinta); border-left-color: var(--filete-fuerte); }
   .lista-riel button[aria-current="true"] { border-left-color: var(--rojo); color: var(--tinta); }
   .nombre-riel { margin: 0 0 var(--e-4); font: 800 1.25rem/1.25 var(--fuente-titulo); letter-spacing: -.01em; }
   .siguiente-riel .boton { width: auto; min-width: 0; }
+  /* La columna cabe en la ventana: la escena se achica según la altura disponible y, si la
+     sección tiene muchos temas, la lista se desplaza por dentro. Temas y acción quedan a la vista. */
+  .con-lamina > .riel-seccion { max-height: calc(100svh - var(--alto-cabecera) - 2 * var(--e-6)); }
+  .riel-seccion > .lamina .escena svg { display: block; max-height: max(9rem, 100svh - 36rem); width: auto; max-width: 100%; margin-inline: auto; }
+  .lista-riel { max-height: 15rem; overflow-y: auto; overscroll-behavior: contain; }
 }
 /* Pantallas muy anchas: todo crece un poco en lugar de dejar el espacio vacío. */
 @media (min-width: 2200px) {
@@ -1101,6 +1136,8 @@ html[data-marca="att"] .evaluacion.examen { padding-top: 0; }
 .segmentos li { flex: 1; height: 6px; border-radius: 3px; background: rgb(255 255 255 / .2); }
 .segmentos li.hecho { background: var(--papel); }
 .segmentos li.actual { background: #FFC52E; }
+.segmentos.continua { display: block; height: 6px; border-radius: 3px; background: rgb(255 255 255 / .2); }
+.segmentos.continua li { height: 100%; }
 html[data-marca="att"] .examen > :is(h1.pregunta, .opciones, .error, .navegacion, .aviso-carga) { max-width: 840px; margin-inline: auto; padding-inline: var(--e-5); box-sizing: content-box; }
 html[data-marca="att"] .examen > h1.pregunta { margin-top: calc(-1 * var(--e-8)); padding: var(--e-6) var(--e-5) var(--e-3); border-radius: 16px 16px 0 0; background: var(--papel); }
 html[data-marca="att"] .examen .opcion { border: 1.5px solid var(--filete); border-radius: 12px; }
@@ -1127,7 +1164,7 @@ html[data-marca="att"] .examen .navegacion .principal:not(:disabled):hover { bac
   }
 }
 .mapa-examen { list-style: none; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--e-2); margin: 0; padding: 0; }
-.mapa-examen button { width: 100%; min-height: 44px; border: 1.5px solid var(--filete); border-radius: 10px; background: var(--papel); color: var(--tinta-2); font: 700 15px var(--fuente-texto); font-variant-numeric: tabular-nums; cursor: pointer; }
+.mapa-examen button { width: 100%; min-height: 48px; border: 1.5px solid var(--filete); border-radius: 10px; background: var(--papel); color: var(--tinta-2); font: 700 15px var(--fuente-texto); font-variant-numeric: tabular-nums; cursor: pointer; }
 .mapa-examen button:not(:disabled):hover { border-color: var(--rojo); color: var(--tinta); }
 .mapa-examen button.hecho { border-color: var(--rojo); background: var(--rojo); color: var(--papel); }
 .mapa-examen button.actual { border: 2px solid var(--rojo); color: var(--tinta); }
@@ -1144,4 +1181,18 @@ html[data-marca="att"] .examen .navegacion .principal:not(:disabled):hover { bac
   html[data-marca="att"] .examen .opcion .letra { width: 44px; height: 44px; }
   html[data-marca="att"] .numero-pregunta strong { font-size: 72px; }
   html[data-marca="att"] .mapa-examen button { min-height: 52px; font-size: 17px; }
+}
+
+/* Examen de AT&T: la pregunta recibe el foco al avanzar; con teclado se ve el contorno. */
+html[data-marca="att"] .examen h1.pregunta:focus-visible { outline: 2px solid var(--azul, #0057B8); outline-offset: 6px; border-radius: 4px; }
+
+/* Resultado de AT&T en pantallas muy anchas: la composición de dos columnas crece con la escala
+   del material, sin alargar las líneas de lectura. */
+@media (min-width: 2200px) {
+  html[data-marca="att"] .resultado-detallado:has(.revision-resultado) { grid-template-columns: minmax(24rem, 32rem) minmax(0, 56rem); }
+  html[data-marca="att"] .resultado-detallado .revision-resultado { width: 56rem; }
+  html[data-marca="att"] .resultado-detallado .zona-medidor { width: 18rem; }
+  html[data-marca="att"] .resultado-detallado .cifra-medidor { font-size: 72px; }
+  html[data-marca="att"] .resultado-detallado .tarjeta-fallo .pregunta { font-size: 22px; }
+  html[data-marca="att"] .resultado-detallado .revision dd { font-size: 19px; }
 }

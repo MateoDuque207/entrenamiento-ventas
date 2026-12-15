@@ -115,10 +115,13 @@ function conversacion(lineas) {
   return dialogo;
 }
 
-// Montos escritos por el vendedor: acepta "1,200", "$950" o "80.5". Vacío o inválido cuenta como 0.
-function leerMonto(texto) {
-  const valor = Number(String(texto).replace(/[$,\s]/g, ""));
-  return Number.isFinite(valor) && valor >= 0 ? valor : 0;
+// Montos: acepta "1,200", "$950", "80.5" o "1,200.50". Vacío es 0. Devuelve null si no es un
+// monto válido ("12,50", "-10", "abc"): así nunca se calcula con un número distinto al escrito.
+export function leerMonto(texto) {
+  const limpio = String(texto ?? "").trim().replace(/^\$\s*/, "").replace(/^[A-Z]{3}\s+/, "");
+  if (limpio === "") return 0;
+  if (!/^(\d+|\d{1,3}(,\d{3})+)(\.\d+)?$/.test(limpio)) return null;
+  return Number(limpio.replace(/,/g, ""));
 }
 
 let contadorCalculadora = 0;
@@ -137,12 +140,14 @@ export function formatoMoneda(codigo, decimales) {
 }
 
 // Escalones de pago: "# 1-4 | 150", "# 9+ | 200". Devuelve [{ desde, hasta, pago }] ordenados.
+// Las filas mal escritas, las que se cruzan con otra y las que van después de un "N+" se omiten
+// (con un aviso en la consola para quien edita el Sheet); nunca se inventa una tarifa.
 export function leerEscalones(lineas) {
-  return lineas.filter(linea => linea.startsWith("# "))
+  const leidos = lineas.filter(linea => linea.startsWith("# "))
     .map(linea => {
       const [rango = "", monto = ""] = linea.slice(2).split(" | ").map(parte => parte.trim());
       const partes = /^(\d+)\s*(?:-\s*(\d+)|(\+))?$/.exec(rango);
-      const pago = Number(monto.replace(/[^\d.]/g, ""));
+      const pago = leerMonto(monto);
       if (!partes || !(pago > 0)) return null;
       const desde = Number(partes[1]);
       const hasta = partes[3] ? Infinity : Number(partes[2] ?? partes[1]);
@@ -150,6 +155,26 @@ export function leerEscalones(lineas) {
     })
     .filter(Boolean)
     .sort((a, b) => a.desde - b.desde);
+  const validos = [];
+  for (const escalon of leidos) {
+    const anterior = validos.at(-1);
+    if (anterior && escalon.desde <= anterior.hasta) {
+      console.warn("Escalón omitido: se cruza con el anterior.", escalon);
+      continue;
+    }
+    validos.push(escalon);
+  }
+  return validos;
+}
+
+// Símbolo de la moneda para el prefijo de los campos: "$" con USD, "€" con EUR, o el código.
+export function simboloMoneda(codigo) {
+  try {
+    return new Intl.NumberFormat("en-US", { style: "currency", currency: codigo })
+      .formatToParts(0).find(parte => parte.type === "currency")?.value || codigo;
+  } catch {
+    return codigo || "";
+  }
 }
 
 // Cuántos clientes por semana hacen falta para cubrir `semanal` si el pago por línea depende de
@@ -161,7 +186,9 @@ export function clientesNecesarios(semanal, escalones) {
   for (const [i, escalon] of escalones.entries()) {
     const necesarios = Math.max(escalon.desde, Math.ceil(semanal / escalon.pago));
     if (necesarios <= escalon.hasta) {
-      const siguiente = escalones[i + 1] ? { faltan: escalones[i + 1].desde - necesarios, pago: escalones[i + 1].pago } : null;
+      const proximo = escalones[i + 1];
+      const siguiente = proximo && proximo.desde > necesarios && proximo.pago > escalon.pago
+        ? { faltan: proximo.desde - necesarios, pago: proximo.pago } : null;
       return { clientes: necesarios, pago: escalon.pago, siguiente };
     }
   }
@@ -173,6 +200,8 @@ export function clientesNecesarios(semanal, escalones) {
 function calculadora(lineas, moneda = "USD") {
   const id = "calculo-" + ++contadorCalculadora;
   const formato = { format: formatoMoneda(moneda, 0) };
+  // Pagos con centavos se muestran con centavos: la tabla dice lo mismo que el Sheet.
+  const formatoPago = valor => formatoMoneda(moneda, Number.isInteger(valor) ? 0 : 2)(valor);
   const raiz = elemento("div", "", "calculadora");
   const gastos = elemento("fieldset", "", "gastos");
   gastos.append(elemento("legend", "Your monthly expenses"));
@@ -184,8 +213,13 @@ function calculadora(lineas, moneda = "USD") {
     entrada.inputMode = "decimal";
     entrada.autocomplete = "off";
     entrada.placeholder = "0";
-    caja.append(elemento("span", "$", "signo"), entrada);
-    etiqueta.append(elemento("span", rotulo, "rotulo-calculo"), caja);
+    const aviso = elemento("span", "", "error-calculo");
+    aviso.id = `${id}-aviso-${campos.length}-${clase || "gasto"}`;
+    aviso.hidden = true;
+    entrada.setAttribute("aria-describedby", aviso.id);
+    caja.append(elemento("span", simboloMoneda(moneda), "signo"), entrada);
+    etiqueta.append(elemento("span", rotulo, "rotulo-calculo"), caja, aviso);
+    entrada.aviso = aviso;
     return [etiqueta, entrada];
   };
   // "~ 50 | Doors to knock weekly" agrega una cifra: activaciones × 50.
@@ -210,14 +244,24 @@ function calculadora(lineas, moneda = "USD") {
     caja.append(elemento("strong", valor), elemento("span", rotulo));
     return caja;
   };
+  // Un campo con un monto inválido lo dice al lado y cuenta como vacío hasta corregirlo.
+  const montoDe = campo => {
+    const valor = leerMonto(campo.value);
+    const malo = valor === null;
+    if (malo) campo.setAttribute("aria-invalid", "true");
+    else campo.removeAttribute("aria-invalid");
+    campo.aviso.hidden = !malo;
+    campo.aviso.textContent = malo ? "Use a number like 1,200 or 80.50." : "";
+    return malo ? 0 : valor;
+  };
   function calcular() {
-    const total = campos.reduce((suma, campo) => suma + leerMonto(campo.value), 0);
+    const total = campos.reduce((suma, campo) => suma + montoDe(campo), 0);
     const semanal = total * 12 / 52;
     if (escalones.length) {
       calcularPorEscalon(total, semanal);
       return;
     }
-    const porActivacion = leerMonto(pago.value);
+    const porActivacion = montoDe(pago);
     const activaciones = porActivacion > 0 ? Math.ceil(semanal / porActivacion) : null;
     salida.replaceChildren(
       cifra(formato.format(total), "Monthly total"),
@@ -238,14 +282,14 @@ function calculadora(lineas, moneda = "USD") {
     if (!total) cifras.push(cifra("—", "Customers needed weekly. Add your expenses."));
     else if (!plan) cifras.push(cifra("—", "Customers needed weekly. Your expenses are above the top level."));
     else {
-      cifras.push(cifra(String(plan.clientes), `Customers needed weekly, at ${formato.format(plan.pago)} per line`));
+      cifras.push(cifra(String(plan.clientes), `Customers needed weekly, at ${formatoPago(plan.pago)} per line`));
       cifras.push(...extras.map(extra => cifra(String(Math.ceil(plan.clientes * extra.factor)), extra.rotulo)));
     }
     salida.replaceChildren(...cifras);
     salida.children[2].classList.add("destacada");
     if (plan?.siguiente && total) {
       const { faltan, pago: mejor } = plan.siguiente;
-      salida.append(elemento("p", `${faltan} more ${faltan === 1 ? "customer" : "customers"} and every line pays ${formato.format(mejor)}.`, "siguiente-escalon"));
+      salida.append(elemento("p", `${faltan} more ${faltan === 1 ? "customer" : "customers"} and every line pays ${formatoPago(mejor)}.`, "siguiente-escalon"));
     }
   }
 
@@ -262,7 +306,7 @@ function calculadora(lineas, moneda = "USD") {
     cabeza.append(filaCabeza);
     for (const { desde, hasta, pago } of escalones) {
       const fila = elemento("tr");
-      fila.append(elemento("td", hasta === Infinity ? `${desde} or more` : desde === hasta ? String(desde) : `${desde} to ${hasta}`), elemento("td", formato.format(pago)));
+      fila.append(elemento("td", hasta === Infinity ? `${desde} or more` : desde === hasta ? String(desde) : `${desde} to ${hasta}`), elemento("td", formatoPago(pago)));
       cuerpo.append(fila);
     }
     tabla.append(cabeza, cuerpo);
@@ -321,10 +365,23 @@ function bloqueContenido(fila, opciones) {
   return bloque;
 }
 
+// Un bloque mal escrito en el Sheet se omite sin tumbar la sección. Si alguno falla, la sección
+// muestra un solo aviso para que el vendedor le avise a su líder.
+function bloqueSeguro(fila, opciones, fallos) {
+  try {
+    return bloqueContenido(fila, opciones);
+  } catch (fallo) {
+    console.warn("Bloque omitido:", fila.tipo, fila.titulo, fallo);
+    fallos.push(fila);
+    return elemento("div", "", "bloque omitido");
+  }
+}
+
 export function bloquesContenido(filas, opciones = {}) {
   const bloques = document.createDocumentFragment();
+  const fallos = [];
   for (let i = 0; i < filas.length; i++) {
-    const bloque = bloqueContenido(filas[i], opciones);
+    const bloque = bloqueSeguro(filas[i], opciones, fallos);
     const tipo = filas[i].tipo;
     const siguiente = filas[i + 1]?.tipo;
     const anterior = filas[i - 1]?.tipo;
@@ -334,7 +391,7 @@ export function bloquesContenido(filas, opciones = {}) {
     if ((tipo === "positivo" && siguiente === "negativo") ||
         (tipo === "negativo" && siguiente === "positivo")) {
       const pareja = elemento("div", "", "pareja");
-      pareja.append(bloque, bloqueContenido(filas[++i], opciones));
+      pareja.append(bloque, bloqueSeguro(filas[++i], opciones, fallos));
       if (anterior === "dialogo") {
         pareja.classList.add("lado");
         bloques.lastChild.append(pareja);
@@ -347,6 +404,12 @@ export function bloquesContenido(filas, opciones = {}) {
       fila.append(bloque);
       bloques.append(fila);
     } else bloques.append(bloque);
+  }
+  for (const vacio of bloques.querySelectorAll(".omitido")) vacio.remove();
+  if (fallos.length) {
+    const aviso = elemento("p", "Part of this section couldn't be shown. Let your team lead know.", "error aviso-omitido");
+    aviso.setAttribute("role", "status");
+    bloques.append(aviso);
   }
   return bloques;
 }

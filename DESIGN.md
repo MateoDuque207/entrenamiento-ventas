@@ -291,6 +291,8 @@ Con la columna `icono` del Sheet, el título de la sección lleva a la derecha u
 
 ### Calculadora
 
+Los montos se leen estrictos: «1,200», «$950», «80.50». Un valor que no es un monto («12,50», «-10») no se calcula: el campo se marca en rojo y dice «Use a number like 1,200 or 80.50.». El prefijo es el símbolo de la moneda de Config. En la tabla de escalones los pagos con centavos se muestran con centavos. Un escalón que se cruza con otro o va después de un «N+» se omite.
+
 Bloque `calculadora`: gastos mensuales a la izquierda (fila de 48 px, rótulo y campo de 9,5 rem) y resultado a la derecha desde 1024 px, fijo al hacer scroll. El resultado son tres cifras de 40 px con filete superior de 2 px; solo la última (activaciones) lleva `--neon`. El campo de lo que se gana por activación va sobre `--niebla`.
 
 ### Bloques de práctica
@@ -331,6 +333,7 @@ A pedido del cliente (14 de diciembre de 2026), la versión AT&T se permite prof
   - El título va a todo el ancho del panel.
   - Debajo, el texto y las pastillas van a la izquierda y el celular a la derecha.
   - El celular crece con el alto de la pantalla.
+- **Por debajo de 1024 px:** el celular va a la derecha del texto (9 rem de ancho; 15 rem desde 600 px; 7,5 rem por debajo de 360 px) y las pastillas pasan debajo, a todo el ancho. Así el formulario completo, con «Enter», cabe en la primera pantalla de un celular de 360 × 780. Entre las pastillas y la tarjeta quedan 32 px.
 - **Formulario:** es una tarjeta blanca con sombra. En móvil se monta sobre el borde del panel. El botón es azul.
 - **Ninguna palabra se parte.** El contenido corta solo entre palabras (`overflow-wrap: break-word`) y las pastillas no se cortan por dentro.
 
@@ -341,6 +344,8 @@ Desde 1440 px, la columna derecha de cada sección con lámina es una guía fija
 - **«In this section»:** los subtítulos de la sección, como botones que llevan a cada uno. El tema a la vista va marcado con una línea de `--rojo`. Solo aparece si hay dos subtítulos o más.
 - **«Up next»:** el nombre de la siguiente sección con su botón. En la última sección dice «Exam» y el botón «Start exam».
 
+La guía cabe siempre en la ventana: la escena se achica con la altura disponible (mínimo 9 rem) y, si la sección tiene muchos temas, la lista se desplaza por dentro (15 rem) y el tema marcado queda a la vista. Los temas miden 48 px de alto.
+
 En AT&T la sección se centra en el espacio disponible. Desde 2200 px todo crece: escala 1,3, sección de 100 rem, columna de 28 rem y bloques de lectura de 52 rem. Por debajo de 1440 px las tarjetas se ocultan y queda solo la lámina bajo el título. Verizon no cambia.
 
 ### Examen de AT&T
@@ -348,7 +353,9 @@ En AT&T la sección se centra en el espacio disponible. Desde 2200 px todo crece
 - **Banda:** arriba va una banda azul noche (#001E42, con trama y brillo celeste), con el número de pregunta en 56 px («4 of 12»), el tema de la pregunta en una pastilla y una barra de 12 segmentos: los respondidos en blanco y el actual en oro. El rótulo y el `progress` nativos siguen dentro de la banda, solo para el lector de pantalla.
 - **Pregunta:** va en una tarjeta blanca que se monta 64 px sobre la banda.
 - **Opciones:** tienen radio de 12 px, la letra en un círculo #EDF3FA y la opción elegida en azul. El botón principal es `--rojo`.
-- **Mapa «Your exam» (desde 1280 px):** va en una columna de 18 rem fija al hacer scroll, con un cuadro por pregunta (las respondidas en azul, la actual con borde), las respondidas y la nota para aprobar. Se puede saltar a cualquier respondida o a la primera sin responder; las siguientes quedan desactivadas para no llegar a «Submit exam» con preguntas en blanco.
+- **Foco:** al cambiar de pregunta, el foco va a la pregunta (h1), que anuncia también «Question N of M». Con teclado se ve un contorno azul.
+- **Exámenes largos:** con más de 24 preguntas, la barra de segmentos pasa a ser una barra continua.
+- **Mapa «Your exam» (desde 1280 px):** solo se construye en escritorio y se desactiva mientras se guarda el examen. Los cuadros miden 48 px. va en una columna de 18 rem fija al hacer scroll, con un cuadro por pregunta (las respondidas en azul, la actual con borde), las respondidas y la nota para aprobar. Se puede saltar a cualquier respondida o a la primera sin responder; las siguientes quedan desactivadas para no llegar a «Submit exam» con preguntas en blanco.
 - **Desde 2200 px:** pregunta de 1080 px y todo más grande.
 
 Verizon conserva el examen clásico.
@@ -369,4 +376,8 @@ El ícono de carga gira dentro de un `span` para que lo anime el compositor.
 - Resumen: medidor circular con la nota en el centro y la nota mínima como una marca sobre el anillo. Si aprueba, el panel es de `--rojo` con el texto blanco y la marca en oro. Si no aprueba, el panel es blanco con el anillo en `--rojo`.
 - Debajo del veredicto van una frase de qué sigue y tres cifras: correctas, falladas y nota para aprobar.
 - Repaso: una tarjeta por pregunta fallada, con su número, la respuesta dada (fondo rosado, ícono x), la correcta (fondo verde, check), el porqué y el botón a la sección. Con nota perfecta se muestra un aviso con trofeo.
+- Cada tarjeta lleva el número que la pregunta tuvo en el examen (el examen se baraja), en el orden en que el vendedor las vio.
+- Si aprueba, la marca de la mínima lleva debajo un trazo azul noche para que se distinga del arco blanco.
+- Al volver de repasar una sección, el resultado aparece quieto, sin animaciones de entrada.
+- Desde 2200 px el resumen, el medidor y las tarjetas crecen sin alargar las líneas de lectura.
 - El anillo se llena y la nota sube contando en 900 ms, una vez. Nada se anima con `prefers-reduced-motion`.

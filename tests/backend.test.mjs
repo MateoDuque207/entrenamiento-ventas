@@ -82,9 +82,11 @@ test('el JSON respeta el esquema público y excluye fechas, configuración priva
       correcta: 'CLAVE_PRIVADA', explicacion: 'COMENTARIO_PRIVADO',
     });
   }
+  // La pregunta necesita una clave válida para que el examen esté disponible.
+  tablas.Preguntas[0].correcta = 'A';
   const respuesta = publicar(tablas);
   assert.deepEqual(respuesta, {
-    ok: true, titulo: 'Sales practice', nota_minima: 80, moneda: 'USD',
+    ok: true, titulo: 'Sales practice', nota_minima: 80, examen_disponible: true, moneda: 'USD',
     contenido: [{ tipo: 'texto', seccion: 'Welcome', titulo: 'First call', texto: 'Review:\n- Budget\n- Data', icono: '' }],
     planes: [{ producto: 'Moonfern Mobile', plan: 'Moonfern Reed', incluye: '9 GB', notas: '' }],
     precios: [{ producto: 'Moonfern Mobile', plan: 'Moonfern Reed', lineas: 2, precio: 43.5, notas: '' }],
@@ -653,4 +655,56 @@ test('con ids repetidos vale solo la primera pregunta, en el GET y al calificar'
   assert.equal(resultado.total, 2);
   assert.equal(resultado.correctas, 2);
   assert.equal(resultado.nota, 100);
+});
+
+const { notaMinima_, problemasExamen_, formulasResumen_ } = runInNewContext(
+  codigoFuente + '\n({ notaMinima_, problemasExamen_, formulasResumen_ });'
+);
+
+test('la nota mínima acepta 80, "80%" y 0,8, y rechaza valores fuera de 1 a 100', () => {
+  for (const valor of [80, '80', ' 80 ', '80%', 0.8, '0.8', 80.0]) assert.equal(notaMinima_(valor), 80);
+  assert.equal(notaMinima_(1), 100);
+  assert.equal(notaMinima_(100), 100);
+  for (const valor of [-1, 0, 101, 250, '', 'ochenta', null, undefined, '80 %%']) {
+    assert.equal(notaMinima_(valor), null, String(valor));
+  }
+});
+
+test('con una mínima inválida nadie aprueba por error: el examen no está disponible', () => {
+  for (const nota_minima of [-1, 0, 150, '']) {
+    const resultado = gradeExam(preguntasExamen, { X01: 'B', X02: 'B', X03: 'B' },
+      { nota_minima, mostrar_respuestas: 'NO', hoy });
+    assert.deepEqual(JSON.parse(JSON.stringify(resultado)), { ok: false, error: 'examen_no_disponible' });
+  }
+  // 0,8 (celda con formato de porcentaje) se lee como 80: 2 de 3 (67) no aprueba.
+  const conPorcentaje = gradeExam(preguntasExamen, { X01: 'A', X02: 'A', X03: 'B' },
+    { nota_minima: 0.8, mostrar_respuestas: 'NO', hoy });
+  assert.equal(conPorcentaje.nota, 67);
+  assert.equal(conPorcentaje.nota_minima, 80);
+  assert.equal(conPorcentaje.aprobado, false);
+});
+
+test('una clave sin texto deja el examen no disponible desde el GET, antes de empezar', () => {
+  const tablas = crearTablas();
+  tablas.Preguntas.push({ ...ejemplos.Preguntas, id: 'X02', correcta: 'C' });
+  const respuesta = publicar(tablas);
+  assert.equal(respuesta.examen_disponible, false);
+  assert.deepEqual(respuesta.preguntas, []);
+  assert.ok(respuesta.contenido.length > 0, 'el material sigue disponible');
+  assert.doesNotMatch(JSON.stringify(respuesta), /X02|correcta/);
+  const problemas = problemasExamen_(tablas.Preguntas, config, hoy);
+  assert.equal(problemas.length, 1);
+  assert.match(problemas[0], /X02/);
+  assert.equal(gradeExam(tablas.Preguntas, { X01: 'A', X02: 'A' },
+    { ...config, hoy }).error, 'examen_no_disponible');
+});
+
+test('el Resumen agrupa por encabezado aunque las columnas de Detalle estén reordenadas', () => {
+  const normal = formulasResumen_('fecha codigo nombre intento id_pregunta tema respuesta correcta acierto id_intento'.split(' '));
+  assert.match(normal.A1, /select E, F, count\(I\), avg\(I\)/);
+  assert.match(normal.A1, /Detalle!A:J/);
+  const movidas = formulasResumen_('intento nombre fecha codigo tema id_pregunta acierto respuesta correcta'.split(' '));
+  assert.match(movidas.A1, /select F, E, count\(G\), avg\(G\) where F <> '' group by F, E/);
+  assert.match(movidas.F1, /select E, count\(G\)/);
+  assert.match(movidas.A1, /COUNT\(Detalle!G2:G\)/);
 });

@@ -67,7 +67,7 @@ Dos columnas: `clave` y `valor`.
 |---|---|---|
 | titulo | New Employee Training Packet | Título del material si la sección no trae uno propio |
 | codigo_semana | K7Q2-M9XB | Código para entrar. JLez lo cambia cada semana. Mínimo 8 caracteres aleatorios, no una palabra |
-| nota_minima | 80 | Porcentaje para aprobar |
+| nota_minima | 80 | Porcentaje para aprobar, de 1 a 100. Vale `80`, `80%` o `0.8` (lo que guarda Sheets con formato de porcentaje). Cualquier otro valor deja el examen no disponible |
 | mostrar_respuestas | SI | Si el vendedor ve las correctas al final |
 | moneda | USD | Código ISO para formatear precios |
 
@@ -190,6 +190,10 @@ Se muestran tal cual, como texto, para no forzar un formato.
 | desde, hasta | | |
 | seccion | Phone deals | Opcional. Nombre exacto de la sección del material que repasa la pregunta (una `seccion` de Contenido, o "Plans and prices", "Phone deals" o "Discounts"). Si no coincide con ninguna sección vigente, el resultado no muestra el enlace |
 
+#### Examen no disponible
+
+El GET y el POST revisan lo mismo antes de usar el examen: que `nota_minima` sea válida, que haya al menos una pregunta activa y que la `correcta` de cada pregunta activa sea una letra con texto. Si algo falla, el GET publica `examen_disponible: false` y `preguntas: []` (el material sigue disponible y el vendedor ve "The exam isn't available yet. Ask your team lead."), y el POST responde `examen_no_disponible` sin escribir. Para saber qué arreglar, en el editor de Apps Script se ejecuta la función `revisarExamen`: el registro dice qué fila o celda falla.
+
 ### Resultados (la escribe el script)
 
 Columnas: `fecha`, `codigo`, `nombre`, `intento`, `nota`, `correctas`, `total`, `aprobado`, `duracion_seg`, `falladas` (ids separados por coma), `id_intento`, `huella`, `recibo`.
@@ -200,7 +204,7 @@ Columnas: `fecha`, `codigo`, `nombre`, `intento`, `nota`, `correctas`, `total`, 
 
 ### Detalle (la escribe el script)
 
-Una fila por pregunta respondida. Columnas, en este orden:
+Una fila por pregunta respondida. El script escribe por encabezado, así que el orden no es obligatorio; el de una hoja nueva es este:
 
 | col | nombre |
 |---|---|
@@ -218,6 +222,8 @@ Una fila por pregunta respondida. Columnas, en este orden:
 ### Resumen (fórmulas)
 
 Tasa de acierto por pregunta y por tema, con las peores arriba. La columna de acierto va con formato de porcentaje.
+
+Las fórmulas se arman con las letras donde estén hoy `id_pregunta`, `tema` y `acierto` en Detalle. En cada envío, si alguien reordenó esas columnas, el script reescribe las dos fórmulas (A1 y F1) con las letras nuevas. Con el orden de una hoja nueva quedan así:
 
 Por pregunta:
 
@@ -316,7 +322,7 @@ Respuesta OK:
 
 `tu_respuesta` y `correcta` van como texto de la opción, no como letra. `correcta` y `explicacion` son `null` si `mostrar_respuestas = NO`. `seccion` se envía siempre (vacía si la pregunta no la indica): nombra dónde repasar, no revela la respuesta.
 
-Errores: `codigo_invalido`, `nombre_invalido`, `respuestas_invalidas`, `demasiados_intentos`, `conflicto_intento`, `error_interno`.
+Errores: `codigo_invalido`, `nombre_invalido`, `respuestas_invalidas`, `examen_no_disponible`, `demasiados_intentos`, `conflicto_intento`, `error_interno`.
 
 #### Un examen se guarda una sola vez
 
@@ -339,7 +345,7 @@ Reglas:
 - El cuerpo admite hasta 20 KB (20 480 bytes UTF-8). Se ignoran los campos desconocidos del envío. `respuestas` debe ser un objeto JSON con un máximo de cinco claves más que preguntas activas y vigentes. Todos sus valores deben ser exactamente `A`, `B`, `C` o `D`, incluso para ids desconocidos. Incumplir estas condiciones devuelve `respuestas_invalidas`.
 - Se califican las preguntas activas y vigentes en el momento del envío. `total` es cuántas hay.
 - Si falta la respuesta de una pregunta activa, o una letra no corresponde a una opción existente, responde `respuestas_invalidas`. Los ids que no existen o están inactivos se ignoran.
-- `nota = Math.round(correctas / total * 100)` y `aprobado = nota >= nota_minima`.
+- `nota = Math.round(correctas / total * 100)` y `aprobado = nota >= nota_minima`. El recibo incluye `nota_minima`, la que se usó para calificar; el resultado muestra esa.
 - Escribe 1 fila en Resultados y 1 fila por pregunta en Detalle, todo dentro de `LockService.getScriptLock()` con `waitLock(10000)`. Si no consigue el lock, responde `error_interno`.
 - Sanitiza `nombre` antes de escribirlo (ver AGENTS.md).
 
@@ -364,6 +370,12 @@ Todo en inglés. Estos son los textos exactos.
 | Etiquetas de la entrada | Your first and last name, This week's code |
 | Código vacío en la entrada | Enter this week's code. |
 | Examen (AT&T) | 4 of 12, Your exam, Answered, Current, 4 of 12 answered, You need 80% to pass., Question 3, answered (lector de pantalla) |
+| Examen no disponible al enviar | The exam isn't ready right now. Ask your team lead, then reload the training. |
+| Resultado (lector de pantalla) | Question 7: (antes de cada pregunta fallada) |
+| Práctica | Best answer |
+| Calculadora | Use a number like 1,200 or 80.50. |
+| Sección con un bloque mal escrito | Part of this section couldn't be shown. Let your team lead know. |
+| Ofertas sin condición reconocida | No phone deals to show right now. Let your team lead know. |
 | Columna guía (AT&T, escritorio) | Section guide (lector de pantalla), In this section, Up next, Go to next section; en la última sección: Exam, Start exam |
 | Antes del examen (última sección) | Ready for the exam? / 12 questions, 80% to pass / You can go back and change your answers before you submit. Sin preguntas activas: The exam isn't available yet. Ask your team lead. |
 | Guardando el examen | Saving your exam… y, a los 4 s, Still saving. Keep this page open. |

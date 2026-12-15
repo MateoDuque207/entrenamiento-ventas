@@ -176,6 +176,18 @@ function filasConValor_(hoja, columna, valor) {
     .flatMap((fila, i) => limpiarTexto_(fila[0]) === valor ? [i + 2] : []);
 }
 
+// Solo las columnas pedidas, en ese orden, para no cargar toda la pestaña en cada envío.
+function leerColumnas_(hoja, nombres) {
+  const columnas = encabezados_(hoja);
+  const ultima = hoja.getLastRow();
+  if (ultima < 2) return [];
+  const valores = nombres.map(nombre => {
+    const indice = columnas.indexOf(nombre);
+    return indice < 0 ? [] : hoja.getRange(2, indice + 1, ultima - 1, 1).getValues().map(fila => fila[0]);
+  });
+  return Array.from({ length: ultima - 1 }, (_, i) => valores.map(columna => columna[i] ?? ''));
+}
+
 function leerFila_(hoja, numero) {
   const columnas = encabezados_(hoja);
   const valores = hoja.getRange(numero, 1, 1, columnas.length).getValues()[0];
@@ -205,21 +217,44 @@ function crearSiFalta_(libro, nombre, inicializar) {
   }
 }
 
-function escribirResumen_(hoja) {
-  // Sin respuestas, avg(I) aún no tiene una columna numérica. Muestra solo los encabezados.
-  const porPregunta = "select E, F, count(I), avg(I) where E <> '' group by E, F order by avg(I) label count(I) 'Respuestas', avg(I) 'Acierto'";
-  const porTema = "select F, count(I), avg(I) where F <> '' group by F order by avg(I) label count(I) 'Respuestas', avg(I) 'Acierto'";
+function letraColumna_(numero) {
+  let letra = '';
+  for (; numero > 0; numero = Math.floor((numero - 1) / 26)) letra = String.fromCharCode(65 + (numero - 1) % 26) + letra;
+  return letra;
+}
 
-  function formula(consulta, encabezados) {
+// Fórmulas de Resumen según dónde estén hoy id_pregunta, tema y acierto en Detalle.
+// Si alguien reordena las columnas de Detalle, el Resumen sigue agrupando por la columna correcta.
+function formulasResumen_(columnasDetalle) {
+  const [id, tema, acierto] = ['id_pregunta', 'tema', 'acierto']
+    .map(nombre => letraColumna_(columnasDetalle.indexOf(nombre) + 1));
+  const ultima = letraColumna_(columnasDetalle.length);
+  const formula = (consulta, encabezados) => {
     const titulos = encabezados.map(nombre => '"' + nombre + '"').join(',');
-    const consultaDetalle = `QUERY(Detalle!A:I,"${consulta}",1)`;
-    return `=IF(COUNT(Detalle!I2:I),${consultaDetalle},HSTACK(${titulos}))`;
-  }
+    // Sin respuestas, avg() aún no tiene una columna numérica. Muestra solo los encabezados.
+    return `=IF(COUNT(Detalle!${acierto}2:${acierto}),QUERY(Detalle!A:${ultima},"${consulta}",1),HSTACK(${titulos}))`;
+  };
+  return {
+    A1: formula(`select ${id}, ${tema}, count(${acierto}), avg(${acierto}) where ${id} <> '' group by ${id}, ${tema} order by avg(${acierto}) label count(${acierto}) 'Respuestas', avg(${acierto}) 'Acierto'`,
+      ['id_pregunta', 'tema', 'Respuestas', 'Acierto']),
+    F1: formula(`select ${tema}, count(${acierto}), avg(${acierto}) where ${tema} <> '' group by ${tema} order by avg(${acierto}) label count(${acierto}) 'Respuestas', avg(${acierto}) 'Acierto'`,
+      ['tema', 'Respuestas', 'Acierto']),
+  };
+}
 
+function escribirResumen_(hoja) {
   hoja.getRange('D2:D').setNumberFormat('0%');
   hoja.getRange('H2:H').setNumberFormat('0%');
-  hoja.getRange('A1').setFormula(formula(porPregunta, ['id_pregunta', 'tema', 'Respuestas', 'Acierto']));
-  hoja.getRange('F1').setFormula(formula(porTema, ['tema', 'Respuestas', 'Acierto']));
+  actualizarResumen_(hoja, encabezados_(SpreadsheetApp.getActiveSpreadsheet().getSheetByName('Detalle')));
+}
+
+// Reescribe las fórmulas solo si cambiaron. El llamador mantiene el bloqueo.
+function actualizarResumen_(hoja, columnasDetalle) {
+  if (!hoja || !['id_pregunta', 'tema', 'acierto'].every(nombre => columnasDetalle.includes(nombre))) return;
+  for (const [celda, formula] of Object.entries(formulasResumen_(columnasDetalle))) {
+    const rango = hoja.getRange(celda);
+    if (rango.getFormula() !== formula) rango.setFormula(formula);
+  }
 }
 
 function readTable(nombrePestana) {
@@ -353,6 +388,46 @@ function publicarFilas_(filas, hoy, camposTexto, camposNumericos = []) {
       Object.values(fila).some(valor => valor !== ''));
 }
 
+// Nota mínima en una escala de 0 a 100. Acepta 80, "80", "80%" y 0,8 (lo que guarda Sheets cuando
+// la celda tiene formato de porcentaje). Cualquier otro valor deja el examen no disponible.
+function notaMinima_(valor) {
+  let numero = leerNumero_(valor);
+  if (numero === null && typeof valor === 'string' && /^\s*\d+(\.\d+)?\s*%\s*$/.test(valor)) {
+    numero = Number(valor.replace('%', ''));
+  }
+  if (numero === null) return null;
+  if (numero > 0 && numero <= 1) numero = Math.round(numero * 1000) / 10;
+  return numero > 0 && numero <= 100 ? numero : null;
+}
+
+// Problemas que impiden calificar el examen. El GET y el POST usan esta misma revisión para que
+// nadie empiece un examen que luego no se puede guardar. Los mensajes son solo para el editor.
+function problemasExamen_(filas, config, hoy) {
+  const problemas = [];
+  if (notaMinima_(config.nota_minima) === null) {
+    problemas.push('Config: nota_minima debe ser un número entre 1 y 100 (por ejemplo 80 o 80%).');
+  }
+  const activas = preguntasActivas_(filas, hoy);
+  if (!activas.length) problemas.push('Preguntas: no hay preguntas activas y vigentes.');
+  for (const fila of activas) {
+    const correcta = limpiarTexto_(fila.correcta).toUpperCase();
+    if (!/^[A-D]$/.test(correcta) || !limpiarTexto_(fila[correcta.toLowerCase()])) {
+      problemas.push('Preguntas ' + limpiarTexto_(fila.id) + ': la columna correcta debe ser una letra con texto.');
+    }
+  }
+  return problemas;
+}
+
+// Para el editor: en Apps Script, elige revisarExamen y dale Ejecutar. El registro dice qué arreglar.
+function revisarExamen() {
+  const libro = SpreadsheetApp.getActiveSpreadsheet();
+  const zonaLibro = libro.getSpreadsheetTimeZone();
+  const hoy = Utilities.formatDate(new Date(), zonaLibro, 'yyyy-MM-dd');
+  const problemas = problemasExamen_(leerConFechas_('Preguntas', zonaLibro), leerConfig_(), hoy);
+  Logger.log(problemas.length ? problemas.join('\n') : 'El examen está listo.');
+  return problemas;
+}
+
 function preguntaDisponible_(fila, hoy) {
   return limpiarTexto_(fila.activa).toUpperCase() === 'SI' && filaVigente_(fila, hoy) &&
     limpiarTexto_(fila.id) && limpiarTexto_(fila.pregunta) && limpiarTexto_(fila.a) && limpiarTexto_(fila.b);
@@ -386,13 +461,15 @@ function publicarPreguntas_(filas, hoy) {
 }
 
 function construirContenidoPublico_(tablas, config, hoy) {
+  const examenListo = problemasExamen_(tablas.Preguntas, config, hoy).length === 0;
   const tipos = ['texto', 'pasos', 'acronimo', 'dialogo', 'guion', 'positivo', 'negativo',
     'cifras', 'ciclo', 'nota', 'tabla', 'calculadora', 'tarjetas', 'clasificar', 'ordenar',
     'escenario', 'revelar', 'buscador', 'embudo', 'impulso', 'semana'];
   return {
     ok: true,
     titulo: limpiarTexto_(config.titulo),
-    nota_minima: leerNumero_(config.nota_minima),
+    nota_minima: notaMinima_(config.nota_minima),
+    examen_disponible: examenListo,
     moneda: limpiarTexto_(config.moneda),
     contenido: publicarFilas_(tablas.Contenido, hoy, ['seccion', 'titulo', 'tipo', 'texto', 'icono'])
       .filter(fila => fila.seccion || fila.titulo || fila.texto)
@@ -403,7 +480,7 @@ function construirContenidoPublico_(tablas, config, hoy) {
     promos: publicarFilas_(tablas.PromosEquipos, hoy,
       ['categoria', 'equipo', 'plan', 'trade_in', 'condicion', 'notas'], ['descuento', 'mensual']),
     descuentos: publicarFilas_(tablas.Descuentos, hoy, ['nombre', 'aplica_a', 'lineas', 'descuento', 'notas']),
-    preguntas: publicarPreguntas_(tablas.Preguntas, hoy),
+    preguntas: examenListo ? publicarPreguntas_(tablas.Preguntas, hoy) : [],
   };
 }
 
@@ -420,6 +497,9 @@ function gradeExam(preguntas, respuestas, config) {
   if (!respuestas || typeof respuestas !== 'object' || Array.isArray(respuestas)) {
     return { ok: false, error: 'respuestas_invalidas' };
   }
+  if (problemasExamen_(preguntas, config, config.hoy).length) {
+    return { ok: false, error: 'examen_no_disponible' };
+  }
   const detalle = [];
   const falladas = [];
   const mostrar = limpiarTexto_(config.mostrar_respuestas).toUpperCase() === 'SI';
@@ -427,9 +507,6 @@ function gradeExam(preguntas, respuestas, config) {
     const id = limpiarTexto_(fila.id);
     const respuesta = respuestas[id];
     const correcta = limpiarTexto_(fila.correcta).toUpperCase();
-    if (!/^[A-D]$/.test(correcta) || !limpiarTexto_(fila[correcta.toLowerCase()])) {
-      return { ok: false, error: 'error_interno' };
-    }
     if (typeof respuesta !== 'string' || !/^[A-D]$/.test(respuesta) ||
         !limpiarTexto_(fila[respuesta.toLowerCase()])) {
       return { ok: false, error: 'respuestas_invalidas' };
@@ -448,11 +525,11 @@ function gradeExam(preguntas, respuestas, config) {
     }
   }
   const total = detalle.length;
-  const minima = leerNumero_(config.nota_minima);
-  if (!total || minima === null) return { ok: false, error: 'error_interno' };
+  const minima = notaMinima_(config.nota_minima);
   const correctas = total - falladas.length;
   const nota = Math.round(100 * correctas / total);
-  return { ok: true, detalle, nota, correctas, total, aprobado: nota >= minima, falladas };
+  // El recibo lleva la mínima aplicada: el resultado muestra la misma con que se calificó.
+  return { ok: true, detalle, nota, correctas, total, nota_minima: minima, aprobado: nota >= minima, falladas };
 }
 
 function doPost(e) {
@@ -499,6 +576,7 @@ function procesarEnvio_(envio) {
   const hojaDetalle = libro.getSheetByName('Detalle');
   asegurarColumnas_(hojaResultados, COLUMNAS_INTENTO.Resultados);
   asegurarColumnas_(hojaDetalle, COLUMNAS_INTENTO.Detalle);
+  actualizarResumen_(libro.getSheetByName('Resumen'), encabezados_(hojaDetalle));
 
   // Un reintento del mismo examen devuelve su recibo sin escribir ni gastar el cupo de la persona.
   let huella = '';
@@ -538,8 +616,8 @@ function procesarEnvio_(envio) {
 
   const nombreGuardado = /^[\t\r]/.test(envio.nombre) ? envio.nombre : nombre;
   const nombres = [nombre, sanitizeForSheet(nombreGuardado)].map(normalizeName);
-  const intento = 1 + readTable('Resultados').filter(fila =>
-    codigoValido_(fila.codigo, codigo) && nombres.includes(normalizeName(fila.nombre))).length;
+  const intento = 1 + leerColumnas_(hojaResultados, ['codigo', 'nombre']).filter(([codigoFila, nombreFila]) =>
+    codigoValido_(codigoFila, codigo) && nombres.includes(normalizeName(nombreFila))).length;
   const recibo = { ...resultado, intento };
   const comunes = { fecha, codigo, nombre: nombreGuardado, intento, id_intento: idIntento || '' };
   const resumen = {
