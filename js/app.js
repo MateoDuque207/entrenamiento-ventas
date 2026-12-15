@@ -1,5 +1,6 @@
 import { elemento, tabla, bloquesContenido } from "./bloques.js";
 import { icono, colocarIconos, ICONOS_SECCION } from "./iconos.js";
+import { lamina } from "./laminas.js";
 import { enviarExamen, getContenido } from "./api.js";
 
 const entrada = document.querySelector("#entrada");
@@ -45,6 +46,7 @@ volverEntrada.addEventListener("click", () => {
   progresoAnterior.clear();
   try {
     localStorage.removeItem("nombre");
+    localStorage.removeItem(claveProgreso());
   } catch { /* El almacenamiento es opcional. */ }
   volverEntrada.hidden = cabecera.hidden = true;
   inicialesVendedor.textContent = nombreVendedor.textContent = "";
@@ -306,7 +308,7 @@ function seccionesMaterial(material) {
   for (const [titulo, filas] of agrupar(material.contenido, "seccion")) {
     // La primera fila con un ícono conocido le da su ícono a la sección.
     const simbolo = filas.map(fila => fila.icono).find(nombre => ICONOS_SECCION.has(nombre));
-    secciones.push({ titulo, simbolo, mostrar: () => bloquesContenido(filas, { moneda: material.moneda }) });
+    secciones.push({ titulo, simbolo, filas, mostrar: () => bloquesContenido(filas, { moneda: material.moneda }) });
   }
   if (material.planes.length || material.precios.length) {
     secciones.push({ titulo: "Plans and prices", mostrar: () => tablasPlanes(material, moneda) });
@@ -320,9 +322,31 @@ function seccionesMaterial(material) {
   return secciones;
 }
 
-function mostrarMaterial(material, inicial = 0) {
+// Progreso del material en este dispositivo: secciones vistas y la última abierta.
+// Se guarda por título de sección, así sobrevive a cambios de orden en el Sheet.
+const claveProgreso = () => "progreso:" + (document.documentElement.dataset.marca || "base");
+function leerProgreso() {
+  try {
+    const guardado = JSON.parse(localStorage.getItem(claveProgreso()) || "{}");
+    return { vistas: new Set(guardado.vistas || []), ultima: guardado.ultima || "" };
+  } catch {
+    return { vistas: new Set(), ultima: "" };
+  }
+}
+function guardarProgreso(progreso) {
+  try {
+    localStorage.setItem(claveProgreso(), JSON.stringify({ vistas: [...progreso.vistas], ultima: progreso.ultima }));
+  } catch { /* El progreso queda solo en memoria. */ }
+}
+
+function mostrarMaterial(material, inicial = null) {
   progresoAnterior.delete("Section");
   const secciones = seccionesMaterial(material);
+  const progreso = leerProgreso();
+  if (inicial === null) {
+    const ultima = secciones.findIndex(seccion => seccion.titulo === progreso.ultima);
+    inicial = ultima >= 0 ? ultima : 0;
+  }
   principal.className = "material";
   const lateral = elemento("div", "", "lateral");
   const navegacion = elemento("nav", "", "indice-material");
@@ -330,6 +354,10 @@ function mostrarMaterial(material, inicial = 0) {
   for (const [posicion, destino] of secciones.entries()) {
     const enlace = elemento("button", destino.titulo);
     enlace.prepend(elemento("span", String(posicion + 1).padStart(2, "0")));
+    const visto = elemento("span", "", "visto");
+    visto.append(icono("check"), elemento("span", ", visited", "solo-lector"));
+    visto.hidden = !progreso.vistas.has(destino.titulo);
+    enlace.append(visto);
     enlace.addEventListener("click", () => {
       if (panel?.open) {
         panel.close();
@@ -354,6 +382,10 @@ function mostrarMaterial(material, inicial = 0) {
     if (seccion) {
       navegacion.querySelector("[aria-current]")?.removeAttribute("aria-current");
       navegacion.children[indice].setAttribute("aria-current", "step");
+      progreso.vistas.add(seccion.titulo);
+      progreso.ultima = seccion.titulo;
+      navegacion.children[indice].querySelector(".visto").hidden = false;
+      guardarProgreso(progreso);
       zonaProgreso.replaceChildren(crearProgreso("Section", indice + 1, secciones.length));
       const encabezado = elemento("div", "", "encabezado-seccion");
       encabezado.append(elemento("div", "Section " + String(indice + 1).padStart(2, "0"), "numero-seccion"), titulo);
@@ -363,7 +395,14 @@ function mostrarMaterial(material, inicial = 0) {
         marco.append(icono(seccion.simbolo));
         encabezado.append(marco);
       }
-      contenido.append(encabezado, seccion.mostrar());
+      contenido.append(encabezado);
+      // La lámina ocupa la columna derecha en escritorio y va bajo el título en móvil.
+      const ilustracion = seccion.filas ? lamina(seccion.simbolo, seccion.filas) : null;
+      if (ilustracion) {
+        contenido.classList.add("con-lamina");
+        contenido.append(ilustracion);
+      }
+      contenido.append(seccion.mostrar());
     } else {
       contenido.append(titulo);
     }
@@ -494,7 +533,7 @@ function iniciarExamen(preguntas) {
         "Go back to the material to start a new exam.");
       const volver = elemento("button", "Back to the material", "boton principal");
       volver.prepend(icono("arrow-left"));
-      volver.addEventListener("click", () => mostrarMaterial(estado.material));
+      volver.addEventListener("click", () => mostrarMaterial(estado.material, 0));
       acciones.replaceChildren(volver);
       volver.focus();
     }
@@ -523,7 +562,150 @@ function lineaRevision(rotulo, respuesta, simbolo, clase = "") {
   return fila;
 }
 
-function mostrarResultado({ nota, aprobado, correctas, total, falladas }) {
+// Resultado detallado: medidor circular, cifras y tarjetas de repaso.
+// Solo lo usa la marca AT&T (pedido del cliente); Verizon conserva el resultado clásico.
+const resultadoDetallado = document.documentElement.dataset.marca === "att";
+
+function medidorNota(nota, minima) {
+  const NS = "http://www.w3.org/2000/svg";
+  const nodo = (tipo, atributos, padre) => {
+    const hijo = document.createElementNS(NS, tipo);
+    for (const [nombre, valor] of Object.entries(atributos)) hijo.setAttribute(nombre, String(valor));
+    padre?.append(hijo);
+    return hijo;
+  };
+  const radio = 84;
+  const vuelta = 2 * Math.PI * radio;
+  const dibujo = nodo("svg", { viewBox: "0 0 200 200", class: "anillo-nota", "aria-hidden": "true" });
+  nodo("circle", { cx: 100, cy: 100, r: radio, class: "pista-anillo" }, dibujo);
+  const avance = nodo("circle", { cx: 100, cy: 100, r: radio, class: "avance-anillo", "stroke-dasharray": vuelta, "stroke-dashoffset": vuelta * (1 - nota / 100), transform: "rotate(-90 100 100)" }, dibujo);
+  if (Number.isFinite(minima) && minima > 0 && minima < 100) {
+    const angulo = (minima * 3.6 - 90) * Math.PI / 180;
+    const punta = r => [100 + r * Math.cos(angulo), 100 + r * Math.sin(angulo)];
+    const [x1, y1] = punta(radio - 11);
+    const [x2, y2] = punta(radio + 11);
+    nodo("line", { x1, y1, x2, y2, class: "marca-minima" }, dibujo);
+  }
+  return { dibujo, avance, vuelta };
+}
+
+function mostrarResultadoDetallado({ nota, aprobado, correctas, total, falladas }) {
+  const minima = Number(estado.material?.nota_minima);
+  principal.className = "evaluacion resultado resultado-detallado";
+  const encabezadoPagina = elemento("h1", "Your results", "titulo-resultado");
+  const resumen = elemento("section", "", "resumen-resultado " + (aprobado ? "aprobado" : "pendiente"));
+  resumen.setAttribute("aria-labelledby", "titulo-nota");
+
+  // Medidor: la nota en el centro, el avance en el anillo y la nota mínima como una marca.
+  const zona = elemento("div", "", "zona-medidor");
+  const { dibujo, avance, vuelta } = medidorNota(nota, minima);
+  const titulo = elemento("h2", "", nota >= 100 ? "cifra-medidor tres-cifras" : "cifra-medidor");
+  titulo.id = "titulo-nota";
+  titulo.tabIndex = -1;
+  titulo.setAttribute("aria-label", `Your score is ${nota}%.`);
+  const cifra = elemento("span", `${nota}%`);
+  cifra.setAttribute("aria-hidden", "true");
+  titulo.append(cifra);
+  const centro = elemento("div", "", "centro-medidor");
+  centro.append(titulo, elemento("span", "Your score", "rotulo-medidor"));
+  zona.append(dibujo, centro);
+
+  const veredicto = elemento("p", aprobado ? "You passed!" : "Not there yet.", "estado-nota");
+  veredicto.prepend(icono(aprobado ? "check" : "alert-circle"));
+  const mensaje = aprobado
+    ? "Great work. Your result is saved, and you're ready to hit the field."
+    : `You need ${Number.isFinite(minima) ? minima + "%" : "a higher score"} to pass. Review what you missed, then try again.`;
+
+  const cifras = elemento("ul", "", "cifras-resultado");
+  const datos = [[String(correctas), "Correct"], [String(total - correctas), "Missed"]];
+  if (Number.isFinite(minima)) datos.push([`${minima}%`, "To pass"]);
+  for (const [valor, rotulo] of datos) {
+    const item = elemento("li");
+    item.append(elemento("strong", valor), elemento("span", rotulo));
+    cifras.append(item);
+  }
+  cifras.setAttribute("aria-label", `${correctas} of ${total} correct.`);
+
+  const acciones = elemento("div", "", "acciones-resultado");
+  resumen.append(zona, veredicto, elemento("p", mensaje, "mensaje-resultado"), cifras, acciones);
+  principal.replaceChildren(encabezadoPagina, resumen);
+
+  const revision = elemento("section", "", "revision-resultado");
+  const encabezado = elemento("h2", "");
+  encabezado.id = "revision";
+  encabezado.tabIndex = -1;
+  revision.append(encabezado);
+  if (falladas.length) {
+    encabezado.textContent = falladas.length === 1 ? "Review 1 missed question" : `Review ${falladas.length} missed questions`;
+    revision.append(elemento("p", "Go over each one before your next attempt.", "ayuda-revision"));
+    const titulos = seccionesMaterial(estado.material).map(seccion => seccion.titulo);
+    const lista = elemento("ol", "", "revision tarjetas-fallo");
+    falladas.forEach((fallo, posicion) => {
+      const item = elemento("li", "", "tarjeta-fallo");
+      const cabeza = elemento("div", "", "cabeza-fallo");
+      cabeza.append(elemento("span", String(posicion + 1), "numero-fallo"), elemento("h3", fallo.pregunta, "pregunta"));
+      const detalle = elemento("dl");
+      detalle.append(lineaRevision("Your answer", fallo.tu_respuesta, "x", "respuesta-dada"));
+      if (fallo.correcta != null) detalle.append(lineaRevision("Correct answer", fallo.correcta, "check", "respuesta-correcta"));
+      if (fallo.explicacion) detalle.append(lineaRevision("Why", fallo.explicacion, "info", "explicacion-fallo"));
+      item.append(cabeza, detalle);
+      const indice = typeof fallo.seccion === "string" ? titulos.indexOf(fallo.seccion.trim()) : -1;
+      if (fallo.seccion && indice >= 0) {
+        const repasar = elemento("button", `Review “${titulos[indice]}”`, "boton secundario ir-seccion");
+        repasar.prepend(icono("book-open"));
+        repasar.addEventListener("click", () => mostrarMaterial(estado.material, indice));
+        item.append(repasar);
+      }
+      lista.append(item);
+    });
+    revision.append(lista);
+    const cantidad = falladas.length === 1 ? "1 missed question" : `${falladas.length} missed questions`;
+    const saltar = elemento("button", `See ${cantidad}`, "boton secundario saltar-revision");
+    saltar.append(icono("arrow-down"));
+    saltar.addEventListener("click", () => {
+      encabezado.focus({ preventScroll: true });
+      encabezado.scrollIntoView({ block: "start" });
+    });
+    acciones.append(saltar);
+  } else {
+    encabezado.textContent = "Perfect score";
+    const vacio = elemento("div", "", "sin-fallos");
+    vacio.append(icono("trophy"), elemento("p", "You got every question right. Nothing to review."));
+    revision.append(vacio);
+  }
+  principal.append(revision);
+
+  const volver = elemento("button", "Back to the material", "boton principal");
+  volver.prepend(icono("arrow-left"));
+  volver.addEventListener("click", () => mostrarMaterial(estado.material, 0));
+  acciones.append(volver);
+  volverEntrada.hidden = false;
+  titulo.focus();
+  window.scrollTo(0, 0);
+
+  // El anillo se llena y la nota sube contando, una vez. El lector de pantalla oye el aria-label.
+  if (!movimientoReducido.matches) {
+    avance.setAttribute("stroke-dashoffset", vuelta);
+    cifra.textContent = "0%";
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      avance.classList.add("animar");
+      avance.setAttribute("stroke-dashoffset", vuelta * (1 - nota / 100));
+      const inicio = performance.now();
+      const paso = ahora => {
+        if (!cifra.isConnected) return;
+        const fraccion = Math.min(1, (ahora - inicio) / 900);
+        cifra.textContent = `${Math.round(nota * (1 - (1 - fraccion) ** 3))}%`;
+        if (fraccion < 1) requestAnimationFrame(paso);
+        else if (aprobado) resumen.classList.add("celebrar");
+      };
+      requestAnimationFrame(paso);
+    }));
+  }
+}
+
+function mostrarResultado(datos) {
+  if (resultadoDetallado) return mostrarResultadoDetallado(datos);
+  const { nota, aprobado, correctas, total, falladas } = datos;
   principal.className = "evaluacion resultado";
   const resumen = elemento("div", "", "resumen-resultado");
   const encabezadoPagina = elemento("h1", "Your results", "titulo-resultado");
@@ -604,11 +786,22 @@ function mostrarResultado({ nota, aprobado, correctas, total, falladas }) {
 
   const volver = elemento("button", "Back to the material", "boton principal");
   volver.prepend(icono("arrow-left"));
-  volver.addEventListener("click", () => mostrarMaterial(estado.material));
+  volver.addEventListener("click", () => mostrarMaterial(estado.material, 0));
   resumen.append(volver);
   volverEntrada.hidden = false;
   titulo.focus();
   window.scrollTo(0, 0);
+  // Al aprobar, la nota sube contando una vez. Es solo visual: el lector oye el aria-label.
+  if (aprobado && !movimientoReducido.matches) {
+    const inicio = performance.now();
+    const paso = ahora => {
+      const avance = Math.min(1, (ahora - inicio) / 700);
+      cifra.textContent = `${Math.round(nota * (1 - (1 - avance) ** 3))}%`;
+      if (avance < 1) requestAnimationFrame(paso);
+      else titulo.classList.add("celebrar");
+    };
+    requestAnimationFrame(paso);
+  }
 }
 
 entrada.addEventListener("submit", async evento => {

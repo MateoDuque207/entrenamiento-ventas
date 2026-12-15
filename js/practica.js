@@ -1,0 +1,489 @@
+// Bloques de práctica. Todo el texto viene del Sheet y se pinta con textContent.
+// Ninguno califica el examen: son ejercicios de repaso que se pueden saltar.
+import { icono } from "./iconos.js";
+
+function crear(tipo, texto = "", clase = "") {
+  const nodo = document.createElement(tipo);
+  nodo.textContent = texto;
+  if (clase) nodo.className = clase;
+  return nodo;
+}
+
+function boton(texto, clase = "secundario", simbolo = "") {
+  const nodo = crear("button", "", "boton " + clase);
+  nodo.type = "button";
+  nodo.append(crear("span", texto));
+  if (simbolo) nodo.append(icono(simbolo));
+  return nodo;
+}
+
+const campos = linea => linea.split(" | ").map(campo => campo.trim());
+
+function barajar(lista) {
+  const copia = [...lista];
+  for (let i = copia.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [copia[i], copia[j]] = [copia[j], copia[i]];
+  }
+  return copia;
+}
+
+// Un aviso de acierto o error siempre lleva icono y palabra, nunca solo color.
+function aviso(acierto, texto) {
+  const nodo = crear("p", "", "aviso-practica " + (acierto ? "acierto" : "fallo"));
+  nodo.append(icono(acierto ? "check" : "x"), crear("span", texto));
+  return nodo;
+}
+
+// Avisa a la lámina de la sección (js/laminas.js) lo que hizo el vendedor.
+function avisar(detalle) {
+  document.dispatchEvent(new CustomEvent("practica", { detail: detalle }));
+}
+
+function marco(clase, ayuda = "") {
+  const raiz = crear("div", "", "practica " + clase);
+  if (ayuda) raiz.append(crear("p", ayuda, "ayuda-practica"));
+  return raiz;
+}
+
+// "Nombre: texto" se muestra como un turno de diálogo.
+function linea(texto) {
+  const turno = /^([^:]{1,24}):\s*(.+)$/.exec(texto);
+  if (!turno) return crear("p", texto, "acotacion");
+  const nodo = crear("p", "", turno[1].trim() === "Rep" ? "turno rep" : "turno");
+  nodo.append(crear("strong", turno[1].trim()), crear("span", turno[2]));
+  return nodo;
+}
+
+// tarjetas: "frente | título | detalle". Se voltean al tocarlas.
+export function tarjetas(lineas) {
+  const raiz = marco("tarjetas", "Tap a card to see what it means.");
+  const lista = crear("ul", "", "lista-tarjetas");
+  for (const [indice, fila] of lineas.entries()) {
+    const [frente, titulo = "", detalle = ""] = campos(fila);
+    const item = crear("li");
+    const tarjeta = crear("button", "", "tarjeta");
+    tarjeta.type = "button";
+    tarjeta.setAttribute("aria-pressed", "false");
+    const cara = crear("span", frente, "cara-frente");
+    const reverso = crear("span", "", "cara-reverso");
+    reverso.append(crear("strong", titulo || frente));
+    if (detalle) reverso.append(crear("span", detalle));
+    reverso.hidden = true;
+    tarjeta.append(cara, reverso);
+    tarjeta.addEventListener("click", () => {
+      const volteada = tarjeta.getAttribute("aria-pressed") !== "true";
+      tarjeta.setAttribute("aria-pressed", String(volteada));
+      cara.hidden = volteada;
+      reverso.hidden = !volteada;
+      tarjeta.classList.remove("girar");
+      void tarjeta.offsetWidth;
+      tarjeta.classList.add("girar");
+      avisar({ tipo: "tarjetas", indice, volteada });
+    });
+    item.append(tarjeta);
+    lista.append(item);
+  }
+  raiz.append(lista);
+  return raiz;
+}
+
+// clasificar: la primera línea nombra las categorías; las demás, "frase | categoría".
+export function clasificar(lineas) {
+  const [cabecera = "", ...resto] = lineas;
+  const categorias = campos(cabecera);
+  const frases = resto.map(campos).filter(([texto, categoria]) => texto && categorias.includes(categoria));
+  const raiz = marco("clasificar");
+  const zona = crear("div", "", "zona-clasificar");
+  const estado = crear("div", "", "estado-practica");
+  estado.setAttribute("aria-live", "polite");
+  raiz.append(zona, estado);
+  let orden = [];
+  let posicion = 0;
+  let aciertos = 0;
+
+  function empezar() {
+    orden = barajar(frases);
+    posicion = aciertos = 0;
+    mostrar();
+  }
+
+  function mostrar() {
+    estado.replaceChildren();
+    if (posicion >= orden.length) {
+      zona.replaceChildren(crear("p", `You sorted ${aciertos} of ${orden.length} correctly.`, "resumen-practica"));
+      const otra = boton("Try again", "secundario");
+      otra.addEventListener("click", empezar);
+      zona.append(otra);
+      otra.focus();
+      return;
+    }
+    const [texto, correcta] = orden[posicion];
+    const contador = crear("span", `${posicion + 1} of ${orden.length}`, "contador-practica");
+    const frase = crear("p", texto, "frase-practica");
+    const opciones = crear("div", "", "botones-practica");
+    for (const categoria of categorias) {
+      const eleccion = boton(categoria, "secundario");
+      eleccion.addEventListener("click", () => {
+        const acierto = categoria === correcta;
+        if (acierto) aciertos++;
+        avisar({ tipo: "clasificar", categoria: correcta, acierto });
+        for (const otro of opciones.children) otro.disabled = true;
+        eleccion.classList.add(acierto ? "elegida-bien" : "elegida-mal");
+        estado.replaceChildren(aviso(acierto, acierto ? "Right." : `Not quite. That one is “${correcta}”.`));
+        const seguir = boton(posicion + 1 < orden.length ? "Next" : "See your score", "principal", "arrow-right");
+        seguir.addEventListener("click", () => { posicion++; mostrar(); });
+        estado.append(seguir);
+        seguir.focus();
+      });
+      opciones.append(eleccion);
+    }
+    zona.replaceChildren(contador, frase, opciones);
+  }
+
+  if (frases.length) empezar();
+  return raiz;
+}
+
+// ordenar: las líneas vienen en el orden correcto ("título | detalle"); se muestran mezcladas.
+export function ordenar(lineas) {
+  const pasos = lineas.map(fila => campos(fila)[0]).filter(Boolean);
+  const raiz = marco("ordenar", "Tap the steps in the right order.");
+  const elegidos = crear("ol", "", "orden-elegido");
+  const banco = crear("div", "", "banco-orden");
+  const estado = crear("div", "", "estado-practica");
+  estado.setAttribute("aria-live", "polite");
+  raiz.append(elegidos, banco, estado);
+  let orden = [];
+
+  function empezar() {
+    let mezcla = barajar(pasos);
+    if (pasos.length > 1) while (mezcla.every((paso, i) => paso === pasos[i])) mezcla = barajar(pasos);
+    orden = [];
+    pintar(mezcla);
+  }
+
+  function pintar(mezcla) {
+    elegidos.replaceChildren();
+    banco.replaceChildren();
+    estado.replaceChildren();
+    for (const [i, paso] of orden.entries()) {
+      const item = crear("li");
+      const quitar = crear("button", "", "paso-elegido");
+      quitar.type = "button";
+      quitar.append(crear("span", String(i + 1).padStart(2, "0"), "numero-paso"), crear("span", paso));
+      quitar.setAttribute("aria-label", `${i + 1}. ${paso}. Tap to remove`);
+      quitar.addEventListener("click", () => {
+        orden.splice(i, 1);
+        pintar(mezcla);
+      });
+      item.append(quitar);
+      elegidos.append(item);
+    }
+    for (const paso of mezcla.filter(paso => !orden.includes(paso))) {
+      const poner = boton(paso, "secundario");
+      poner.addEventListener("click", () => {
+        orden.push(paso);
+        pintar(mezcla);
+        (banco.querySelector("button") || estado.querySelector("button"))?.focus();
+      });
+      banco.append(poner);
+    }
+    elegidos.hidden = !orden.length;
+    if (orden.length === pasos.length) {
+      const revisar = boton("Check my order", "principal");
+      revisar.addEventListener("click", () => corregir(mezcla));
+      estado.append(revisar);
+    }
+  }
+
+  function corregir(mezcla) {
+    let bien = 0;
+    for (const [i, item] of Array.from(elegidos.children).entries()) {
+      const acierto = orden[i] === pasos[i];
+      if (acierto) bien++;
+      const paso = item.firstElementChild;
+      paso.disabled = true;
+      paso.classList.add(acierto ? "elegida-bien" : "elegida-mal");
+      paso.append(icono(acierto ? "check" : "x"));
+    }
+    const todo = bien === pasos.length;
+    estado.replaceChildren(aviso(todo, todo ? "Perfect order." : `${bien} of ${pasos.length} in the right place.`));
+    if (!todo) {
+      const respuesta = crear("ol", "", "respuesta-orden");
+      for (const paso of pasos) respuesta.append(crear("li", paso));
+      estado.append(crear("p", "The right order:", "rotulo-respuesta"), respuesta);
+    }
+    const otra = boton("Try again", "secundario");
+    otra.addEventListener("click", empezar);
+    estado.append(otra);
+    void mezcla;
+  }
+
+  if (pasos.length) empezar();
+  return raiz;
+}
+
+// escenario: primera línea = situación; opciones "+ correcta | por qué" o "- incorrecta | por qué".
+export function escenario(lineas) {
+  const [situacion = "", ...resto] = lineas;
+  const opciones = resto
+    .map(fila => /^([+-])\s*(.+)$/.exec(fila))
+    .filter(Boolean)
+    .map(([, signo, cuerpo]) => {
+      const [texto, porque = ""] = campos(cuerpo);
+      return { texto, porque, correcta: signo === "+" };
+    });
+  const raiz = marco("escenario");
+  raiz.append(linea(situacion));
+  const lista = crear("div", "", "opciones-escenario");
+  const estado = crear("div", "", "estado-practica");
+  estado.setAttribute("aria-live", "polite");
+  raiz.append(lista, estado);
+
+  function empezar() {
+    estado.replaceChildren();
+    lista.replaceChildren();
+    for (const opcion of opciones) {
+      const eleccion = crear("button", "", "opcion-escenario");
+      eleccion.type = "button";
+      eleccion.append(crear("span", opcion.texto));
+      eleccion.addEventListener("click", () => responder(opcion, eleccion));
+      lista.append(eleccion);
+    }
+  }
+
+  function responder(opcion, elegido) {
+    for (const [i, nodo] of Array.from(lista.children).entries()) {
+      nodo.disabled = true;
+      if (opciones[i].correcta) nodo.classList.add("elegida-bien");
+      if (nodo === elegido && !opcion.correcta) nodo.classList.add("elegida-mal");
+    }
+    elegido.append(icono(opcion.correcta ? "check" : "x"));
+    estado.replaceChildren(aviso(opcion.correcta, opcion.correcta ? "Good call." : "Not the best move."));
+    if (opcion.porque) estado.append(crear("p", opcion.porque, "porque-practica"));
+    const otra = boton("Try again", "secundario");
+    otra.addEventListener("click", () => { empezar(); lista.firstElementChild?.focus(); });
+    estado.append(otra);
+  }
+
+  if (opciones.length) empezar();
+  return raiz;
+}
+
+// revelar: muestra una línea a la vez, para ensayar en voz alta.
+export function revelar(lineas) {
+  const raiz = marco("revelar", "Say each line out loud, then show the next one.");
+  const lista = crear("div", "", "lineas-reveladas dialogo");
+  const pie = crear("div", "", "pie-revelar");
+  const contador = crear("span", "", "contador-practica");
+  contador.setAttribute("aria-live", "polite");
+  raiz.append(lista, pie);
+  let mostradas = 0;
+
+  function pintar() {
+    lista.replaceChildren(...lineas.slice(0, mostradas).map(linea));
+    lista.lastElementChild?.classList.add("recien");
+    contador.textContent = `${mostradas} of ${lineas.length}`;
+    pie.replaceChildren(contador);
+    if (mostradas < lineas.length) {
+      const siguiente = boton("Show next line", "principal", "arrow-down");
+      siguiente.addEventListener("click", () => {
+        mostradas++;
+        pintar();
+        pie.querySelector("button")?.focus();
+      });
+      const todo = boton("Show all", "secundario");
+      todo.addEventListener("click", () => { mostradas = lineas.length; pintar(); });
+      pie.append(siguiente, todo);
+    } else {
+      const otra = boton("Start over", "secundario");
+      otra.addEventListener("click", () => { mostradas = 1; pintar(); });
+      pie.append(otra);
+    }
+  }
+
+  mostradas = Math.min(1, lineas.length);
+  pintar();
+  return raiz;
+}
+
+// buscador: como una tabla; la primera columna es lo que el vendedor elige.
+let contadorGrupos = 0;
+export function buscador(lineas) {
+  const [cabecera = "", ...resto] = lineas;
+  const columnas = campos(cabecera);
+  const filas = resto.map(campos);
+  const raiz = marco("buscador");
+  const id = "buscador-" + ++contadorGrupos;
+  const rotulo = crear("span", columnas[0] || "Choose", "rotulo");
+  rotulo.id = id;
+  const grupo = crear("div", "", "condiciones");
+  grupo.setAttribute("role", "radiogroup");
+  grupo.setAttribute("aria-labelledby", id);
+  const resultado = crear("div", "", "resultado-buscador");
+  resultado.setAttribute("aria-live", "polite");
+  raiz.append(rotulo, grupo, resultado);
+  const claves = [...new Set(filas.map(fila => fila[0]).filter(Boolean))];
+
+  function elegir(clave) {
+    for (const opcion of grupo.children) {
+      const elegida = opcion.value === clave;
+      opcion.setAttribute("aria-checked", String(elegida));
+      opcion.tabIndex = elegida ? 0 : -1;
+    }
+    resultado.replaceChildren();
+    for (const fila of filas.filter(fila => fila[0] === clave)) {
+      const tarjeta = crear("div", "", "ficha-buscador");
+      const ultimo = columnas.length - 1;
+      const datos = crear("dl");
+      for (let i = 1; i < ultimo; i++) {
+        if (!fila[i]) continue;
+        const par = crear("div");
+        par.append(crear("dt", columnas[i]), crear("dd", fila[i]));
+        datos.append(par);
+      }
+      if (datos.children.length) tarjeta.append(datos);
+      if (ultimo > 0 && fila[ultimo]) {
+        const valor = crear("p", "", "valor-buscador");
+        valor.append(crear("span", columnas[ultimo], "rotulo"), crear("strong", fila[ultimo]));
+        tarjeta.append(valor);
+      }
+      resultado.append(tarjeta);
+    }
+  }
+
+  for (const clave of claves) {
+    const opcion = crear("button", clave, "condicion");
+    opcion.type = "button";
+    opcion.value = clave;
+    opcion.setAttribute("role", "radio");
+    opcion.addEventListener("click", () => elegir(clave));
+    grupo.append(opcion);
+  }
+  grupo.addEventListener("keydown", evento => {
+    const paso = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[evento.key];
+    if (!paso) return;
+    evento.preventDefault();
+    const botones = Array.from(grupo.children);
+    const siguiente = botones[(botones.indexOf(evento.target) + paso + botones.length) % botones.length];
+    siguiente.focus();
+    siguiente.click();
+  });
+  if (claves.length) elegir(claves[0]);
+  return raiz;
+}
+
+// embudo: "valor | etapa". La primera etapa se ajusta y las demás siguen la misma proporción.
+export function embudo(lineas) {
+  const etapas = lineas.map(campos)
+    .map(([valor, etiqueta]) => ({ base: Number(String(valor).replace(/[^\d.]/g, "")), etiqueta }))
+    .filter(etapa => etapa.base > 0 && etapa.etiqueta);
+  const raiz = marco("embudo", "Move the slider to see what your day looks like.");
+  if (!etapas.length) return raiz;
+  const inicial = etapas[0].base;
+  const control = crear("label", "", "control-embudo");
+  const nombreControl = crear("span", etapas[0].etiqueta, "rotulo");
+  const valor = crear("output", "", "valor-control");
+  const deslizador = crear("input");
+  deslizador.type = "range";
+  deslizador.min = String(Math.max(10, Math.round(inicial / 5)));
+  deslizador.max = String(inicial * 4);
+  deslizador.step = String(inicial >= 50 ? 10 : 1);
+  deslizador.value = String(inicial);
+  control.append(nombreControl, valor, deslizador);
+  const lista = crear("ol", "", "etapas-embudo");
+  raiz.append(control, lista);
+
+  function pintar() {
+    const actual = Number(deslizador.value);
+    valor.textContent = String(actual);
+    lista.replaceChildren();
+    for (const [i, etapa] of etapas.entries()) {
+      const cantidad = i === 0 ? actual : Math.max(0, Math.round(etapa.base * actual / inicial));
+      const item = crear("li", "", i === etapas.length - 1 ? "etapa final" : "etapa");
+      const barra = crear("span", "", "barra-etapa");
+      barra.style.setProperty("--ancho", Math.max(2, Math.round(etapa.base / inicial * 100)) + "%");
+      item.append(crear("strong", String(cantidad)), crear("span", etapa.etiqueta), barra);
+      lista.append(item);
+    }
+  }
+
+  deslizador.addEventListener("input", pintar);
+  pintar();
+  return raiz;
+}
+
+// impulso: cada línea es una pregunta fácil de "sí". Una línea con "= " al inicio es el cierre.
+export function impulso(lineas) {
+  const preguntas = lineas.filter(fila => !fila.startsWith("= "));
+  const cierre = lineas.find(fila => fila.startsWith("= "))?.slice(2) || "";
+  const raiz = marco("impulso");
+  const medidor = crear("ol", "", "medidor-impulso");
+  medidor.setAttribute("aria-hidden", "true");
+  const zona = crear("div", "", "zona-impulso");
+  zona.setAttribute("aria-live", "polite");
+  raiz.append(medidor, zona);
+  let respondidas = 0;
+
+  function pintar() {
+    avisar({ tipo: "impulso", respondidas, total: preguntas.length });
+    medidor.replaceChildren(...preguntas.map((_, i) => crear("li", "", i < respondidas ? "lleno" : "")));
+    medidor.append(crear("li", "Close", respondidas >= preguntas.length ? "meta lleno" : "meta"));
+    if (respondidas < preguntas.length) {
+      const si = boton("Yes", "principal", "check");
+      si.addEventListener("click", () => {
+        respondidas++;
+        pintar();
+        zona.querySelector("button")?.focus();
+      });
+      zona.replaceChildren(crear("span", `Yes ${respondidas + 1} of ${preguntas.length}`, "contador-practica"),
+        crear("p", preguntas[respondidas], "frase-practica"), si);
+    } else {
+      const otra = boton("Start over", "secundario");
+      otra.addEventListener("click", () => { respondidas = 0; pintar(); });
+      zona.replaceChildren(aviso(true, `${preguntas.length} yes's in a row.`));
+      if (cierre) zona.append(crear("p", cierre, "frase-practica"));
+      zona.append(otra);
+    }
+  }
+
+  if (preguntas.length) pintar();
+  return raiz;
+}
+
+// semana: "Día | entrada | salida | nota". Marca hoy y calcula la hora de llegada.
+const DIAS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+function minutos(hora) {
+  const partes = /^(\d{1,2}):(\d{2})\s*([AP]M)$/i.exec(hora || "");
+  if (!partes) return null;
+  let horas = Number(partes[1]) % 12;
+  if (partes[3].toUpperCase() === "PM") horas += 12;
+  return horas * 60 + Number(partes[2]);
+}
+function hora(total) {
+  const horas = Math.floor(total / 60);
+  return `${(horas % 12) || 12}:${String(total % 60).padStart(2, "0")} ${horas >= 12 ? "PM" : "AM"}`;
+}
+export function semana(lineas, hoy = new Date()) {
+  const raiz = marco("semana");
+  const lista = crear("ol", "", "dias-semana");
+  const nombreHoy = DIAS[hoy.getDay()];
+  for (const fila of lineas) {
+    const [dia, entrada = "", salida = "", nota = ""] = campos(fila);
+    const esHoy = dia === nombreHoy;
+    const item = crear("li", "", "dia" + (esHoy ? " hoy" : "") + (entrada && salida ? "" : " libre"));
+    const titulo = crear("strong", dia.slice(0, 3), "nombre-dia");
+    titulo.setAttribute("aria-label", dia);
+    item.append(titulo);
+    if (esHoy) item.append(crear("span", "Today", "marca-hoy"));
+    item.append(crear("span", entrada && salida ? `${entrada} – ${salida}` : entrada || "Off", "horas-dia"));
+    if (nota) item.append(crear("span", nota, "nota-dia"));
+    const inicio = minutos(entrada);
+    if (esHoy && inicio !== null) item.append(crear("span", `Arrive by ${hora(inicio - 15)}`, "llegada-dia"));
+    if (esHoy) item.setAttribute("aria-current", "date");
+    lista.append(item);
+  }
+  raiz.append(lista);
+  return raiz;
+}

@@ -375,7 +375,8 @@ function publicarPreguntas_(filas, hoy) {
 
 function construirContenidoPublico_(tablas, config, hoy) {
   const tipos = ['texto', 'pasos', 'acronimo', 'dialogo', 'guion', 'positivo', 'negativo',
-    'cifras', 'ciclo', 'nota', 'tabla', 'calculadora'];
+    'cifras', 'ciclo', 'nota', 'tabla', 'calculadora', 'tarjetas', 'clasificar', 'ordenar',
+    'escenario', 'revelar', 'buscador', 'embudo', 'impulso', 'semana'];
   return {
     ok: true,
     titulo: limpiarTexto_(config.titulo),

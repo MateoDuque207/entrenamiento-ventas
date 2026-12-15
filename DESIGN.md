@@ -292,3 +292,51 @@ Con la columna `icono` del Sheet, el título de la sección lleva a la derecha u
 ### Calculadora
 
 Bloque `calculadora`: gastos mensuales a la izquierda (fila de 48 px, rótulo y campo de 9,5 rem) y resultado a la derecha desde 1024 px, fijo al hacer scroll. El resultado son tres cifras de 40 px con filete superior de 2 px; solo la última (activaciones) lleva `--neon`. El campo de lo que se gana por activación va sobre `--niebla`.
+
+### Bloques de práctica
+
+Tarjetas, clasificar, ordenar, escenario, revelar, buscador, embudo, impulso y semana comparten un campo `--niebla` con radio `--r-tarjeta` y relleno de 24 px (32 px desde 1024 px). Como máximo uno por sección. Todo control mide 48 px o más y funciona con teclado.
+
+- Acierto y error siempre con icono y palabra (`--exito`, `--error`) y un contorno de 1 px del mismo color; nunca solo color.
+- Lo destacado usa `--neon`: el valor elegido en el buscador, la última etapa del embudo y la meta del impulso.
+- Tarjetas, buscador, embudo y semana usan el ancho completo; clasificar, ordenar, escenario e impulso, la medida de lectura.
+- Movimiento: la tarjeta gira al voltearse (280 ms), cada línea revelada aparece (200 ms) y la nota aprobada sube contando una vez (700 ms). Nada se anima con `prefers-reduced-motion`.
+- En el índice, cada sección vista lleva un check en `--riel-numero`.
+
+### Láminas
+
+Cada sección con `icono` lleva una lámina: una escena propia en SVG (lienzo de 320 × 240) que dibuja el contenido de la sección, no un adorno. La escena es un panel de `--rojo` y debajo va un pie blanco con la frase clave. Paleta de las láminas: blanco, `--l-oscuro`, `--l-claro`, `--l-palido` y `--l-oro` (en AT&T: #002B5C, #009FDB, #B9DDF6 y #FFC52E). El oro se reserva para la meta: la hora de llegada, las ventas, el cierre o el ahorro. Sin fotos, clipart ni emojis.
+
+- Hay una escena por ícono: bienvenida, reloj y semana, cara SEE, cambio de teléfono, conversación, AIR, ciclo, señales en la puerta, escalera, calle de 100 puertas, tablero FUGI, curva, diana, semana de dinero, red de contactos y medalla. Un ícono sin escena propia se muestra grande dentro de anillos.
+- Móvil y hasta 1439 px: bajo el título, a todo el ancho. Desde 1440 px: la sección pasa a 82 rem y la lámina ocupa una columna de 22 rem a la derecha, fija al hacer scroll.
+- Reaccionan a la práctica de su sección: la cara y sus pastillas se encienden con las tarjetas, el tablero marca cada letra clasificada y la curva se llena con cada "Yes".
+- Movimiento: las puertas aparecen en secuencia y la mano saluda una vez. Nada se anima con `prefers-reduced-motion`.
+- Cada dibujo lleva un `title` que dice lo que muestra, para el lector de pantalla.
+
+### Excepción visual de AT&T
+
+A pedido del cliente (14 de diciembre de 2026), la versión AT&T se permite profundidad que el resto del documento prohíbe: sombras suaves en las láminas, en el resultado y en las tarjetas de repaso, la trama de puntos y un brillo radial en los paneles de marca. Todo está acotado con `html[data-marca="att"]`; Verizon no cambia.
+
+### Portada de AT&T
+
+- **Panel:** azul noche (#001E42), con trama de puntos y un brillo celeste detrás de la ilustración.
+- **Contenido del panel, en orden:**
+  - Una pastilla «New hire onboarding».
+  - El título en dos líneas.
+  - El texto.
+  - Tres pastillas de pasos (Read, Quiz, Score). La última va en oro.
+  - Una vista previa de la app: un celular inclinado con la sección de horario, la tarjeta «92 % You passed!» y la pastilla «3 yes's» flotando encima.
+- **Desde 1024 px:**
+  - El panel ocupa el 60 % y el formulario el 40 %, sobre #EDF3FA.
+  - El título va a todo el ancho del panel.
+  - Debajo, el texto y las pastillas van a la izquierda y el celular a la derecha.
+  - El celular crece con el alto de la pantalla.
+- **Formulario:** es una tarjeta blanca con sombra. En móvil se monta sobre el borde del panel. El botón es azul.
+- **Ninguna palabra se parte.** El contenido corta solo entre palabras (`overflow-wrap: break-word`) y las pastillas no se cortan por dentro.
+
+### Resultado detallado (AT&T)
+
+- Resumen: medidor circular con la nota en el centro y la nota mínima como una marca sobre el anillo. Si aprueba, el panel es de `--rojo` con el texto blanco y la marca en oro. Si no aprueba, el panel es blanco con el anillo en `--rojo`.
+- Debajo del veredicto van una frase de qué sigue y tres cifras: correctas, falladas y nota para aprobar.
+- Repaso: una tarjeta por pregunta fallada, con su número, la respuesta dada (fondo rosado, ícono x), la correcta (fondo verde, check), el porqué y el botón a la sección. Con nota perfecta se muestra un aviso con trofeo.
+- El anillo se llena y la nota sube contando en 900 ms, una vez. Nada se anima con `prefers-reduced-motion`.

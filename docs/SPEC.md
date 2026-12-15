@@ -83,7 +83,7 @@ Dos columnas: `clave` y `valor`.
 | desde, hasta | |
 | icono | clock |
 
-`icono` es opcional. La primera fila de una sección con un nombre de la lista le pone ese ícono junto al título: hand, clock, smile, smartphone, message-circle, wind, repeat, eye, trophy, door-open, zap, trending-up, target, calculator, users, party-popper. Un nombre fuera de la lista se ignora. `setup()` agrega la columna al final si falta.
+`icono` es opcional. La primera fila de una sección con un nombre de la lista le pone ese ícono junto al título y una lámina ilustrada (ver `DESIGN.md`). Nueve nombres dibujan a partir de los bloques de su sección: clock (reloj con el turno de hoy, desde `semana`), smile (cara que se enciende con `tarjetas`), repeat (ciclo, desde `ciclo` y la primera `nota`), eye (lo que dicen y lo que hacen, desde `positivo` y `negativo`), trophy (escalera, desde `pasos`), door-open (100 puertas, desde `embudo`), zap (tablero 2×2, desde `acronimo` y `clasificar`), trending-up (curva, desde `impulso`) y calculator (semana de trabajo, desde `cifras`). Los demás muestran el ícono grande y la primera `nota` o `guion`. Lista: hand, clock, smile, smartphone, message-circle, wind, repeat, eye, trophy, door-open, zap, trending-up, target, calculator, users, party-popper. Un nombre fuera de la lista se ignora. `setup()` agrega la columna al final si falta.
 
 Cada fila es un bloque. Las filas con la misma `seccion` se muestran en orden en la misma pantalla. Un `titulo` opcional aparece como h2 encima del bloque. Al ejecutar `setup()` sobre una pestaña existente se inserta `tipo` después de `titulo` si falta. Un tipo vacío o desconocido se publica como `texto`.
 
@@ -102,7 +102,18 @@ En la celda `texto`, separa los campos de una línea con un espacio, una barra v
 | ciclo | Un paso por línea en orden de repetición | Role-play ↵ Share feedback ↵ Swap roles |
 | nota | Un recordatorio | Confirm a time together. |
 | tabla | Una fila por línea con los encabezados en la primera | Signal \| Next step ↵ Ready \| Agree on a trial |
-| calculadora | Un gasto mensual por línea. El vendedor escribe montos y ve el total mensual, lo que necesita a la semana (mensual × 12 ÷ 52) y las activaciones semanales según lo que gana por activación. Los números no se guardan ni se envían | Rent ↵ Food ↵ Car note |
+| calculadora | Un gasto mensual por línea. Una línea `~ factor \| rótulo` agrega una cifra: activaciones × factor. El vendedor escribe montos y ve el total mensual, lo que necesita a la semana (mensual × 12 ÷ 52) y las activaciones semanales según lo que gana por activación. Los números no se guardan ni se envían | Rent ↵ Food ↵ Car note |
+| tarjetas | Frente, título y detalle por línea. Cada tarjeta se voltea al tocarla | S \| Smile \| It's contagious. |
+| clasificar | Primera línea: las categorías. Después, `frase \| categoría`. Una frase a la vez, con respuesta inmediata y total al final | Buying sign \| Not interested ↵ Comes outside the door \| Buying sign |
+| ordenar | Los pasos en el orden correcto (`título \| detalle`). Se muestran mezclados y el vendedor los toca en orden | 3 yes's ↵ Build impulse ↵ Ask for the business |
+| escenario | Primera línea: la situación (puede ser `Nombre: texto`). Después, opciones `+ correcta \| por qué` o `- incorrecta \| por qué` | Prospect: I can't talk now. ↵ + Offer to come back \| They're busy. ↵ - Pitch anyway \| Burns the bridge. |
+| revelar | Una línea por paso; se muestran de a una para ensayar en voz alta. `Nombre: texto` se ve como diálogo | Rep: Hey, how's it going? ↵ Rep: How many lines? |
+| buscador | Como `tabla`. La primera columna se elige con botones y muestra sus filas; la última columna se destaca | Customer has \| New phone \| Price ↵ iPhone 13 \| iPhone 17e \| $5.99 |
+| embudo | `valor \| etapa` por línea. Un control mueve la primera etapa y las demás siguen la misma proporción | 100 \| Doors knocked ↵ 2 \| Sales |
+| impulso | Una pregunta de "sí" por línea; `= texto` es el mensaje final | Do you have your ID on you? ↵ = Now ask for the business. |
+| semana | `Día \| entrada \| salida \| nota`, un día por línea (nombres en inglés). Marca hoy y la hora de llegada (15 minutos antes) | Monday \| 10:00 AM \| 8:00 PM ↵ Sunday \| Off |
+
+Los bloques de práctica no califican ni guardan nada en el servidor: las respuestas correctas de práctica viajan en el GET, así que nunca se reutilizan preguntas del examen. El progreso del material (secciones vistas y la última abierta) se guarda solo en el navegador del vendedor y se borra con "Not you?". Al entrar, el material abre en la última sección vista; "Back to the material" sigue abriendo la primera.
 
 ### Planes
 
