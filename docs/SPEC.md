@@ -108,7 +108,7 @@ En la celda `texto`, separa los campos de una línea con un espacio, una barra v
 | ordenar | Los pasos en el orden correcto (`título \| detalle`). Se muestran mezclados y el vendedor los toca en orden | 3 yes's ↵ Build impulse ↵ Ask for the business |
 | escenario | Primera línea: la situación (puede ser `Nombre: texto`). Después, opciones `+ correcta \| por qué` o `- incorrecta \| por qué` | Prospect: I can't talk now. ↵ + Offer to come back \| They're busy. ↵ - Pitch anyway \| Burns the bridge. |
 | revelar | Una línea por paso; se muestran de a una para ensayar en voz alta. `Nombre: texto` se ve como diálogo | Rep: Hey, how's it going? ↵ Rep: How many lines? |
-| buscador | Como `tabla`. La primera columna se elige con botones y muestra sus filas; la última columna se destaca | Customer has \| New phone \| Price ↵ iPhone 13 \| iPhone 17e \| $5.99 |
+| buscador | Como `tabla`. La primera columna se elige con botones y muestra sus filas; la última columna se destaca | Customer has \| New phone \| Price ↵ Sundrift K2 \| Sundrift K5 \| $4.50 |
 | embudo | `valor \| etapa` por línea. Un control mueve la primera etapa y las demás siguen la misma proporción | 100 \| Doors knocked ↵ 2 \| Sales |
 | impulso | Una pregunta de "sí" por línea; `= texto` es el mensaje final | Do you have your ID on you? ↵ = Now ask for the business. |
 | semana | `Día \| entrada \| salida \| nota`, un día por línea (nombres en inglés). Marca hoy y la hora de llegada (15 minutos antes) | Monday \| 10:00 AM \| 8:00 PM ↵ Sunday \| Off |
@@ -358,15 +358,21 @@ Todo en inglés. Estos son los textos exactos.
 | caso | texto en pantalla |
 |---|---|
 | Título de la pestaña, portada y marca del encabezado | New Employee Training Packet |
-| Botones | Enter, Next section, Previous section, Start exam, Next question, Previous question, Submit exam, Back to the material, Try again |
+| Botones | Enter, Next section, Previous section, Start exam, Next question, Previous question, Submit exam, Back to the material, Try again, Back to your results, Back to the start, Reload the training |
 | Resultado con falladas | See 1 missed question / See N missed questions (solo en móvil); Review “nombre de la sección” |
 | Botón para volver a la entrada | Not you? |
 | Etiquetas de la entrada | Your first and last name, This week's code |
+| Código vacío en la entrada | Enter this week's code. |
+| Antes del examen (última sección) | Ready for the exam? / 12 questions, 80% to pass / You can go back and change your answers before you submit. Sin preguntas activas: The exam isn't available yet. Ask your team lead. |
+| Guardando el examen | Saving your exam… y, a los 4 s, Still saving. Keep this page open. |
+| Sección con una fila que no se puede mostrar | Part of this section couldn't be shown. Let your team lead know. |
 | `codigo_invalido` | That code isn't valid. Ask your team lead for this week's code. |
+| `codigo_invalido` o `nombre_invalido` al enviar el examen | That code isn't valid anymore. Go back to the start and enter this week's code. (+ botón "Back to the start") |
+| `respuestas_invalidas` al enviar el examen | The exam changed while you were taking it. Reload the training to get the latest version. (+ botón "Reload the training", que vuelve a pedir el material y abre la última sección) |
 | `demasiados_intentos` | Too many attempts. Wait a few minutes and try again. |
 | `conflicto_intento` | This exam was already submitted with different answers. Go back to the material to start a new exam. (+ botón "Back to the material") |
 | `nombre_invalido` | Enter your first and last name (2 to 40 characters). |
-| Sin conexión o más de 15 s sin respuesta | Couldn't connect. Check your internet and try again. (+ botón "Try again") |
+| Sin conexión o más de 15 s sin respuesta | Couldn't connect. Check your internet and try again. (+ botón "Try again"). Al enviar el examen se agrega: Your answers are still here. |
 | `error_interno` al cargar el material | Couldn't load the training. Try again in a moment. (+ botón "Try again") |
 | `error_interno` al enviar el examen | Couldn't save your exam. Try again in a moment. (+ botón "Try again") |
 | Progreso | Section 2 of 5, Question 4 of 15 |
@@ -375,7 +381,13 @@ Todo en inglés. Estos son los textos exactos.
 | Calculadora | Your monthly expenses, What you earn per activation, Monthly total, Need to make weekly, Activations needed weekly, Activations needed weekly. Add what you earn per activation., Your numbers stay on this device. Nothing is saved or sent. |
 | Portada AT&T | Everything you need to get started, from your schedule to closing the sale. Then take a short quiz. / Internal training for authorized sales representatives. Not an official AT&T website. |
 
-Si falla el envío del examen, las respuestas se quedan en memoria y "Try again" reenvía sin repetir el examen. "Submit exam" se desactiva mientras se envía, para evitar el doble envío.
+Si falla el envío del examen, las respuestas se quedan en memoria y "Try again" reenvía sin repetir el examen. Los errores que no se arreglan reenviando lo mismo (código cambiado, examen cambiado) ofrecen su propia salida en lugar de "Try again".
+
+"Review “sección”" abre esa sección con el botón "Back to your results" bajo el título, en esa y en las demás secciones que se abran desde ahí. Al volver, el resultado no se anima de nuevo y la pregunta de la que se salió queda a la vista y con el foco.
+
+Un enlace con `?codigo=` rellena el campo del código y luego el parámetro se quita de la barra de direcciones (`history.replaceState`). El código queda solo en memoria y "Not you?" lo vuelve a poner.
+
+Preguntas: si dos filas activas comparten `id`, solo cuenta la primera, tanto en el material publicado como al calificar. "Submit exam" se desactiva mientras se envía, para evitar el doble envío.
 
 Los precios se formatean con `Intl.NumberFormat("en-US", { style: "currency", currency: moneda, minimumFractionDigits: decimales, maximumFractionDigits: decimales })`. Se usa `decimales = Number.isInteger(valor) ? 0 : 2` para mostrar importes como `$0`, `$2.50` y `$930`.
 

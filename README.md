@@ -19,6 +19,10 @@ La página está conectada a una hoja de cálculo de prueba. El código semanal 
 4. Abre [js/config.js](js/config.js). Hay una URL por marca dentro de `URLS`: `verizon` para la página principal y `att` para `/att/`. Sustituye el enlace de la marca que corresponda por el que copiaste. Para otra marca, agrega su entrada en `URLS`, una carpeta con su `index.html` con `data-marca` y sus colores en `css/estilos.css`. Guarda el archivo y publica ese cambio en GitHub Pages mediante el procedimiento habitual del repositorio.
 5. Abre la página publicada, entra con el código de **Config** y completa un examen de prueba. Busca el intento en **Resultados**, sus respuestas en **Detalle** y el resumen por pregunta y tema en **Resumen**.
 
+### Al publicar cambios de diseño o código
+
+`index.html` y `att/index.html` cargan `estilos.css?v=N` y `app.js?v=N`. Sube ese número en los dos archivos cada vez que publiques cambios en `css/` o `js/`, para que los navegadores no mezclen la versión vieja con la nueva.
+
 ## Cómo probar el modo demo
 
 1. En una copia local del proyecto, abre [js/config.js](js/config.js). Guarda el enlace de la marca que vas a probar y deja su entrada vacía, por ejemplo `att: "",`. Así esa página usa los datos inventados.
