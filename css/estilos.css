@@ -810,7 +810,7 @@ html[data-marca="att"] .escena {
   .indice-material button { transition: background-color var(--t-rapido) var(--curva), color var(--t-rapido) var(--curva); }
   .progreso::-webkit-progress-value { transition: width var(--t-lento) var(--curva); }
   .progreso::-moz-progress-bar { transition: width var(--t-lento) var(--curva); }
-  #entrada .ico-loader-circle { animation: girar 800ms linear infinite; }
+  .giro { animation: girar 800ms linear infinite; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -991,3 +991,64 @@ html[data-marca="att"] .datos-examen strong { color: var(--rojo); }
 .siguiente-escalon { grid-column: 1 / -1; margin: 0; padding: var(--e-3) var(--e-4); border-left: 3px solid var(--rojo); background: var(--niebla); font-weight: 600; }
 html[data-marca="att"] .pago-escalones { background: #EDF3FA; border-radius: 12px; }
 .tabla-escalones tr, .tabla-escalones tbody tr:nth-child(even) { background: transparent; }
+
+/* Ícono de carga: el span gira y el SVG queda quieto dentro. */
+.giro { display: inline-flex; flex: none; }
+
+/* Animaciones de AT&T. Una sola vez, al aparecer cada cosa; nada en bucle salvo la carga.
+   Todo va dentro de prefers-reduced-motion: no-preference, así quien lo pida no ve ninguna. */
+@keyframes attEntrar { from { opacity: 0; transform: translateY(14px); } }
+@keyframes attFlotar { from { opacity: 0; transform: translateY(26px) rotate(-2deg); } }
+@keyframes attPop { 0% { opacity: 0; transform: scale(.6); } 70% { opacity: 1; transform: scale(1.06); } 100% { transform: scale(1); } }
+@keyframes attTrazo { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes attAnillo { from { stroke-dashoffset: 238.8; } }
+@keyframes attCrecer { from { transform: scaleY(0); } }
+@keyframes attAgujas { from { transform: rotate(-150deg); } }
+@keyframes attFlecha { 0% { opacity: 0; transform: translate(-46px, -64px); } 80% { opacity: 1; transform: translate(2px, 3px); } 100% { transform: none; } }
+@keyframes attAparecer { from { opacity: 0; } }
+@keyframes attEscena { from { opacity: 0; transform: scale(.97); } }
+@keyframes attTemblar { 20%, 60% { transform: translateX(-5px); } 40%, 80% { transform: translateX(5px); } }
+
+@media (prefers-reduced-motion: no-preference) {
+  /* Portada: el celular entra flotando y luego llegan las dos tarjetas. */
+  html[data-marca="att"] .telefono :is(.anim-telefono, .anim-tarjeta, .anim-chip) { transform-box: fill-box; transform-origin: center; }
+  html[data-marca="att"] .telefono .anim-telefono { animation: attFlotar 700ms var(--curva) 150ms backwards; }
+  html[data-marca="att"] .telefono .anim-tarjeta { animation: attPop 520ms var(--curva) 650ms backwards; }
+  html[data-marca="att"] .telefono .anim-anillo { animation: attAnillo 900ms var(--curva) 900ms backwards; }
+  html[data-marca="att"] .telefono .anim-chip { animation: attPop 480ms var(--curva) 850ms backwards; }
+  html[data-marca="att"] .presentacion .chips li { animation: attEntrar 400ms var(--curva) backwards; }
+  html[data-marca="att"] .presentacion .chips li:nth-child(2) { animation-delay: 80ms; }
+  html[data-marca="att"] .presentacion .chips li:nth-child(3) { animation-delay: 160ms; }
+
+  /* Material: la ilustración aparece un instante después del texto y se anima por dentro. */
+  html[data-marca="att"] .lamina { animation: attEscena 420ms var(--curva) 120ms backwards; }
+  html[data-marca="att"] .dibujo-lamina .anim-trazo { stroke-dasharray: 1; animation: attTrazo 900ms var(--curva) calc(350ms + var(--i, 0) * 160ms) backwards; }
+  html[data-marca="att"] .dibujo-lamina .anim-barra { transform-box: fill-box; transform-origin: bottom; animation: attCrecer 520ms var(--curva) calc(300ms + var(--i, 0) * 60ms) backwards; }
+  html[data-marca="att"] .dibujo-lamina .anim-agujas { transform-box: view-box; animation: attAgujas 1100ms var(--curva) 300ms backwards; }
+  html[data-marca="att"] .dibujo-lamina .anim-area { animation: attAparecer 600ms var(--curva) 1000ms backwards; }
+  html[data-marca="att"] .dibujo-lamina .anim-flecha { animation: attFlecha 650ms var(--curva) 450ms backwards; }
+  html[data-marca="att"] .dibujo-lamina .anim-pop { transform-box: fill-box; transform-origin: center; animation: attPop 600ms var(--curva) 300ms backwards; }
+  html[data-marca="att"] .dibujo-lamina .chispas { animation: attAparecer 500ms var(--curva) 700ms backwards; }
+
+  /* Práctica: acierto con un pequeño salto; error con un movimiento corto de lado a lado. */
+  html[data-marca="att"] .aviso-practica.acierto { animation: attPop 360ms var(--curva); }
+  html[data-marca="att"] .aviso-practica.fallo { animation: attTemblar 360ms var(--curva); }
+  html[data-marca="att"] :is(.elegida-bien, .opcion-escenario.correcta) { animation: attPop 320ms var(--curva); }
+
+  /* Examen: las opciones entran en cascada en cada pregunta. */
+  html[data-marca="att"] .examen .opcion { animation: attEntrar 320ms var(--curva) backwards; }
+  html[data-marca="att"] .examen .opcion:nth-child(2) { animation-delay: 50ms; }
+  html[data-marca="att"] .examen .opcion:nth-child(3) { animation-delay: 100ms; }
+  html[data-marca="att"] .examen .opcion:nth-child(4) { animation-delay: 150ms; }
+
+  /* Resultado: cifras y tarjetas de repaso entran una tras otra. */
+  html[data-marca="att"] .cifras-resultado li { animation: attEntrar 400ms var(--curva) calc(700ms + var(--n, 0) * 90ms) backwards; }
+  html[data-marca="att"] .cifras-resultado li:nth-child(2) { --n: 1; }
+  html[data-marca="att"] .cifras-resultado li:nth-child(3) { --n: 2; }
+  html[data-marca="att"] .tarjeta-fallo { animation: attEntrar 420ms var(--curva) calc(250ms + var(--n, 0) * 80ms) backwards; }
+  html[data-marca="att"] .tarjeta-fallo:nth-child(2) { --n: 1; }
+  html[data-marca="att"] .tarjeta-fallo:nth-child(3) { --n: 2; }
+  html[data-marca="att"] .tarjeta-fallo:nth-child(4) { --n: 3; }
+  html[data-marca="att"] .tarjeta-fallo:nth-child(n + 5) { --n: 4; }
+  html[data-marca="att"] .antes-examen { animation: attEntrar 420ms var(--curva) 150ms backwards; }
+}

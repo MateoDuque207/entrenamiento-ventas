@@ -329,6 +329,13 @@ function antesDelExamen(material) {
   return caja;
 }
 
+// Ícono de carga dentro de un span: así la rotación la hace el compositor y no el hilo principal.
+function girando() {
+  const giro = elemento("span", "", "giro");
+  giro.append(icono("loader-circle"));
+  return giro;
+}
+
 // Secciones del material en el orden del índice. El resultado las usa para enlazar los fallos.
 function seccionesMaterial(material) {
   const enteros = formatoMoneda(material.moneda, 0);
@@ -549,7 +556,7 @@ function iniciarExamen(preguntas) {
       aviso.textContent = "";
       // Mientras se guarda, el botón lo dice y, si tarda, se pide no cerrar la página.
       siguiente.setAttribute("aria-busy", "true");
-      siguiente.replaceChildren(elemento("span", "Saving your exam…"), icono("loader-circle"));
+      siguiente.replaceChildren(elemento("span", "Saving your exam…"), girando());
       const demora = setTimeout(() => {
         estadoEnvio.textContent = "Still saving. Keep this page open.";
       }, 4000);
@@ -927,7 +934,7 @@ entrada.addEventListener("submit", async evento => {
   }
   boton.disabled = true;
   boton.setAttribute("aria-busy", "true");
-  boton.replaceChildren(elemento("span", "Loading your training…"), icono("loader-circle"));
+  boton.replaceChildren(elemento("span", "Loading your training…"), girando());
   nombre.readOnly = codigo.readOnly = true;
   const temporizadorCarga = setTimeout(() => {
     avisoCarga.textContent = "Still loading. This can take a few seconds.";

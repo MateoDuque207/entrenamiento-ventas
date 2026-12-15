@@ -160,14 +160,15 @@ function reloj(filas) {
   }
   const grados = total => (total % 720) / 2;
   if (trabaja) {
-    svg("path", { d: arco(cx, cy, 78, grados(entrada), grados(salida)), class: "arco-claro" }, dibujo);
+    svg("path", { d: arco(cx, cy, 78, grados(entrada), grados(salida)), class: "arco-claro anim-trazo", pathLength: 1 }, dibujo);
     const llegada = entrada - 15;
     const [lx, ly] = punto(cx, cy, 78, grados(llegada));
     svg("circle", { cx: lx, cy: ly, r: 9, class: "relleno-oro borde-oscuro" }, dibujo);
     const [hx, hy] = punto(cx, cy, 34, grados(llegada));
     const [mx, my] = punto(cx, cy, 50, (llegada % 60) * 6);
-    svg("line", { x1: cx, y1: cy, x2: hx, y2: hy, class: "aguja gruesa" }, dibujo);
-    svg("line", { x1: cx, y1: cy, x2: mx, y2: my, class: "aguja" }, dibujo);
+    const agujas = svg("g", { class: "anim-agujas", style: `transform-origin:${cx}px ${cy}px` }, dibujo);
+    svg("line", { x1: cx, y1: cy, x2: hx, y2: hy, class: "aguja gruesa" }, agujas);
+    svg("line", { x1: cx, y1: cy, x2: mx, y2: my, class: "aguja" }, agujas);
   }
   svg("circle", { cx, cy, r: 5, class: "relleno-oro borde-oscuro" }, dibujo);
   // La semana: días de trabajo, hoy y días libres.
@@ -318,7 +319,7 @@ function bucle(filas) {
   pasos.forEach((paso, i) => {
     const grados = i * 360 / pasos.length;
     const siguiente = (i + 1) * 360 / pasos.length;
-    svg("path", { d: arco(cx, cy, r, grados + 22, siguiente - 24), class: "trazo-oro grueso", "marker-end": `url(#${id})` }, dibujo);
+    svg("path", { d: arco(cx, cy, r, grados + 22, siguiente - 24), class: "trazo-oro grueso anim-trazo", pathLength: 1, style: `--i:${i}`, "marker-end": `url(#${id})` }, dibujo);
   });
   pasos.forEach((paso, i) => {
     const [x, y] = punto(cx, cy, r, i * 360 / pasos.length);
@@ -381,7 +382,7 @@ function escalera(filas) {
       texto(String(i + 1) + "?", { x: x + (ancho - 3) / 2, y: base - 10, class: "rotulo-escena pequeno", "text-anchor": "middle" }, dibujo);
       continue;
     }
-    svg("rect", { x, y: base - alto, width: ancho - 3, height: alto, rx: 3, class: i === pasos - 1 ? "relleno-oro" : i % 2 ? "relleno-palido" : "relleno-blanco" }, dibujo);
+    svg("rect", { x, y: base - alto, width: ancho - 3, height: alto, rx: 3, class: (i === pasos - 1 ? "relleno-oro" : i % 2 ? "relleno-palido" : "relleno-blanco") + " anim-barra", style: `--i:${i}` }, dibujo);
     svg("rect", { x, y: base - alto, width: ancho - 3, height: 6, rx: 2, class: "relleno-oscuro suave" }, dibujo);
     texto(String(i + 1), { x: x + (ancho - 3) / 2, y: base - 10, class: "rotulo-escena pequeno oscuro", "text-anchor": "middle" }, dibujo);
   }
@@ -460,8 +461,8 @@ function curva(filas) {
   svg("stop", { offset: "1", class: "parada-baja" }, degradado);
   for (const y of [70, 120, 170]) svg("line", { x1: 26, y1: y, x2: 300, y2: y, class: "trazo-palido fino punteado" }, dibujo);
   const trazo = "M 26 206 C 110 204, 150 170, 186 124 S 250 42, 290 34";
-  svg("path", { d: trazo + " L 290 214 L 26 214 Z", fill: `url(#${id})` }, dibujo);
-  svg("path", { d: trazo, class: "trazo-blanco muy-grueso" }, dibujo);
+  svg("path", { d: trazo + " L 290 214 L 26 214 Z", fill: `url(#${id})`, class: "anim-area" }, dibujo);
+  svg("path", { d: trazo, class: "trazo-blanco muy-grueso anim-trazo", pathLength: 1 }, dibujo);
   svg("line", { x1: 26, y1: 214, x2: 304, y2: 214, class: "trazo-palido" }, dibujo);
   const lugares = [[96, 196], [152, 162], [200, 104]].slice(0, preguntas);
   const puntos = lugares.map(([x, y], i) => {
@@ -510,8 +511,9 @@ function diana(filas) {
     svg("circle", { cx: px, cy: py, r: 3.5, class: "relleno-oscuro" }, dibujo);
   });
   // Flecha clavada en el centro.
-  svg("line", { x1: cx, y1: cy, x2: cx - 62, y2: cy - 92, class: "flecha-diana" }, dibujo);
-  svg("path", { d: `M ${cx - 62} ${cy - 92} l -4 -14 l 10 6 z M ${cx - 62} ${cy - 92} l -14 -4 l 6 10 z`, class: "relleno-oscuro" }, dibujo);
+  const flecha = svg("g", { class: "anim-flecha" }, dibujo);
+  svg("line", { x1: cx, y1: cy, x2: cx - 62, y2: cy - 92, class: "flecha-diana" }, flecha);
+  svg("path", { d: `M ${cx - 62} ${cy - 92} l -4 -14 l 10 6 z M ${cx - 62} ${cy - 92} l -14 -4 l 6 10 z`, class: "relleno-oscuro" }, flecha);
   const mostrar = visible => {
     for (const grupo of ocultas) grupo.classList.toggle("oculta", visible);
     for (const nodo of reveladas) {
@@ -547,7 +549,7 @@ function semanaDinero(filas) {
     const x = 28 + i * ancho;
     const alto = 54 + i * 18;
     const tuyo = i >= primeros;
-    svg("rect", { x, y: 190 - alto, width: ancho - 10, height: alto, rx: 6, class: tuyo ? "relleno-oro sombra" : "relleno-blanco sombra" }, dibujo);
+    svg("rect", { x, y: 190 - alto, width: ancho - 10, height: alto, rx: 6, class: (tuyo ? "relleno-oro sombra" : "relleno-blanco sombra") + " anim-barra", style: `--i:${i}` }, dibujo);
     // Monedas sobre los días que ya son ahorro.
     if (tuyo) {
       for (let m = 0; m < 3; m++) svg("ellipse", { cx: x + (ancho - 10) / 2, cy: 190 - alto - 8 - m * 7, rx: 14, ry: 5, class: "relleno-oro borde-oscuro" }, dibujo);
@@ -589,9 +591,10 @@ function fiesta(filas) {
   const dibujo = escena("A medal with confetti");
   svg("path", { d: "M 138 146 L 120 226 L 140 212 L 152 232 L 164 156 Z", class: "relleno-claro" }, dibujo);
   svg("path", { d: "M 182 146 L 200 226 L 180 212 L 168 232 L 156 156 Z", class: "relleno-palido" }, dibujo);
-  svg("circle", { cx: 160, cy: 108, r: 62, class: "relleno-oro sombra" }, dibujo);
-  svg("circle", { cx: 160, cy: 108, r: 48, class: "contorno-oscuro" }, dibujo);
-  iconoEn("check", 134, 82, 52, dibujo, "trazo-icono oscuro grueso");
+  const medalla = svg("g", { class: "anim-pop" }, dibujo);
+  svg("circle", { cx: 160, cy: 108, r: 62, class: "relleno-oro sombra" }, medalla);
+  svg("circle", { cx: 160, cy: 108, r: 48, class: "contorno-oscuro" }, medalla);
+  iconoEn("check", 134, 82, 52, medalla, "trazo-icono oscuro grueso");
   chispas(dibujo, [[40, 40, "oro", 30], [70, 96, "palido", -20], [36, 160, "o"], [92, 30, "+"], [262, 34, "palido", 40], [286, 100, "oro", -35], [250, 168, "+"], [292, 196, "o"], [60, 210, "palido", 10], [230, 222, "oro", 70], [24, 100, "+"]]);
   const frase = primeraFrase(lineasDe(bloque(filas, "texto"))[0]);
   const nodo = pie(frase ? recortar(frase, 70) : "");

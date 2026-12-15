@@ -334,6 +334,17 @@ A pedido del cliente (14 de diciembre de 2026), la versión AT&T se permite prof
 - **Formulario:** es una tarjeta blanca con sombra. En móvil se monta sobre el borde del panel. El botón es azul.
 - **Ninguna palabra se parte.** El contenido corta solo entre palabras (`overflow-wrap: break-word`) y las pastillas no se cortan por dentro.
 
+### Movimiento de AT&T
+
+Todo se anima una sola vez, al aparecer, y nada con `prefers-reduced-motion`:
+- **Portada:** el celular entra flotando (700 ms), después llegan la tarjeta del 92 % con su anillo y la pastilla «3 yes's» (500 ms) y las pastillas de pasos en cascada.
+- **Láminas:** la escena aparece 120 ms después del texto. Por dentro, el reloj gira hasta la hora de llegada, los trazos del ciclo y de la curva se dibujan, los peldaños y las barras suben, la flecha llega a la diana y la medalla rebota.
+- **Práctica:** un acierto da un pequeño salto y un error se mueve corto de lado a lado.
+- **Examen:** las opciones entran en cascada en cada pregunta.
+- **Resultado:** las cifras y las tarjetas de repaso entran una tras otra.
+
+El ícono de carga gira dentro de un `span` para que lo anime el compositor.
+
 ### Resultado detallado (AT&T)
 
 - Resumen: medidor circular con la nota en el centro y la nota mínima como una marca sobre el anillo. Si aprueba, el panel es de `--rojo` con el texto blanco y la marca en oro. Si no aprueba, el panel es blanco con el anillo en `--rojo`.
