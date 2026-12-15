@@ -92,7 +92,11 @@ export function tarjetas(lineas) {
 export function clasificar(lineas) {
   const [cabecera = "", ...resto] = lineas;
   const categorias = campos(cabecera);
-  const frases = resto.map(campos).filter(([texto, categoria]) => texto && categorias.includes(categoria));
+  const frases = resto.map(campos).filter(([texto, categoria]) => {
+    const valida = texto && categorias.includes(categoria);
+    if (!valida) console.warn("Frase omitida en clasificar: la categoría no está en la primera línea.", texto, categoria);
+    return valida;
+  });
   const raiz = marco("clasificar");
   const zona = crear("div", "", "zona-clasificar");
   const estado = crear("div", "", "estado-practica");
@@ -274,7 +278,15 @@ export function escenario(lineas) {
   function responder(opcion, elegido) {
     for (const [i, nodo] of Array.from(lista.children).entries()) {
       nodo.disabled = true;
-      if (opciones[i].correcta) nodo.classList.add("elegida-bien");
+      if (opciones[i].correcta) {
+        nodo.classList.add("elegida-bien");
+        // La correcta se marca con palabra e icono, no solo con el color del borde.
+        if (nodo !== elegido) {
+          const marca = crear("span", "Best answer", "marca-correcta");
+          marca.prepend(icono("check"));
+          nodo.append(marca);
+        }
+      }
       if (nodo === elegido && !opcion.correcta) nodo.classList.add("elegida-mal");
     }
     elegido.append(icono(opcion.correcta ? "check" : "x"));
@@ -283,6 +295,8 @@ export function escenario(lineas) {
     const otra = boton("Try again", "secundario");
     otra.addEventListener("click", () => { empezar(); lista.firstElementChild?.focus(); });
     estado.append(otra);
+    // Las opciones quedan desactivadas: el foco pasa a "Try again" para no perderse.
+    otra.focus();
   }
 
   if (opciones.length) empezar();
@@ -295,12 +309,16 @@ export function revelar(lineas) {
   const lista = crear("div", "", "lineas-reveladas dialogo");
   const pie = crear("div", "", "pie-revelar");
   const contador = crear("span", "", "contador-practica");
-  contador.setAttribute("aria-live", "polite");
-  raiz.append(lista, pie);
+  // El lector oye solo la línea nueva, no todo el diálogo otra vez.
+  const anuncio = crear("span", "", "solo-lector");
+  anuncio.setAttribute("aria-live", "polite");
+  raiz.append(lista, pie, anuncio);
   let mostradas = 0;
 
-  function pintar() {
+  function pintar(foco) {
+    const antes = lista.children.length;
     lista.replaceChildren(...lineas.slice(0, mostradas).map(linea));
+    if (foco) anuncio.textContent = lineas.slice(antes, mostradas).join(" ");
     lista.lastElementChild?.classList.add("recien");
     contador.textContent = `${mostradas} of ${lineas.length}`;
     pie.replaceChildren(contador);
@@ -308,17 +326,23 @@ export function revelar(lineas) {
       const siguiente = boton("Show next line", "principal", "arrow-down");
       siguiente.addEventListener("click", () => {
         mostradas++;
-        pintar();
-        pie.querySelector("button")?.focus();
+        pintar(true);
       });
       const todo = boton("Show all", "secundario");
-      todo.addEventListener("click", () => { mostradas = lineas.length; pintar(); });
+      todo.addEventListener("click", () => { mostradas = lineas.length; pintar(true); });
       pie.append(siguiente, todo);
     } else {
       const otra = boton("Start over", "secundario");
-      otra.addEventListener("click", () => { mostradas = 1; pintar(); });
+      otra.addEventListener("click", () => {
+        mostradas = 1;
+        pintar(false);
+        anuncio.textContent = lineas[0] ?? "";
+        pie.querySelector("button")?.focus();
+      });
       pie.append(otra);
     }
+    // El foco sigue en el primer botón del pie: "Show next line" o, al terminar, "Start over".
+    if (foco) pie.querySelector("button")?.focus();
   }
 
   mostradas = Math.min(1, lineas.length);
@@ -472,16 +496,29 @@ export function impulso(lineas) {
 
 // semana: "Día | entrada | salida | nota". Marca hoy y calcula la hora de llegada.
 const DIAS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
-function minutos(hora) {
-  const partes = /^(\d{1,2}):(\d{2})\s*([AP]M)$/i.exec(hora || "");
-  if (!partes) return null;
+// Horas del turno, compartidas con la lámina del reloj (js/laminas.js). Solo "9:00 AM" con hora
+// de 1 a 12 y minutos de 00 a 59; cualquier otra cosa es null.
+export function minutos(texto) {
+  const partes = /^(\d{1,2}):(\d{2})\s*([AP]M)$/i.exec(String(texto || "").trim());
+  if (!partes || Number(partes[1]) < 1 || Number(partes[1]) > 12 || Number(partes[2]) > 59) return null;
   let horas = Number(partes[1]) % 12;
   if (partes[3].toUpperCase() === "PM") horas += 12;
   return horas * 60 + Number(partes[2]);
 }
-function hora(total) {
-  const horas = Math.floor(total / 60);
-  return `${(horas % 12) || 12}:${String(total % 60).padStart(2, "0")} ${horas >= 12 ? "PM" : "AM"}`;
+// Hora de llegada: 15 minutos antes de la entrada. Si cae antes de medianoche, lo dice.
+export function horaLlegada(entrada) {
+  const total = entrada - 15;
+  const dia = ((total % 1440) + 1440) % 1440;
+  const horas = Math.floor(dia / 60);
+  const texto = `${(horas % 12) || 12}:${String(dia % 60).padStart(2, "0")} ${horas >= 12 ? "PM" : "AM"}`;
+  return total < 0 ? texto + " the day before" : texto;
+}
+// "turno": entrada y salida válidas. "libre": "Off" (o la fila sin horas). "otro": algo distinto
+// que se muestra tal cual, sin suponer que es descanso.
+export function estadoDia(entrada = "", salida = "") {
+  if (minutos(entrada) !== null && minutos(salida) !== null) return "turno";
+  if ((!entrada && !salida) || /^(off|day off|rest day)$/i.test(String(entrada).trim())) return "libre";
+  return "otro";
 }
 export function semana(lineas, hoy = new Date()) {
   const raiz = marco("semana");
@@ -490,15 +527,15 @@ export function semana(lineas, hoy = new Date()) {
   for (const fila of lineas) {
     const [dia, entrada = "", salida = "", nota = ""] = campos(fila);
     const esHoy = dia === nombreHoy;
-    const item = crear("li", "", "dia" + (esHoy ? " hoy" : "") + (entrada && salida ? "" : " libre"));
+    const estadoHoy = estadoDia(entrada, salida);
+    const item = crear("li", "", "dia" + (esHoy ? " hoy" : "") + (estadoHoy === "libre" ? " libre" : ""));
     const titulo = crear("strong", dia.slice(0, 3), "nombre-dia");
     titulo.setAttribute("aria-label", dia);
     item.append(titulo);
     if (esHoy) item.append(crear("span", "Today", "marca-hoy"));
-    item.append(crear("span", entrada && salida ? `${entrada} – ${salida}` : entrada || "Off", "horas-dia"));
+    item.append(crear("span", estadoHoy === "turno" ? `${entrada} – ${salida}` : estadoHoy === "libre" ? "Off" : [entrada, salida].filter(Boolean).join(" – "), "horas-dia"));
     if (nota) item.append(crear("span", nota, "nota-dia"));
-    const inicio = minutos(entrada);
-    if (esHoy && inicio !== null) item.append(crear("span", `Arrive by ${hora(inicio - 15)}`, "llegada-dia"));
+    if (esHoy && estadoHoy === "turno") item.append(crear("span", `Arrive by ${horaLlegada(minutos(entrada))}`, "llegada-dia"));
     if (esHoy) item.setAttribute("aria-current", "date");
     lista.append(item);
   }

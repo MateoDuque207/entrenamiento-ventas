@@ -42,8 +42,11 @@ for (const logo of document.querySelectorAll("img.logo-empresa")) {
   else logo.addEventListener("error", ocultar);
 }
 
+// Cada marca recuerda su propio nombre: AT&T y Verizon comparten dominio y almacenamiento.
+const claveNombre = "nombre:" + (document.documentElement.dataset.marca || "base");
 try {
-  nombre.value = localStorage.getItem("nombre") || "";
+  localStorage.removeItem("nombre"); // Clave común de versiones anteriores.
+  nombre.value = localStorage.getItem(claveNombre) || "";
 } catch { /* El almacenamiento es opcional. */ }
 codigo.value = codigoURL;
 
@@ -52,7 +55,7 @@ volverEntrada.addEventListener("click", () => {
   estado = {};
   progresoAnterior.clear();
   try {
-    localStorage.removeItem("nombre");
+    localStorage.removeItem(claveNombre);
     localStorage.removeItem(claveProgreso());
   } catch { /* El almacenamiento es opcional. */ }
   volverEntrada.hidden = cabecera.hidden = true;
@@ -180,6 +183,12 @@ function ofertasEquipos(promos, moneda) {
   seccion.append(rotulo, grupo, etiquetas);
   const porCondicion = agrupar(promos, "trade_in");
   const condiciones = ["None", "Tier 1", "Tier 2"].filter(valor => porCondicion.has(valor));
+  const desconocidas = [...porCondicion.keys()].filter(valor => !condiciones.includes(valor));
+  if (desconocidas.length) console.warn("Ofertas omitidas: trade_in debe ser None, Tier 1 o Tier 2.", desconocidas);
+  if (!condiciones.length) {
+    seccion.replaceChildren(elemento("p", "No phone deals to show right now. Let your team lead know.", "error"));
+    return seccion;
+  }
 
   function elegir(condicion, animar = false) {
     for (const boton of grupo.children) {
@@ -329,6 +338,7 @@ function antesDelExamen(material) {
   return caja;
 }
 
+const conLaminas = document.documentElement.dataset.marca === "att";
 // Examen con banda y mapa de preguntas: solo AT&T.
 const examenGuiado = document.documentElement.dataset.marca === "att";
 
@@ -369,8 +379,17 @@ function columnaDeSeccion(contenido, ilustracion, destino) {
     // Marca el tema que está a la vista mientras se baja por la sección.
     let elegidoHasta = 0;
     const marcar = actual => botones.forEach((boton, i) => {
-      if (i === actual) boton.setAttribute("aria-current", "true");
-      else boton.removeAttribute("aria-current");
+      if (i !== actual) {
+        boton.removeAttribute("aria-current");
+        return;
+      }
+      boton.setAttribute("aria-current", "true");
+      // Si la lista se desplaza por dentro, el tema marcado queda a la vista sin mover la página.
+      const arriba = boton.offsetTop - lista.offsetTop;
+      if (arriba < lista.scrollTop) lista.scrollTop = arriba;
+      else if (arriba + boton.offsetHeight > lista.scrollTop + lista.clientHeight) {
+        lista.scrollTop = arriba + boton.offsetHeight - lista.clientHeight;
+      }
     });
     marcar(0);
     if ("IntersectionObserver" in window) {
@@ -426,20 +445,32 @@ function seccionesMaterial(material) {
   return secciones;
 }
 
-// Progreso del material en este dispositivo: secciones vistas y la última abierta.
-// Se guarda por título de sección, así sobrevive a cambios de orden en el Sheet.
+// Progreso del material en este dispositivo: secciones vistas y la última abierta, de una sola
+// persona. Cada sección se guarda como una huella corta de su título: sobrevive a cambios de orden
+// en el Sheet sin dejar los títulos del material en el navegador.
 const claveProgreso = () => "progreso:" + (document.documentElement.dataset.marca || "base");
+function huella(texto) {
+  let valor = 5381;
+  for (const caracter of String(texto)) valor = (Math.imul(valor, 33) ^ caracter.codePointAt(0)) >>> 0;
+  return valor.toString(36);
+}
+const personaActual = () => huella(String(estado.nombre || "").trim().toLowerCase().replace(/\s+/g, " "));
 function leerProgreso() {
+  const vacio = { vistas: new Set(), ultima: "" };
   try {
     const guardado = JSON.parse(localStorage.getItem(claveProgreso()) || "{}");
+    // Otra persona en el mismo navegador empieza de cero.
+    if (guardado.persona !== personaActual()) return vacio;
     return { vistas: new Set(guardado.vistas || []), ultima: guardado.ultima || "" };
   } catch {
-    return { vistas: new Set(), ultima: "" };
+    return vacio;
   }
 }
 function guardarProgreso(progreso) {
   try {
-    localStorage.setItem(claveProgreso(), JSON.stringify({ vistas: [...progreso.vistas], ultima: progreso.ultima }));
+    localStorage.setItem(claveProgreso(), JSON.stringify({
+      persona: personaActual(), vistas: [...progreso.vistas], ultima: progreso.ultima,
+    }));
   } catch { /* El progreso queda solo en memoria. */ }
 }
 
@@ -449,7 +480,7 @@ function mostrarMaterial(material, inicial = null, { repaso = null } = {}) {
   const secciones = seccionesMaterial(material);
   const progreso = leerProgreso();
   if (inicial === null) {
-    const ultima = secciones.findIndex(seccion => seccion.titulo === progreso.ultima);
+    const ultima = secciones.findIndex(seccion => huella(seccion.titulo) === progreso.ultima);
     inicial = ultima >= 0 ? ultima : 0;
   }
   principal.className = "material";
@@ -461,7 +492,7 @@ function mostrarMaterial(material, inicial = null, { repaso = null } = {}) {
     enlace.prepend(elemento("span", String(posicion + 1).padStart(2, "0")));
     const visto = elemento("span", "", "visto");
     visto.append(icono("check"), elemento("span", ", visited", "solo-lector"));
-    visto.hidden = !progreso.vistas.has(destino.titulo);
+    visto.hidden = !progreso.vistas.has(huella(destino.titulo));
     enlace.append(visto);
     enlace.addEventListener("click", () => {
       if (panel?.open) {
@@ -487,8 +518,8 @@ function mostrarMaterial(material, inicial = null, { repaso = null } = {}) {
     if (seccion) {
       navegacion.querySelector("[aria-current]")?.removeAttribute("aria-current");
       navegacion.children[indice].setAttribute("aria-current", "step");
-      progreso.vistas.add(seccion.titulo);
-      progreso.ultima = seccion.titulo;
+      progreso.vistas.add(huella(seccion.titulo));
+      progreso.ultima = huella(seccion.titulo);
       navegacion.children[indice].querySelector(".visto").hidden = false;
       guardarProgreso(progreso);
       zonaProgreso.replaceChildren(crearProgreso("Section", indice + 1, secciones.length));
@@ -508,7 +539,8 @@ function mostrarMaterial(material, inicial = null, { repaso = null } = {}) {
         contenido.append(regresar);
       }
       // La lámina ocupa la columna derecha en escritorio y va bajo el título en móvil.
-      const ilustracion = seccion.filas ? lamina(seccion.simbolo, seccion.filas) : null;
+      // Por ahora las láminas son solo de AT&T: Verizon no cambia aunque su Sheet tenga las mismas filas.
+      const ilustracion = seccion.filas && conLaminas ? lamina(seccion.simbolo, seccion.filas) : null;
       if (ilustracion) {
         contenido.classList.add("con-lamina");
         contenido.append(ilustracion);
@@ -577,6 +609,8 @@ function iniciarExamen(preguntas) {
     const j = Math.floor(Math.random() * (i + 1));
     [orden[i], orden[j]] = [orden[j], orden[i]];
   }
+  // El repaso numera cada fallada con la posición en que la vio el vendedor.
+  estado.ordenExamen = orden.map(pregunta => pregunta.id);
   const inicio = performance.now();
   const idIntento = nuevoIdIntento();
   const respuestas = Object.create(null);
@@ -587,7 +621,13 @@ function iniciarExamen(preguntas) {
   // Mapa de preguntas (AT&T, escritorio): se puede volver a cualquier respondida o ir a la
   // primera sin responder. Nunca más allá, para no llegar a "Submit exam" con preguntas en blanco.
   let actualizarMapa = null;
+  const mapaVisible = window.matchMedia("(min-width: 1280px)");
   function mapaExamen(actual) {
+    // En celular el mapa no se muestra: no se construye.
+    if (!mapaVisible.matches) {
+      actualizarMapa = null;
+      return "";
+    }
     const panel = elemento("aside", "", "panel-examen");
     panel.setAttribute("aria-label", "Your exam");
     const lista = elemento("ol", "", "mapa-examen");
@@ -609,7 +649,7 @@ function iniciarExamen(preguntas) {
       botones.forEach((boton, i) => {
         const respondida = Boolean(respuestas[orden[i].id]);
         boton.className = i === actual ? "actual" : respondida ? "hecho" : "";
-        boton.disabled = i > alcance;
+        boton.disabled = enviando || i > alcance;
         boton.setAttribute("aria-label", `Question ${i + 1}${respondida ? ", answered" : ""}${i === actual ? ", current" : ""}`);
         if (i === actual) boton.setAttribute("aria-current", "step");
       });
@@ -675,6 +715,7 @@ function iniciarExamen(preguntas) {
       enviando = true;
       siguiente.disabled = anterior.disabled = true;
       for (const opcion of grupo.children) opcion.disabled = true;
+      actualizarMapa?.();
       aviso.textContent = "";
       // Mientras se guarda, el botón lo dice y, si tarda, se pide no cerrar la página.
       siguiente.setAttribute("aria-busy", "true");
@@ -702,6 +743,11 @@ function iniciarExamen(preguntas) {
             "Back to the start", () => volverEntrada.click());
           return;
         }
+        if (resultado.error === "examen_no_disponible") {
+          salida("The exam isn't ready right now. Ask your team lead, then reload the training.",
+            "Reload the training", recargarMaterial);
+          return;
+        }
         if (resultado.error === "respuestas_invalidas") {
           salida("The exam changed while you were taking it. Reload the training to get the latest version.",
             "Reload the training", recargarMaterial);
@@ -717,6 +763,7 @@ function iniciarExamen(preguntas) {
         siguiente.removeAttribute("aria-busy");
       }
       enviando = false;
+      actualizarMapa?.();
       siguiente.textContent = "Try again";
       siguiente.disabled = anterior.disabled = false;
       for (const opcion of grupo.children) opcion.disabled = false;
@@ -782,15 +829,31 @@ function iniciarExamen(preguntas) {
       if (orden[indice].tema) fila.append(elemento("p", orden[indice].tema, "tema-pregunta"));
       const segmentos = elemento("ol", "", "segmentos");
       segmentos.setAttribute("aria-hidden", "true");
-      orden.forEach((item, i) => segmentos.append(elemento("li", "", i === indice ? "actual" : respuestas[item.id] ? "hecho" : "")));
+      if (orden.length <= 24) {
+        orden.forEach((item, i) => segmentos.append(elemento("li", "", i === indice ? "actual" : respuestas[item.id] ? "hecho" : "")));
+      } else {
+        // Exámenes largos: una barra continua, porque los segmentos ya no caben.
+        segmentos.classList.add("continua");
+        const lleno = elemento("li", "", "hecho");
+        lleno.style.width = `${Math.round(100 * (indice + 1) / orden.length)}%`;
+        segmentos.append(lleno);
+      }
       banda.append(progreso, fila, segmentos);
       principal.replaceChildren(banda, titulo, grupo, aviso, acciones, estadoEnvio, mapaExamen(indice));
     } else {
       principal.replaceChildren(progreso, titulo, grupo, aviso, acciones, estadoEnvio);
     }
     const rotulo = principal.querySelector("label");
-    rotulo.tabIndex = -1;
-    rotulo.focus();
+    if (examenGuiado) {
+      // AT&T: el foco va a la pregunta visible; el lector oye también "Question N of M".
+      rotulo.id = "rotulo-pregunta";
+      titulo.setAttribute("aria-describedby", rotulo.id);
+      titulo.tabIndex = -1;
+      titulo.focus();
+    } else {
+      rotulo.tabIndex = -1;
+      rotulo.focus();
+    }
     window.scrollTo(0, 0);
   }
   mostrarPregunta(0);
@@ -826,14 +889,17 @@ function medidorNota(nota, minima) {
     const punta = r => [100 + r * Math.cos(angulo), 100 + r * Math.sin(angulo)];
     const [x1, y1] = punta(radio - 11);
     const [x2, y2] = punta(radio + 11);
+    nodo("line", { x1, y1, x2, y2, class: "marca-minima-fondo" }, dibujo);
     nodo("line", { x1, y1, x2, y2, class: "marca-minima" }, dibujo);
   }
   return { dibujo, avance, vuelta };
 }
 
-function mostrarResultadoDetallado({ nota, aprobado, correctas, total, falladas }, { volverA = null } = {}) {
-  const minima = Number(estado.material?.nota_minima);
-  principal.className = "evaluacion resultado resultado-detallado";
+function mostrarResultadoDetallado({ nota, aprobado, correctas, total, falladas, nota_minima }, { volverA = null } = {}) {
+  // La mínima con que el servidor calificó; si el recibo no la trae, la del material.
+  const minima = Number(nota_minima ?? estado.material?.nota_minima);
+  // Al volver de repasar, el resultado aparece quieto: ya se animó la primera vez.
+  principal.className = "evaluacion resultado resultado-detallado" + (volverA !== null ? " sin-entrada" : "");
   const encabezadoPagina = elemento("h1", "Your results", "titulo-resultado");
   const resumen = elemento("section", "", "resumen-resultado " + (aprobado ? "aprobado" : "pendiente"));
   resumen.setAttribute("aria-labelledby", "titulo-nota");
@@ -882,11 +948,21 @@ function mostrarResultadoDetallado({ nota, aprobado, correctas, total, falladas 
     revision.append(elemento("p", "Go over each one before your next attempt.", "ayuda-revision"));
     const titulos = seccionesMaterial(estado.material).map(seccion => seccion.titulo);
     const lista = elemento("ol", "", "revision tarjetas-fallo");
-    falladas.forEach((fallo, posicion) => {
+    const posicion = id => {
+      const i = estado.ordenExamen?.indexOf(id) ?? -1;
+      return i < 0 ? Infinity : i;
+    };
+    const enOrden = [...falladas].sort((a, b) => posicion(a.id) - posicion(b.id));
+    enOrden.forEach((fallo, i) => {
       const item = elemento("li", "", "tarjeta-fallo");
       item.dataset.id = fallo.id;
       const cabeza = elemento("div", "", "cabeza-fallo");
-      cabeza.append(elemento("span", String(posicion + 1), "numero-fallo"), elemento("h3", fallo.pregunta, "pregunta"));
+      const numero = Number.isFinite(posicion(fallo.id)) ? posicion(fallo.id) + 1 : i + 1;
+      const marca = elemento("span", String(numero), "numero-fallo");
+      marca.setAttribute("aria-hidden", "true");
+      const pregunta = elemento("h3", "", "pregunta");
+      pregunta.append(elemento("span", `Question ${numero}: `, "solo-lector"), document.createTextNode(fallo.pregunta));
+      cabeza.append(marca, pregunta);
       const detalle = elemento("dl");
       detalle.append(lineaRevision("Your answer", fallo.tu_respuesta, "x", "respuesta-dada"));
       if (fallo.correcta != null) detalle.append(lineaRevision("Correct answer", fallo.correcta, "check", "respuesta-correcta"));
@@ -1097,7 +1173,7 @@ entrada.addEventListener("submit", async evento => {
     cabecera.hidden = false;
     Object.assign(estado, { nombre: vendedor, codigo: clave, material });
     try {
-      localStorage.setItem("nombre", vendedor);
+      localStorage.setItem(claveNombre, vendedor);
     } catch { /* La sesión sigue en memoria. */ }
     mostrarMaterial(material);
   } catch {

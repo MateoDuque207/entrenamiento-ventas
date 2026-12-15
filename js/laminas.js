@@ -3,6 +3,7 @@
 // Reaccionan a los bloques de práctica por el evento "practica" del documento.
 // Todas las escenas comparten lienzo (320 × 240), fondo de marca y paleta (ver DESIGN.md, Láminas).
 import { icono } from "./iconos.js";
+import { minutos, horaLlegada, estadoDia } from "./practica.js";
 
 const NS = "http://www.w3.org/2000/svg";
 const ANCHO = 320;
@@ -78,15 +79,23 @@ function chispas(padre, puntos) {
 }
 
 // Escucha los bloques de práctica mientras la lámina esté en pantalla.
+// Una sola escena escucha a la vez: al montar otra, la anterior se suelta y su SVG se libera.
+let soltarAnterior = null;
 function escuchar(raiz, alCambiar) {
+  soltarAnterior?.();
   const manejar = evento => {
     if (!raiz.isConnected) {
-      document.removeEventListener("practica", manejar);
+      soltar();
       return;
     }
     alCambiar(evento.detail || {});
   };
+  const soltar = () => {
+    document.removeEventListener("practica", manejar);
+    if (soltarAnterior === soltar) soltarAnterior = null;
+  };
   document.addEventListener("practica", manejar);
+  soltarAnterior = soltar;
 }
 
 function punto(cx, cy, radio, grados) {
@@ -101,18 +110,6 @@ function arco(cx, cy, radio, desde, hasta) {
   return `M ${x1} ${y1} A ${radio} ${radio} 0 ${barrido > 180 ? 1 : 0} 1 ${x2} ${y2}`;
 }
 
-function minutos(hora) {
-  const partes = /^(\d{1,2}):(\d{2})\s*([AP]M)$/i.exec(hora || "");
-  if (!partes) return null;
-  let horas = Number(partes[1]) % 12;
-  if (partes[3].toUpperCase() === "PM") horas += 12;
-  return horas * 60 + Number(partes[2]);
-}
-
-function hora(total) {
-  const horas = Math.floor(total / 60);
-  return `${(horas % 12) || 12}:${String(total % 60).padStart(2, "0")} ${horas >= 12 ? "PM" : "AM"}`;
-}
 
 function pie(titulo, detalle = "") {
   const nodo = crear("div", "", "pie-lamina");
@@ -145,10 +142,14 @@ function reloj(filas) {
   const hoy = dias[new Date().getDay()];
   const semana = lineasDe(bloque(filas, "semana")).map(campos);
   const turno = semana.find(([dia]) => dia === hoy) || [];
+  // Tres casos distintos: turno con horas, descanso escrito y hoy sin datos (o con otra cosa).
+  const estadoHoy = turno[0] ? estadoDia(turno[1], turno[2]) : "sin-datos";
   const entrada = minutos(turno[1]);
   const salida = minutos(turno[2]);
-  const trabaja = entrada !== null && salida !== null;
-  const dibujo = escena(trabaja ? `Today's shift on a clock: ${turno[1]} to ${turno[2]}` : "Clock: today is a day off", 260);
+  const trabaja = estadoHoy === "turno";
+  const descripcion = trabaja ? `Today's shift on a clock: ${turno[1]} to ${turno[2]}`
+    : estadoHoy === "libre" ? "Clock: today is a day off" : "Clock: check your week for today's shift";
+  const dibujo = escena(descripcion, 260);
   const cx = 160;
   const cy = 104;
   svg("circle", { cx, cy, r: 84, class: "relleno-oscuro suave" }, dibujo);
@@ -176,14 +177,14 @@ function reloj(filas) {
     const paso = 280 / semana.length;
     semana.forEach(([dia, inicio], i) => {
       const x = 20 + paso * i + paso / 2;
-      const libre = minutos(inicio) === null;
+      const libre = estadoDia(inicio, semana[i][2]) === "libre";
       const esHoy = dia === hoy;
       svg("circle", { cx: x, cy: 226, r: 15, class: esHoy ? "relleno-oro" : libre ? "contorno-palido" : "relleno-blanco" }, dibujo);
       texto(dia.slice(0, 1), { x, y: 231, class: libre && !esHoy ? "rotulo-escena pequeno" : "rotulo-escena pequeno oscuro", "text-anchor": "middle" }, dibujo);
     });
   }
-  return [dibujo, trabaja ? pie(`Arrive by ${hora(entrada - 15)}`, `Today: ${turno[1]} – ${turno[2]}`)
-    : pie(turno[0] ? "Today is your day off" : "Your shift", "Check your week.")];
+  return [dibujo, trabaja ? pie(`Arrive by ${horaLlegada(entrada)}`, `Today: ${turno[1]} – ${turno[2]}`)
+    : estadoHoy === "libre" ? pie("Today is your day off", "Check your week.") : pie("Your shift", "Check your week.")];
 }
 
 // Cara: sonrisa, ojos y chispas. Cada tarjeta volteada enciende su parte y su pastilla.
@@ -224,8 +225,15 @@ function cara(filas) {
 function telefonos(filas) {
   const ofertas = lineasDe(bloque(filas, "buscador")).slice(1).map(campos).filter(campo => campo.length >= 2);
   const precios = ofertas.map(campo => campo.at(-1)).filter(Boolean);
-  const valor = precio => /free/i.test(precio) ? 0 : Number(String(precio).replace(/[^\d.]/g, "")) || Infinity;
-  const mejor = precios.slice().sort((a, b) => valor(a) - valor(b))[0];
+  // "Free" vale 0; "$7/mo" vale 7. Si algún precio no se puede leer, no se anuncia un mínimo.
+  const valor = precio => {
+    if (/free/i.test(precio)) return 0;
+    const numero = /(\d[\d,]*(?:\.\d+)?)/.exec(String(precio));
+    const leido = numero ? Number(numero[1].replace(/,/g, "")) : NaN;
+    return Number.isFinite(leido) ? leido : null;
+  };
+  const comparables = precios.length > 0 && precios.every(precio => valor(precio) !== null);
+  const mejor = comparables ? precios.slice().sort((a, b) => valor(a) - valor(b))[0] : null;
   const dibujo = escena("Trade in an old phone for a new one" + (mejor ? `, from ${mejor}` : ""));
   // Viejo
   const viejo = svg("g", { transform: "rotate(-10 78 128)" }, dibujo);

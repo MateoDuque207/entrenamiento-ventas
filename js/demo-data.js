@@ -116,5 +116,5 @@ function calificar({ nombre, codigo, respuestas }) {
   const total = material.preguntas.length;
   const correctas = total - falladas.length;
   const nota = Math.round(100 * correctas / total);
-  return { ok: true, nota, total, correctas, aprobado: nota >= material.nota_minima, intento, falladas };
+  return { ok: true, nota, total, correctas, nota_minima: material.nota_minima, aprobado: nota >= material.nota_minima, intento, falladas };
 }
