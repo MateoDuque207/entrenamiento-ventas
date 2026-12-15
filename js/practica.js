@@ -520,7 +520,63 @@ export function estadoDia(entrada = "", salida = "") {
   if ((!entrada && !salida) || /^(off|day off|rest day)$/i.test(String(entrada).trim())) return "libre";
   return "otro";
 }
+// "10:00 AM" → "10a", "9:30 PM" → "9:30p": cabe en una columna angosta.
+export function horaCorta(texto) {
+  const total = minutos(texto);
+  if (total === null) return String(texto || "").trim();
+  const horas = Math.floor(total / 60);
+  const resto = total % 60;
+  return `${(horas % 12) || 12}${resto ? ":" + String(resto).padStart(2, "0") : ""}${horas >= 12 ? "p" : "a"}`;
+}
+
+// AT&T: el turno de hoy en grande arriba y la semana en resumen debajo, con las notas al pie.
+function semanaGuiada(lineas, hoy) {
+  const raiz = marco("semana semana-guiada");
+  const nombreHoy = DIAS[hoy.getDay()];
+  const dias = lineas.map(fila => {
+    const [dia, entrada = "", salida = "", nota = ""] = campos(fila);
+    return { dia, entrada, salida, nota, estado: estadoDia(entrada, salida), esHoy: dia === nombreHoy };
+  }).filter(item => item.dia);
+  const actual = dias.find(item => item.esHoy);
+  if (actual) {
+    const tarjeta = crear("div", "", "turno-hoy");
+    tarjeta.append(crear("p", `Today · ${actual.dia}`, "rotulo-hoy"));
+    const horas = actual.estado === "turno" ? `${actual.entrada} – ${actual.salida}`
+      : actual.estado === "libre" ? "Day off" : [actual.entrada, actual.salida].filter(Boolean).join(" – ");
+    tarjeta.append(crear("p", horas, "horas-hoy"));
+    if (actual.estado === "turno") tarjeta.append(crear("p", `Arrive by ${horaLlegada(minutos(actual.entrada))}`, "llegada-hoy"));
+    if (actual.nota) tarjeta.append(crear("p", actual.nota, "nota-hoy"));
+    raiz.append(tarjeta);
+  }
+  const lista = crear("ol", "", "dias-semana");
+  lista.setAttribute("aria-label", "Your week");
+  const notas = [];
+  for (const item of dias) {
+    const nodo = crear("li", "", "dia" + (item.esHoy ? " hoy" : "") + (item.estado === "libre" ? " libre" : ""));
+    const completo = item.estado === "turno" ? `${item.entrada} – ${item.salida}` : item.estado === "libre" ? "Off" : [item.entrada, item.salida].filter(Boolean).join(" – ");
+    const corto = item.estado === "turno" ? `${horaCorta(item.entrada)}–${horaCorta(item.salida)}` : item.estado === "libre" ? "Off" : completo;
+    // Lo visible es corto; el lector oye el día y las horas completas.
+    const visible = crear("span", "", "dia-corto");
+    visible.setAttribute("aria-hidden", "true");
+    visible.append(crear("strong", item.dia.slice(0, 3), "nombre-dia"), crear("span", corto, "horas-dia"));
+    if (item.nota) visible.append(crear("span", "*", "marca-nota"));
+    nodo.append(visible, crear("span", `${item.dia}${item.esHoy ? ", today" : ""}: ${completo}${item.nota ? ". " + item.nota : ""}`, "solo-lector"));
+    if (item.esHoy) nodo.setAttribute("aria-current", "date");
+    if (item.nota) notas.push(`${item.dia}: ${item.nota}`);
+    lista.append(nodo);
+  }
+  raiz.append(lista);
+  if (notas.length) {
+    const pie = crear("div", "", "notas-semana");
+    pie.setAttribute("aria-hidden", "true");
+    for (const nota of notas) pie.append(crear("p", "* " + nota));
+    raiz.append(pie);
+  }
+  return raiz;
+}
+
 export function semana(lineas, hoy = new Date()) {
+  if (document.documentElement.dataset.marca === "att") return semanaGuiada(lineas, hoy);
   const raiz = marco("semana");
   const lista = crear("ol", "", "dias-semana");
   const nombreHoy = DIAS[hoy.getDay()];

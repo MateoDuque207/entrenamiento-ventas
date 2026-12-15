@@ -360,6 +360,22 @@ En AT&T la sección se centra en el espacio disponible. Desde 2200 px todo crece
 
 Verizon conserva el examen clásico.
 
+### Navegación de AT&T
+
+- **Avance:** cuenta las secciones vigentes que se abrieron, no la posición: «2 of 11 sections visited». En escritorio va arriba del índice con «Your training» y el porcentaje; en celular, dentro de la cabecera. La posición («Section 02») sigue junto al título, también en celular.
+- **Índice:** fondo azul noche (#001E42) y un círculo de 28 px por sección, unidos por una línea fina:
+  - **Actual:** fila azul (#0057B8), texto blanco en negrita y su número en un círculo blanco.
+  - **Visitada:** check en un círculo celeste (#009FDB) y texto blanco.
+  - **Pendiente:** número en un círculo de contorno y texto #C9D5E3.
+  - El foco con teclado es un anillo blanco separado de la fila.
+- **Panel en celular:** mismo azul y mismos estados, esquinas superiores de 20 px y la cabecera del panel fija, con «N of M visited» bajo «Contents».
+- **Cabecera en celular (material):** una sola franja de 86 px con «Contents» a la izquierda, la identidad a la derecha y el avance debajo. El título del producto queda solo para el lector de pantalla. En el examen no se muestra «Contents» ni «Not you?».
+- **Cabecera en escritorio:** 72 px, título de 22 px, avatar azul de 38 px y el nombre en 600.
+
+### Semana de AT&T
+
+El bloque `semana` muestra arriba el turno de hoy en una tarjeta azul noche («Today · Tuesday», las horas en grande y «Arrive by» en una pastilla oro). Debajo va la semana en resumen: 7 columnas (4 por debajo de 600 px) con el día corto y las horas cortas («10a–8p»); hoy con borde azul y los días libres con contorno. Las notas de cada día van al pie con un asterisco. El lector de pantalla oye cada día completo. Verizon conserva la lista anterior.
+
 ### Movimiento de AT&T
 
 Todo se anima una sola vez, al aparecer, y nada con `prefers-reduced-motion`:

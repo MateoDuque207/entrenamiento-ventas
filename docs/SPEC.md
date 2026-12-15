@@ -370,6 +370,8 @@ Todo en inglés. Estos son los textos exactos.
 | Etiquetas de la entrada | Your first and last name, This week's code |
 | Código vacío en la entrada | Enter this week's code. |
 | Examen (AT&T) | 4 of 12, Your exam, Answered, Current, 4 of 12 answered, You need 80% to pass., Question 3, answered (lector de pantalla) |
+| Navegación (AT&T) | Your training, 2 of 11 sections visited, 2 of 11 visited (panel del índice) |
+| Semana (AT&T) | Today · Tuesday, Day off, Arrive by 9:45 AM, Your week (lector de pantalla), Tuesday, today: 10:00 AM – 8:00 PM (lector de pantalla) |
 | Examen no disponible al enviar | The exam isn't ready right now. Ask your team lead, then reload the training. |
 | Resultado (lector de pantalla) | Question 7: (antes de cada pregunta fallada) |
 | Práctica | Best answer |
