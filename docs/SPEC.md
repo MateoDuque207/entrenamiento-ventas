@@ -363,6 +363,7 @@ Todo en inglés. Estos son los textos exactos.
 | Botón para volver a la entrada | Not you? |
 | Etiquetas de la entrada | Your first and last name, This week's code |
 | Código vacío en la entrada | Enter this week's code. |
+| Examen (AT&T) | 4 of 12, Your exam, Answered, Current, 4 of 12 answered, You need 80% to pass., Question 3, answered (lector de pantalla) |
 | Columna guía (AT&T, escritorio) | Section guide (lector de pantalla), In this section, Up next, Go to next section; en la última sección: Exam, Start exam |
 | Antes del examen (última sección) | Ready for the exam? / 12 questions, 80% to pass / You can go back and change your answers before you submit. Sin preguntas activas: The exam isn't available yet. Ask your team lead. |
 | Guardando el examen | Saving your exam… y, a los 4 s, Still saving. Keep this page open. |

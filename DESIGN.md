@@ -343,6 +343,16 @@ Desde 1440 px, la columna derecha de cada sección con lámina es una guía fija
 
 En AT&T la sección se centra en el espacio disponible. Desde 2200 px todo crece: escala 1,3, sección de 100 rem, columna de 28 rem y bloques de lectura de 52 rem. Por debajo de 1440 px las tarjetas se ocultan y queda solo la lámina bajo el título. Verizon no cambia.
 
+### Examen de AT&T
+
+- **Banda:** arriba va una banda azul noche (#001E42, con trama y brillo celeste), con el número de pregunta en 56 px («4 of 12»), el tema de la pregunta en una pastilla y una barra de 12 segmentos: los respondidos en blanco y el actual en oro. El rótulo y el `progress` nativos siguen dentro de la banda, solo para el lector de pantalla.
+- **Pregunta:** va en una tarjeta blanca que se monta 64 px sobre la banda.
+- **Opciones:** tienen radio de 12 px, la letra en un círculo #EDF3FA y la opción elegida en azul. El botón principal es `--rojo`.
+- **Mapa «Your exam» (desde 1280 px):** va en una columna de 18 rem fija al hacer scroll, con un cuadro por pregunta (las respondidas en azul, la actual con borde), las respondidas y la nota para aprobar. Se puede saltar a cualquier respondida o a la primera sin responder; las siguientes quedan desactivadas para no llegar a «Submit exam» con preguntas en blanco.
+- **Desde 2200 px:** pregunta de 1080 px y todo más grande.
+
+Verizon conserva el examen clásico.
+
 ### Movimiento de AT&T
 
 Todo se anima una sola vez, al aparecer, y nada con `prefers-reduced-motion`:
