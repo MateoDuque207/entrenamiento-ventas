@@ -122,7 +122,9 @@ const datos = () => ({
 test('prepararHoja arma las pestañas en inglés, las notas, las listas y las protecciones', () => {
   const { api, hojas, protecciones } = crearLibro(datos());
   api.prepararHoja();
-  for (const nombre of ['Home', 'People', 'Question report', 'Block guide']) assert.ok(hojas.has(nombre), nombre);
+  for (const nombre of ['Home', 'People', 'Rep review', 'Question report', 'Block guide']) assert.ok(hojas.has(nombre), nombre);
+  assert.match(hojas.get('Rep review').formulas.A12, /What|Nothing missed/);
+  assert.match(hojas.get('Question report').formulas.H5, /'Detalle'!F2:F/);
   const inicio = hojas.get('Home');
   assert.match(inicio.formulas.B3, /codigo_semana/);
   assert.match(inicio.formulas.B9, /'Resultados'!H2:H/);
@@ -153,9 +155,9 @@ test('el código semanal tiene 8 caracteres sin letras que se confunden', () => 
 test('las fórmulas siguen las columnas por su nombre aunque estén en otro orden', () => {
   const { api } = crearLibro(datos());
   const columnas = {
-    Resultados: ['nombre', 'codigo', 'fecha', 'aprobado', 'nota'],
-    Detalle: ['acierto', 'id_pregunta', 'codigo'],
-    Preguntas: ['pregunta', 'id', 'tema', 'activa'],
+    Resultados: ['nombre', 'codigo', 'fecha', 'aprobado', 'nota', 'intento'],
+    Detalle: ['acierto', 'id_pregunta', 'codigo', 'respuesta', 'correcta', 'tema', 'nombre', 'intento'],
+    Preguntas: ['pregunta', 'id', 'tema', 'activa', 'a', 'b', 'c', 'd', 'seccion'],
     Contenido: [],
   };
   const f = api.formulasPanel_(columnas);

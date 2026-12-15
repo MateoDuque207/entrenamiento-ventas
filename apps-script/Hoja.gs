@@ -3,7 +3,7 @@
 // protecciones sin tocar el contenido ni los resultados. Usa funciones de Code.gs
 // (setup, encabezados_, letraColumna_, revisarExamen, leerConfig_, notaMinima_).
 
-const PANEL = { inicio: 'Home', personas: 'People', reporte: 'Question report', guia: 'Block guide' };
+const PANEL = { inicio: 'Home', personas: 'People', vendedor: 'Rep review', reporte: 'Question report', guia: 'Block guide' };
 const DESCRIPCION_PROTECCION = 'Training:';
 const SEMANA_ACTUAL = 'This week';
 const TODAS_LAS_SEMANAS = 'All weeks';
@@ -160,6 +160,10 @@ function formulasPanel_(columnas) {
   const esActiva = `REGEXMATCH(UPPER(TRIM(${P('activa')})),"^(SI|SÍ|YES)$")`;
   // Filtro de la semana: con "This week" solo el código actual; con "All weeks", todo.
   // Fuera de FILTER, comparar un rango da un solo valor: por eso estas fórmulas van en ARRAYFORMULA.
+  // Texto de una pregunta y de una de sus opciones (A–D), para leer el reporte sin códigos.
+  const pregunta = i => `IFERROR(INDEX(${P('pregunta')},MATCH(${i},${P('id')},0)),"(question no longer in Preguntas)")`;
+  const opcion = (i, letra) => `IFERROR(INDEX(HSTACK(${P('a')},${P('b')},${P('c')},${P('d')}),MATCH(${i},${P('id')},0),MATCH(${letra},{"A","B","C","D"},0)),${letra})`;
+  const esVendedor = columna => `LOWER(TRIM(${columna}))=LOWER(TRIM($B$2))`;
   const semana = (columna, selector) => `((${selector}="${TODAS_LAS_SEMANAS}")+(${columna}=${CODIGO_ACTUAL}))*(${columna}<>"")>0`;
   return {
     codigo: `=${CODIGO_ACTUAL}`,
@@ -188,14 +192,43 @@ function formulasPanel_(columnas) {
       `ultima,MAP(k,LAMBDA(x,MAX(FILTER(f,clave=x,sel)))),` +
       `semana,MAP(k,LAMBDA(x,INDEX(FILTER(cod,clave=x,sel),1))),` +
       `SORT(HSTACK(nombre,veces,mejor,paso,ultima,semana),5,FALSE)),"No one has taken the exam yet."))`,
-    reporte: `=ARRAYFORMULA(IFERROR(LET(id,${D('id_pregunta')},cod,${D('codigo')},ok,${D('acierto')},` +
+    // Por pregunta: texto, tema, código, respuestas, acierto y la respuesta equivocada más elegida.
+    reporte: `=ARRAYFORMULA(IFERROR(LET(id,${D('id_pregunta')},cod,${D('codigo')},ok,${D('acierto')},resp,${D('respuesta')},` +
       `sel,${semana(D('codigo'), '$B$2')},` +
       `u,UNIQUE(FILTER(id,sel,id<>"")),` +
-      `texto,MAP(u,LAMBDA(i,IFERROR(INDEX(${P('pregunta')},MATCH(i,${P('id')},0)),"(question no longer in Preguntas)"))),` +
+      `texto,MAP(u,LAMBDA(i,${pregunta('i')})),` +
       `tema,MAP(u,LAMBDA(i,IFERROR(INDEX(${P('tema')},MATCH(i,${P('id')},0)),""))),` +
       `veces,MAP(u,LAMBDA(i,ROWS(FILTER(ok,id=i,sel)))),` +
       `tasa,MAP(u,LAMBDA(i,AVERAGE(FILTER(ok,id=i,sel)))),` +
-      `SORT(HSTACK(texto,tema,u,veces,tasa),5,TRUE)),"No answers yet."))`,
+      `comun,MAP(u,LAMBDA(i,IFERROR(LET(w,FILTER(resp,id=i,sel,ok=0),l,UNIQUE(w),c,MAP(l,LAMBDA(x,SUM(--(w=x)))),` +
+      `top,INDEX(SORTN(HSTACK(l,c),1,0,2,FALSE),1,1),${opcion('i', 'top')}&" ("&MAX(c)&")"),"None"))),` +
+      `SORT(HSTACK(texto,tema,u,veces,tasa,comun),5,TRUE)),"No answers yet."))`,
+    // Por tema, para la retroalimentación del grupo.
+    temas: `=ARRAYFORMULA(IFERROR(LET(t,${D('tema')},ok,${D('acierto')},sel,${semana(D('codigo'), '$B$2')},` +
+      `u,UNIQUE(FILTER(t,sel,t<>"")),` +
+      `n,MAP(u,LAMBDA(x,ROWS(FILTER(ok,t=x,sel)))),` +
+      `r,MAP(u,LAMBDA(x,AVERAGE(FILTER(ok,t=x,sel)))),` +
+      `SORT(HSTACK(u,n,r),3,TRUE)),"No answers yet."))`,
+    // Un vendedor (B2), con la semana elegida en B3.
+    vendedorIntentos: `=IF($B$2="","Pick a rep in B2",ARRAYFORMULA(SUM((${esVendedor(R('nombre'))})*(${semana(R('codigo'), '$B$3')}))))`,
+    vendedorMejor: `=IF($B$2="","",ARRAYFORMULA(IFERROR(MAX(FILTER(${R('nota')},${esVendedor(R('nombre'))},${semana(R('codigo'), '$B$3')}))/100,"-")))`,
+    vendedorUltima: `=IF($B$2="","",ARRAYFORMULA(IFERROR(INDEX(SORT(FILTER(HSTACK(${R('fecha')},${R('nota')}),${esVendedor(R('nombre'))},${semana(R('codigo'), '$B$3')}),1,FALSE),1,2)/100,"-")))`,
+    vendedorPaso: `=IF($B$2="","",ARRAYFORMULA(IFERROR(IF(OR(FILTER(${R('aprobado')}&"",${esVendedor(R('nombre'))},${semana(R('codigo'), '$B$3')})="TRUE"),"Yes","Not yet"),"-")))`,
+    vendedorFallos: `=IF($B$2="","",ARRAYFORMULA(IFERROR(LET(` +
+      `ult,SORT(FILTER(HSTACK(${R('fecha')},${R('codigo')},${R('intento')}),${esVendedor(R('nombre'))},${semana(R('codigo'), '$B$3')}),1,FALSE),` +
+      `c,INDEX(ult,1,2),n,INDEX(ult,1,3),` +
+      `m,(${esVendedor(D('nombre'))})*(${D('codigo')}=c)*(${D('intento')}=n)*(${D('acierto')}=0)>0,` +
+      `ids,FILTER(${D('id_pregunta')},m),resp,FILTER(${D('respuesta')},m),cor,FILTER(${D('correcta')},m),` +
+      `HSTACK(MAP(ids,LAMBDA(i,${pregunta('i')})),MAP(ids,resp,LAMBDA(i,l,${opcion('i', 'l')})),` +
+      `MAP(ids,cor,LAMBDA(i,l,${opcion('i', 'l')})),FILTER(${D('tema')},m),` +
+      `MAP(ids,LAMBDA(i,IFERROR(INDEX(${P('seccion')},MATCH(i,${P('id')},0))&"","")))))` +
+      `,"Nothing missed on the latest attempt.")))`,
+    vendedorTemas: `=IF($B$2="","",ARRAYFORMULA(IFERROR(LET(t,${D('tema')},ok,${D('acierto')},` +
+      `m,(${esVendedor(D('nombre'))})*(${semana(D('codigo'), '$B$3')})>0,` +
+      `u,UNIQUE(FILTER(t,m,t<>"")),` +
+      `n,MAP(u,LAMBDA(x,ROWS(FILTER(ok,t=x,m)))),` +
+      `r,MAP(u,LAMBDA(x,AVERAGE(FILTER(ok,t=x,m)))),` +
+      `SORT(HSTACK(u,n,r),3,TRUE)),"No answers yet.")))`,
   };
 }
 
@@ -239,6 +272,7 @@ function prepararHoja() {
     const formulas = formulasPanel_(columnas);
     armarInicio_(libro, formulas);
     armarPersonas_(libro, formulas);
+    armarVendedor_(libro, formulas);
     armarReporte_(libro, formulas);
     armarGuia_(libro);
     listasYNotas_(libro);
@@ -337,15 +371,15 @@ function armarInicio_(libro, f) {
   hoja.getRange('A15').setFormula(f.dificiles);
   hoja.getRange('C15:C17').setNumberFormat('0%');
   hoja.getRange('A15:B17').setWrap(true);
-  hoja.getRange('A19').setValue('Each rep, one by one: see the "People" tab. Every question: "Question report".').setFontColor('#5B6B7F');
+  hoja.getRange('A19').setValue('Who passed: "People". What one rep missed: "Rep review". What the group misses, by question and topic: "Question report".').setFontColor('#5B6B7F');
   hoja.setColumnWidth(1, 300);
   hoja.setColumnWidth(2, 360);
   hoja.setColumnWidth(3, 90);
 }
 
-function selectorSemana_(hoja) {
-  hoja.getRange('A2').setValue('Show').setFontColor('#5B6B7F');
-  hoja.getRange('B2').setValue(SEMANA_ACTUAL).setFontWeight('bold').setBackground('#EDF3FA')
+function selectorSemana_(hoja, celda = 'B2', rotulo = 'A2') {
+  hoja.getRange(rotulo).setValue('Show').setFontColor('#5B6B7F');
+  hoja.getRange(celda).setValue(SEMANA_ACTUAL).setFontWeight('bold').setBackground('#EDF3FA')
     .setDataValidation(SpreadsheetApp.newDataValidation()
       .requireValueInList([SEMANA_ACTUAL, TODAS_LAS_SEMANAS], true).setAllowInvalid(false).build());
 }
@@ -367,21 +401,60 @@ function armarPersonas_(libro, f) {
   [240, 90, 100, 90, 130, 120].forEach((ancho, i) => hoja.setColumnWidth(i + 1, ancho));
 }
 
+function rojoBajo_(hoja, rangos) {
+  return SpreadsheetApp.newConditionalFormatRule().whenNumberLessThan(0.6).setBackground('#FDEBED').setFontColor('#9B1C2C')
+    .setRanges(rangos.map(rango => hoja.getRange(rango))).build();
+}
+
 function armarReporte_(libro, f) {
   const hoja = hojaLimpia_(libro, PANEL.reporte);
   titulo_(hoja, 'Question report');
   selectorSemana_(hoja);
-  encabezadoTabla_(hoja.getRange('A4:E4'), ['Question', 'Topic', 'Code', 'Answers', 'Correct']);
+  hoja.getRange('D2').setValue('Lowest first. Red: under 60% right, worth going over with the group.').setFontColor('#5B6B7F');
+  encabezadoTabla_(hoja.getRange('A4:F4'), ['Question', 'Topic', 'Code', 'Answers', 'Correct', 'Most picked wrong answer']);
   hoja.getRange('A5').setFormula(f.reporte);
   hoja.getRange('E5:E').setNumberFormat('0%');
-  hoja.getRange('A5:B').setWrap(true);
-  hoja.setConditionalFormatRules([
-    SpreadsheetApp.newConditionalFormatRule().whenNumberLessThan(0.6).setBackground('#FDEBED').setFontColor('#9B1C2C')
-      .setRanges([hoja.getRange('E5:E')]).build(),
-  ]);
+  hoja.getRange('A5:F').setWrap(true).setVerticalAlignment('top');
+  encabezadoTabla_(hoja.getRange('H4:J4'), ['Topic', 'Answers', 'Correct']);
+  hoja.getRange('H5').setFormula(f.temas);
+  hoja.getRange('J5:J').setNumberFormat('0%');
+  hoja.setConditionalFormatRules([rojoBajo_(hoja, ['E5:E', 'J5:J'])]);
   hoja.setFrozenRows(4);
-  [420, 220, 70, 80, 80].forEach((ancho, i) => hoja.setColumnWidth(i + 1, ancho));
-  hoja.getRange('G2').setValue('Lowest first. Red: under 60% right, worth reviewing in the next meeting.').setFontColor('#5B6B7F');
+  [380, 200, 60, 80, 70, 260, 24, 220, 80, 70].forEach((ancho, i) => hoja.setColumnWidth(i + 1, ancho));
+}
+
+function armarVendedor_(libro, f) {
+  const hoja = hojaLimpia_(libro, PANEL.vendedor);
+  titulo_(hoja, 'Rep review');
+  hoja.getRange('A2').setValue('Rep').setFontColor('#5B6B7F');
+  // La lista sale de People: los que presentaron en la semana que se ve allí.
+  hoja.getRange('B2').setBackground('#EDF3FA').setFontWeight('bold')
+    .setDataValidation(SpreadsheetApp.newDataValidation()
+      .requireValueInRange(libro.getSheetByName(PANEL.personas).getRange('A5:A'), true).setAllowInvalid(true)
+      .setHelpText('Pick a rep. The list comes from the People tab.').build());
+  selectorSemana_(hoja, 'B3', 'A3');
+  hoja.getRange('D2').setValue('Pick a rep to see what to go over with them.').setFontColor('#5B6B7F');
+  const filas = [[5, 'Attempts', f.vendedorIntentos], [6, 'Best score', f.vendedorMejor], [7, 'Latest score', f.vendedorUltima], [8, 'Passed', f.vendedorPaso]];
+  for (const [fila, rotulo, formula] of filas) {
+    hoja.getRange(fila, 1).setValue(rotulo).setFontColor('#5B6B7F');
+    hoja.getRange(fila, 2).setFormula(formula).setFontWeight('bold').setHorizontalAlignment('left');
+  }
+  hoja.getRange('B6:B7').setNumberFormat('0%');
+  hoja.getRange('A10').setValue('What they missed on their latest attempt').setFontWeight('bold').setFontSize(13).setFontColor('#001E42');
+  encabezadoTabla_(hoja.getRange('A11:E11'), ['Question', 'Their answer', 'Right answer', 'Topic', 'Section to review']);
+  hoja.getRange('A12').setFormula(f.vendedorFallos);
+  hoja.getRange('A12:E').setWrap(true).setVerticalAlignment('top');
+  hoja.getRange('G10').setValue('By topic, all their attempts').setFontWeight('bold').setFontSize(13).setFontColor('#001E42');
+  encabezadoTabla_(hoja.getRange('G11:I11'), ['Topic', 'Answers', 'Correct']);
+  hoja.getRange('G12').setFormula(f.vendedorTemas);
+  hoja.getRange('I12:I').setNumberFormat('0%');
+  const rango = hoja.getRange('B8');
+  hoja.setConditionalFormatRules([
+    rojoBajo_(hoja, ['I12:I']),
+    SpreadsheetApp.newConditionalFormatRule().whenTextEqualTo('Yes').setBackground('#E5F3EA').setFontColor('#0B6B2E').setRanges([rango]).build(),
+    SpreadsheetApp.newConditionalFormatRule().whenTextEqualTo('Not yet').setBackground('#FFF4D6').setFontColor('#7A4B00').setRanges([rango]).build(),
+  ]);
+  [320, 220, 220, 200, 200, 24, 220, 80, 70].forEach((ancho, i) => hoja.setColumnWidth(i + 1, ancho));
 }
 
 function armarGuia_(libro) {
@@ -459,7 +532,7 @@ function listasYNotas_(libro) {
 
 function ordenarPestanas_(libro) {
   const orden = [
-    [PANEL.inicio, '#001E42'], [PANEL.personas, '#001E42'], [PANEL.reporte, '#001E42'],
+    [PANEL.inicio, '#001E42'], [PANEL.personas, '#001E42'], [PANEL.vendedor, '#001E42'], [PANEL.reporte, '#001E42'],
     ['Contenido', '#0057B8'], ['Preguntas', '#0057B8'], ['Planes', '#0057B8'], ['Precios', '#0057B8'],
     ['PromosEquipos', '#0057B8'], ['Descuentos', '#0057B8'], [PANEL.guia, '#009FDB'],
     ['Config', '#5B6B7F'], ['Resultados', '#9AA7B6'], ['Detalle', '#9AA7B6'], ['Resumen', '#9AA7B6'],
@@ -488,10 +561,11 @@ function proteger_(libro) {
   for (const nombre of ['Resultados', 'Detalle', 'Resumen']) {
     avisar(libro.getSheetByName(nombre), 'the site writes here. Editing can break saved results.');
   }
-  for (const nombre of [PANEL.inicio, PANEL.personas, PANEL.reporte, PANEL.guia]) {
+  const editables = { [PANEL.personas]: ['B2'], [PANEL.reporte]: ['B2'], [PANEL.vendedor]: ['B2', 'B3'] };
+  for (const nombre of [PANEL.inicio, PANEL.personas, PANEL.vendedor, PANEL.reporte, PANEL.guia]) {
     const hoja = libro.getSheetByName(nombre);
     const proteccion = avisar(hoja, 'this tab updates on its own.');
-    if (nombre === PANEL.personas || nombre === PANEL.reporte) proteccion.setUnprotectedRanges([hoja.getRange('B2')]);
+    if (editables[nombre]) proteccion.setUnprotectedRanges(editables[nombre].map(celda => hoja.getRange(celda)));
   }
   for (const nombre of ['Contenido', 'Preguntas', 'Planes', 'Precios', 'PromosEquipos', 'Descuentos']) {
     const hoja = libro.getSheetByName(nombre);
