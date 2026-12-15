@@ -88,6 +88,7 @@ export function tarjetas(lineas) {
   return raiz;
 }
 
+let contadorClasificar = 0;
 // clasificar: la primera línea nombra las categorías; las demás, "frase | categoría".
 export function clasificar(lineas) {
   const [cabecera = "", ...resto] = lineas;
@@ -106,18 +107,19 @@ export function clasificar(lineas) {
   let posicion = 0;
   let aciertos = 0;
 
-  function empezar() {
+  function empezar(enfocar = false) {
     orden = barajar(frases);
     posicion = aciertos = 0;
-    mostrar();
+    mostrar(enfocar);
   }
 
-  function mostrar() {
+  // `enfocar`: tras "Next" o "Try again" el botón desaparece; el foco pasa a la frase nueva.
+  function mostrar(enfocar = false) {
     estado.replaceChildren();
     if (posicion >= orden.length) {
       zona.replaceChildren(crear("p", `You sorted ${aciertos} of ${orden.length} correctly.`, "resumen-practica"));
       const otra = boton("Try again", "secundario");
-      otra.addEventListener("click", empezar);
+      otra.addEventListener("click", () => empezar(true));
       zona.append(otra);
       otra.focus();
       return;
@@ -125,6 +127,9 @@ export function clasificar(lineas) {
     const [texto, correcta] = orden[posicion];
     const contador = crear("span", `${posicion + 1} of ${orden.length}`, "contador-practica");
     const frase = crear("p", texto, "frase-practica");
+    frase.tabIndex = -1;
+    contador.id = `contador-clasificar-${++contadorClasificar}`;
+    frase.setAttribute("aria-describedby", contador.id);
     const opciones = crear("div", "", "botones-practica");
     for (const categoria of categorias) {
       const eleccion = boton(categoria, "secundario");
@@ -136,13 +141,14 @@ export function clasificar(lineas) {
         eleccion.classList.add(acierto ? "elegida-bien" : "elegida-mal");
         estado.replaceChildren(aviso(acierto, acierto ? "Right." : `Not quite. That one is “${correcta}”.`));
         const seguir = boton(posicion + 1 < orden.length ? "Next" : "See your score", "principal", "arrow-right");
-        seguir.addEventListener("click", () => { posicion++; mostrar(); });
+        seguir.addEventListener("click", () => { posicion++; mostrar(true); });
         estado.append(seguir);
         seguir.focus();
       });
       opciones.append(eleccion);
     }
     zona.replaceChildren(contador, frase, opciones);
+    if (enfocar) frase.focus();
   }
 
   if (frases.length) empezar();
@@ -558,7 +564,13 @@ function semanaGuiada(lineas, hoy) {
     // Lo visible es corto; el lector oye el día y las horas completas.
     const visible = crear("span", "", "dia-corto");
     visible.setAttribute("aria-hidden", "true");
-    visible.append(crear("strong", item.dia.slice(0, 3), "nombre-dia"), crear("span", corto, "horas-dia"));
+    const horas = crear("span", "", "horas-dia");
+    if (item.estado === "turno") {
+      // Si no cabe en una línea, la salida baja a la siguiente en vez de pisar el día vecino.
+      horas.append(document.createTextNode(`${horaCorta(item.entrada)}–`), document.createElement("wbr"),
+        document.createTextNode(horaCorta(item.salida)));
+    } else horas.textContent = corto;
+    visible.append(crear("strong", item.dia.slice(0, 3), "nombre-dia"), horas);
     if (item.nota) visible.append(crear("span", "*", "marca-nota"));
     nodo.append(visible, crear("span", `${item.dia}${item.esHoy ? ", today" : ""}: ${completo}${item.nota ? ". " + item.nota : ""}`, "solo-lector"));
     if (item.esHoy) nodo.setAttribute("aria-current", "date");

@@ -1102,8 +1102,11 @@ html[data-marca="att"] .pago-escalones { background: #EDF3FA; border-radius: 12p
   /* La columna cabe en la ventana: la escena se achica según la altura disponible y, si la
      sección tiene muchos temas, la lista se desplaza por dentro. Temas y acción quedan a la vista. */
   .con-lamina > .riel-seccion { max-height: calc(100svh - var(--alto-cabecera) - 2 * var(--e-6)); }
-  .riel-seccion > .lamina .escena svg { display: block; max-height: max(9rem, 100svh - 36rem); width: auto; max-width: 100%; margin-inline: auto; }
+  /* Primero cabe la acción: la escena y la lista ceden altura según la ventana. */
+  /* La altura exacta la ajusta js/app.js (ajustarColumna) según la ventana. */
+  .riel-seccion > .lamina .escena svg { display: block; width: auto; max-width: 100%; margin-inline: auto; }
   .lista-riel { max-height: 15rem; overflow-y: auto; overscroll-behavior: contain; }
+  .con-lamina > .riel-seccion { overflow-y: auto; overscroll-behavior: contain; }
 }
 /* Pantallas muy anchas: todo crece un poco en lugar de dejar el espacio vacío. */
 @media (min-width: 2200px) {
@@ -1309,7 +1312,7 @@ html[data-marca="att"] .semana-guiada .dias-semana { grid-template-columns: repe
 html[data-marca="att"] .semana-guiada .dia { display: block; min-height: 0; padding: 10px 4px; border-radius: 10px; background: var(--papel); text-align: center; }
 .dia-corto { display: grid; justify-items: center; gap: 2px; }
 html[data-marca="att"] .semana-guiada .nombre-dia { font-size: 14px; }
-html[data-marca="att"] .semana-guiada .horas-dia { font-size: 13px; font-weight: 600; white-space: nowrap; }
+html[data-marca="att"] .semana-guiada .horas-dia { font-size: 13px; font-weight: 600; line-height: 1.25; }
 .marca-nota { font-weight: 800; color: #0057B8; line-height: 1; }
 html[data-marca="att"] .semana-guiada .dia.hoy { outline: 2px solid #0057B8; outline-offset: -2px; }
 html[data-marca="att"] .semana-guiada .dia.libre { background: transparent; box-shadow: inset 0 0 0 1.5px #C9D5E3; }
@@ -1318,3 +1321,10 @@ html[data-marca="att"] .semana-guiada .dia.libre .horas-dia { color: var(--tinta
 @media (min-width: 600px) {
   html[data-marca="att"] .semana-guiada .dias-semana { grid-template-columns: repeat(7, minmax(0, 1fr)); }
 }
+
+/* Una opción con una palabra muy larga (una referencia pegada) se parte dentro de la opción. */
+.opcion > span:last-child { min-width: 0; overflow-wrap: anywhere; }
+.opciones { min-width: 0; }
+/* Barra de avance del celular: azul de marca sobre la pista, con contraste suficiente. */
+html[data-marca="att"] .avance-cabecera .progreso::-webkit-progress-value { background: var(--att-azul); }
+html[data-marca="att"] .avance-cabecera .progreso::-moz-progress-bar { background: var(--att-azul); }

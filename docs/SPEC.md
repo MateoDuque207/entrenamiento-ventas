@@ -67,7 +67,7 @@ Dos columnas: `clave` y `valor`.
 |---|---|---|
 | titulo | New Employee Training Packet | Título del material si la sección no trae uno propio |
 | codigo_semana | K7Q2-M9XB | Código para entrar. JLez lo cambia cada semana. Mínimo 8 caracteres aleatorios, no una palabra |
-| nota_minima | 80 | Porcentaje para aprobar, de 1 a 100. Vale `80`, `80%` o `0.8` (lo que guarda Sheets con formato de porcentaje). Cualquier otro valor deja el examen no disponible |
+| nota_minima | 80 | Porcentaje para aprobar, de 1 a 100. Vale `80`, `80%`, `0.8` o `0,8` (lo que guarda Sheets con formato de porcentaje). `1%` es 1, no 100. Cualquier otro valor deja el examen no disponible |
 | mostrar_respuestas | SI | Si el vendedor ve las correctas al final |
 | moneda | USD | Código ISO para formatear precios |
 
@@ -192,7 +192,7 @@ Se muestran tal cual, como texto, para no forzar un formato.
 
 #### Examen no disponible
 
-El GET y el POST revisan lo mismo antes de usar el examen: que `nota_minima` sea válida, que haya al menos una pregunta activa y que la `correcta` de cada pregunta activa sea una letra con texto. Si algo falla, el GET publica `examen_disponible: false` y `preguntas: []` (el material sigue disponible y el vendedor ve "The exam isn't available yet. Ask your team lead."), y el POST responde `examen_no_disponible` sin escribir. Para saber qué arreglar, en el editor de Apps Script se ejecuta la función `revisarExamen`: el registro dice qué fila o celda falla.
+El GET y el POST revisan lo mismo antes de usar el examen: que `nota_minima` sea válida, que haya al menos una pregunta activa, que ninguna fila activa y vigente le falte `id`, `pregunta`, `a` o `b` (si no, el examen tendría menos preguntas y la nota cambiaría) y que la `correcta` de cada pregunta activa sea una letra con texto. Si algo falla, el GET publica `examen_disponible: false` y `preguntas: []` (el material sigue disponible y el vendedor ve "The exam isn't available yet. Ask your team lead."), y el POST responde `examen_no_disponible` sin escribir. Para saber qué arreglar, en el editor de Apps Script se ejecuta la función `revisarExamen`: el registro dice qué fila o celda falla.
 
 ### Resultados (la escribe el script)
 
@@ -372,6 +372,7 @@ Todo en inglés. Estos son los textos exactos.
 | Examen (AT&T) | 4 of 12, Your exam, Answered, Current, 4 of 12 answered, You need 80% to pass., Question 3, answered (lector de pantalla) |
 | Navegación (AT&T) | Your training, 2 of 11 sections visited, 2 of 11 visited (panel del índice) |
 | Semana (AT&T) | Today · Tuesday, Day off, Arrive by 9:45 AM, Your week (lector de pantalla), Tuesday, today: 10:00 AM – 8:00 PM (lector de pantalla) |
+| Entrada con demasiados intentos | Too many attempts. Wait a few minutes and try again. |
 | Examen no disponible al enviar | The exam isn't ready right now. Ask your team lead, then reload the training. |
 | Resultado (lector de pantalla) | Question 7: (antes de cada pregunta fallada) |
 | Práctica | Best answer |

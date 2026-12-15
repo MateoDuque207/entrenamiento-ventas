@@ -67,6 +67,9 @@ volverEntrada.addEventListener("click", () => {
     localStorage.removeItem(claveProgreso());
   } catch { /* El almacenamiento es opcional. */ }
   volverEntrada.hidden = cabecera.hidden = true;
+  // En un teléfono compartido no queda nada de la sesión anterior en la cabecera.
+  ranuraIndice.replaceChildren();
+  avanceCabecera.replaceChildren();
   inicialesVendedor.textContent = nombreVendedor.textContent = "";
   nombre.value = "";
   codigo.value = codigoURL;
@@ -423,6 +426,54 @@ function columnaDeSeccion(contenido, ilustracion, destino) {
   ir.addEventListener("click", destino.ir);
   proxima.append(elemento("p", "Up next", "titulo-riel"), elemento("p", destino.nombre, "nombre-riel"), ir);
   columna.append(proxima);
+  requestAnimationFrame(() => ajustarColumna(columna));
+  if (!escuchaAjuste) {
+    escuchaAjuste = true;
+    let pendiente = 0;
+    window.addEventListener("resize", () => {
+      cancelAnimationFrame(pendiente);
+      pendiente = requestAnimationFrame(() => {
+        const actual = document.querySelector(".riel-seccion");
+        if (actual) ajustarColumna(actual);
+      });
+    });
+  }
+}
+
+// La guía fija debe caber en la ventana con su botón "Go to next section" a la vista: si no cabe,
+// primero se achica la escena (o, si la lámina es una tabla, se reduce entera) y después la lista.
+let escuchaAjuste = false;
+const guiaVisible = window.matchMedia("(min-width: 1440px)");
+function ajustarColumna(columna) {
+  if (!columna.isConnected) return;
+  const dibujo = columna.querySelector(".escena > svg");
+  const escena = columna.querySelector(".escena");
+  const lista = columna.querySelector(".lista-riel");
+  if (dibujo) dibujo.style.maxHeight = "";
+  if (escena) escena.style.zoom = "";
+  if (lista) lista.style.maxHeight = "";
+  if (!guiaVisible.matches) return;
+  const estilos = getComputedStyle(document.documentElement);
+  const cabecera = parseFloat(estilos.getPropertyValue("--alto-cabecera")) || 64;
+  const margen = 32;
+  const objetivo = window.innerHeight - cabecera - 2 * margen;
+  let exceso = columna.scrollHeight - objetivo;
+  const minimo = 96;
+  if (exceso > 0 && dibujo) {
+    const alto = dibujo.getBoundingClientRect().height;
+    const nuevo = Math.max(minimo, alto - exceso);
+    dibujo.style.maxHeight = `${nuevo}px`;
+    exceso -= alto - nuevo;
+  } else if (exceso > 0 && escena) {
+    const alto = escena.getBoundingClientRect().height;
+    const factor = Math.max(.6, (alto - exceso) / alto);
+    escena.style.zoom = String(factor);
+    exceso -= alto * (1 - factor);
+  }
+  if (exceso > 0 && lista) {
+    const alto = lista.getBoundingClientRect().height;
+    lista.style.maxHeight = `${Math.max(minimo, alto - exceso)}px`;
+  }
 }
 
 // Ícono de carga dentro de un span: así la rotación la hace el compositor y no el hilo principal.
@@ -537,6 +588,8 @@ function mostrarMaterial(material, inicial = null, { repaso = null } = {}) {
   habilitarFlechas(navegacion, false);
   const zonaProgreso = elemento("div");
   if (secciones.length) lateral.append(zonaProgreso, navegacion);
+  ranuraIndice.replaceChildren();
+  avanceCabecera.replaceChildren();
   const panel = !secciones.length ? null
     : navegacionGuiada ? prepararIndiceMovil(ranuraIndice, navegacion, lateral) : prepararIndiceMovil(lateral, navegacion);
   const conteoPanel = elemento("p", "", "conteo-indice");
@@ -1201,6 +1254,10 @@ entrada.addEventListener("submit", async evento => {
     const material = await getContenido(clave);
     if (material.error === "codigo_invalido") {
       marcarError(codigo, "That code isn't valid. Ask your team lead for this week's code.");
+      return;
+    }
+    if (material.error === "demasiados_intentos") {
+      mostrarError(error, "Too many attempts. Wait a few minutes and try again.");
       return;
     }
     if (!material.ok) {
