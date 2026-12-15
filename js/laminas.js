@@ -252,27 +252,31 @@ function telefonos(filas) {
   return [dibujo, pie(titulo || "", ofertas.length ? `${ofertas.length} offers to match` : "")];
 }
 
-// Conversación: las preguntas del vendedor y las respuestas del cliente, en burbujas.
+// Conversación: un chat en la puerta. Cada pregunta del vendedor (derecha) y la respuesta del cliente debajo (izquierda).
 function conversacion(filas) {
   const fila = bloque(filas, "pasos");
   const preguntas = lineasDe(fila).map(campos).map(([titulo]) => titulo).filter(Boolean).slice(0, 4);
   const dibujo = escena("A conversation at the door: " + preguntas.join(", "));
-  const alto = Math.min(52, 210 / Math.max(1, preguntas.length));
+  const paso = Math.min(54, 216 / Math.max(1, preguntas.length));
   preguntas.forEach((pregunta, i) => {
-    const y = 26 + i * alto;
-    // Vendedor, a la derecha.
-    const ancho = medir(pregunta, 14) + 56;
-    const x = 300 - ancho;
-    svg("path", { d: `M ${x + 14} ${y} h ${ancho - 14} a 14 14 0 0 1 0 28 h -${ancho - 28} l -14 8 v -8 a 14 14 0 0 1 0 -28 z`, class: "relleno-blanco sombra" }, dibujo);
-    svg("circle", { cx: x + 22, cy: y + 14, r: 10, class: "relleno-claro" }, dibujo);
-    texto(String(i + 1), { x: x + 22, y: y + 18.5, class: "rotulo-escena pequeno", "text-anchor": "middle" }, dibujo);
-    texto(pregunta, { x: x + 40, y: y + 19, class: "rotulo-escena oscuro" }, dibujo);
-    // Cliente, a la izquierda: escribe.
-    const yc = y + 22;
-    svg("rect", { x: 20, y: yc, width: 58, height: 24, rx: 12, class: "relleno-oscuro" }, dibujo);
-    for (const dx of [36, 49, 62]) svg("circle", { cx: dx, cy: yc + 12, r: 3, class: "relleno-palido punto-escribe" }, dibujo);
+    const y = 14 + i * paso;
+    // Vendedor, a la derecha, con la cola hacia su lado.
+    const ancho = medir(pregunta, 14) + 54;
+    const x = 268 - ancho;
+    svg("circle", { cx: 292, cy: y + 14, r: 13, class: "relleno-oro" }, dibujo);
+    persona(292, y + 16, .62, dibujo, "relleno-oscuro");
+    svg("path", { d: `M ${x + 13} ${y} h ${ancho - 26} a 13 13 0 0 1 13 13 a 13 13 0 0 1 -9 12.4 l 5 7 l -13 -6.4 h ${-(ancho - 30)} a 13 13 0 0 1 0 -26 z`, class: "relleno-blanco sombra" }, dibujo);
+    svg("circle", { cx: x + 20, cy: y + 13, r: 9.5, class: "relleno-claro" }, dibujo);
+    texto(String(i + 1), { x: x + 20, y: y + 17.5, class: "rotulo-escena pequeno", "text-anchor": "middle" }, dibujo);
+    texto(pregunta, { x: x + 36, y: y + 18, class: "rotulo-escena oscuro" }, dibujo);
+    // Cliente, debajo y a la izquierda: escribe su respuesta.
+    const yc = y + 26;
+    svg("circle", { cx: 28, cy: yc + 12, r: 13, class: "relleno-palido" }, dibujo);
+    persona(28, yc + 14, .62, dibujo, "relleno-oscuro");
+    const xc = 62;
+    svg("path", { d: `M ${xc} ${yc} h 34 a 11 11 0 0 1 0 22 h -34 l -12 5 l 4 -7 a 11 11 0 0 1 8 -20 z`, class: "relleno-oscuro" }, dibujo);
+    for (const dx of [6, 17, 28]) svg("circle", { cx: xc + dx, cy: yc + 11, r: 2.8, class: "relleno-palido" }, dibujo);
   });
-  persona(38, 222, 1, dibujo, "relleno-palido");
   return [dibujo, pie(fila?.titulo || "", "Ask, listen, then pitch.")];
 }
 
