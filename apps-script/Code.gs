@@ -391,9 +391,19 @@ function publicarFilas_(filas, hoy, camposTexto, camposNumericos = []) {
 // Nota mínima en una escala de 0 a 100. Acepta 80, "80", "80%" y 0,8 (lo que guarda Sheets cuando
 // la celda tiene formato de porcentaje). Cualquier otro valor deja el examen no disponible.
 function notaMinima_(valor) {
-  let numero = leerNumero_(valor);
-  if (numero === null && typeof valor === 'string' && /^\s*\d+(\.\d+)?\s*%\s*$/.test(valor)) {
-    numero = Number(valor.replace('%', ''));
+  let numero = null;
+  if (typeof valor === 'number' && Number.isFinite(valor)) {
+    numero = valor;
+  } else if (typeof valor === 'string') {
+    const texto = valor.trim();
+    const porcentaje = /^(\d+(?:[.,]\d+)?)\s*%$/.exec(texto);
+    const decimal = /^\d+(?:[.,]\d+)?$/.test(texto);
+    // "80%" ya es porcentaje: no se vuelve a multiplicar. "0,8" y "0.8" son fracciones.
+    if (porcentaje) {
+      const exacto = Number(porcentaje[1].replace(',', '.'));
+      return exacto > 0 && exacto <= 100 ? exacto : null;
+    }
+    if (decimal) numero = Number(texto.replace(',', '.'));
   }
   if (numero === null) return null;
   if (numero > 0 && numero <= 1) numero = Math.round(numero * 1000) / 10;
@@ -406,6 +416,16 @@ function problemasExamen_(filas, config, hoy) {
   const problemas = [];
   if (notaMinima_(config.nota_minima) === null) {
     problemas.push('Config: nota_minima debe ser un número entre 1 y 100 (por ejemplo 80 o 80%).');
+  }
+  // Una fila activa y vigente sin id, pregunta, a o b no se publica: si se omitiera en silencio,
+  // el examen tendría menos preguntas y la nota cambiaría. Se reporta antes de filtrar.
+  for (const [i, fila] of filas.entries()) {
+    if (limpiarTexto_(fila.activa).toUpperCase() !== 'SI' || !filaVigente_(fila, hoy)) continue;
+    const faltan = ['id', 'pregunta', 'a', 'b'].filter(campo => !limpiarTexto_(fila[campo]));
+    if (faltan.length) {
+      problemas.push('Preguntas fila ' + (i + 2) + (limpiarTexto_(fila.id) ? ' (' + limpiarTexto_(fila.id) + ')' : '') +
+        ': está activa pero le falta ' + faltan.join(', ') + '.');
+    }
   }
   const activas = preguntasActivas_(filas, hoy);
   if (!activas.length) problemas.push('Preguntas: no hay preguntas activas y vigentes.');

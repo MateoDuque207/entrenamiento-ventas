@@ -344,7 +344,7 @@ Desde 1440 px, la columna derecha de cada sección con lámina es una guía fija
 - **«In this section»:** los subtítulos de la sección, como botones que llevan a cada uno. El tema a la vista va marcado con una línea de `--rojo`. Solo aparece si hay dos subtítulos o más.
 - **«Up next»:** el nombre de la siguiente sección con su botón. En la última sección dice «Exam» y el botón «Start exam».
 
-La guía cabe siempre en la ventana: la escena se achica con la altura disponible (mínimo 9 rem) y, si la sección tiene muchos temas, la lista se desplaza por dentro (15 rem) y el tema marcado queda a la vista. Los temas miden 48 px de alto.
+La guía fija cabe siempre en la ventana con «Go to next section» a la vista: `ajustarColumna` (js/app.js) achica primero la escena (hasta 96 px; si la lámina es una tabla, la reduce entera hasta el 60 %) y después la lista de temas, que se desplaza por dentro y deja el tema marcado a la vista. Al abrir la sección la guía empieza bajo el título y puede quedar cortada hasta que se baja un poco; abajo del contenido sigue «Next section». Los temas miden 48 px de alto.
 
 En AT&T la sección se centra en el espacio disponible. Desde 2200 px todo crece: escala 1,3, sección de 100 rem, columna de 28 rem y bloques de lectura de 52 rem. Por debajo de 1440 px las tarjetas se ocultan y queda solo la lámina bajo el título. Verizon no cambia.
 
@@ -374,7 +374,7 @@ Verizon conserva el examen clásico.
 
 ### Semana de AT&T
 
-El bloque `semana` muestra arriba el turno de hoy en una tarjeta azul noche («Today · Tuesday», las horas en grande y «Arrive by» en una pastilla oro). Debajo va la semana en resumen: 7 columnas (4 por debajo de 600 px) con el día corto y las horas cortas («10a–8p»); hoy con borde azul y los días libres con contorno. Las notas de cada día van al pie con un asterisco. El lector de pantalla oye cada día completo. Verizon conserva la lista anterior.
+El bloque `semana` muestra arriba el turno de hoy en una tarjeta azul noche («Today · Tuesday», las horas en grande y «Arrive by» en una pastilla oro). Debajo va la semana en resumen: 7 columnas (4 por debajo de 600 px) con el día corto y las horas cortas («10a–8p»; si no caben, la salida baja a una segunda línea); hoy con borde azul y los días libres con contorno. Las notas de cada día van al pie con un asterisco. El lector de pantalla oye cada día completo. Verizon conserva la lista anterior.
 
 ### Movimiento de AT&T
 

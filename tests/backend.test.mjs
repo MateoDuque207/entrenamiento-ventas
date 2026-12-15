@@ -708,3 +708,28 @@ test('el Resumen agrupa por encabezado aunque las columnas de Detalle estén reo
   assert.match(movidas.F1, /select E, count\(G\)/);
   assert.match(movidas.A1, /COUNT\(Detalle!G2:G\)/);
 });
+
+test('una pregunta activa sin b, enunciado o id deja el examen no disponible, no lo achica', () => {
+  for (const campo of ['b', 'pregunta', 'id']) {
+    const tablas = crearTablas();
+    tablas.Preguntas.push({ ...ejemplos.Preguntas, id: 'X02', [campo]: '' });
+    const respuesta = publicar(tablas);
+    assert.equal(respuesta.examen_disponible, false, campo);
+    assert.deepEqual(respuesta.preguntas, [], campo);
+    const problemas = problemasExamen_(tablas.Preguntas, config, hoy);
+    assert.equal(problemas.length, 1, campo);
+    assert.match(problemas[0], new RegExp('fila 3.*' + campo), campo);
+    assert.equal(gradeExam(tablas.Preguntas, { X01: 'A' }, { ...config, hoy }).error, 'examen_no_disponible', campo);
+  }
+  // Una fila inactiva o vencida incompleta no molesta.
+  const tablas = crearTablas();
+  tablas.Preguntas.push({ ...ejemplos.Preguntas, id: 'X03', b: '', activa: 'NO' });
+  assert.equal(publicar(tablas).examen_disponible, true);
+});
+
+test('la nota mínima distingue porcentajes de fracciones y rechaza formatos raros', () => {
+  assert.equal(notaMinima_('1%'), 1);
+  assert.equal(notaMinima_('0,8'), 80);
+  assert.equal(notaMinima_('80,5%'), 80.5);
+  for (const valor of ['0x50', '1e2', '80 puntos', '%80', '0%']) assert.equal(notaMinima_(valor), null, valor);
+});
