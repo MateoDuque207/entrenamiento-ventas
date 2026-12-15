@@ -305,9 +305,21 @@ Tarjetas, clasificar, ordenar, escenario, revelar, buscador, embudo, impulso y s
 
 ### Láminas
 
-Cada sección con `icono` lleva una lámina: una ilustración propia en SVG que dibuja el contenido de la sección, no un adorno. Va sobre `--niebla`, con trazos de 3 y 6 px en `--tinta`, acentos en `--rojo` y una sola pieza en `--neon` (la hora de llegada, las ventas, el cierre). Sin fotos, clipart ni emojis.
+Cada sección con `icono` lleva una lámina: una escena propia en SVG (lienzo de 320 × 240) que dibuja el contenido de la sección, no un adorno. La escena es un panel de `--rojo` y debajo va un pie blanco con la frase clave. Paleta de las láminas: blanco, `--l-oscuro`, `--l-claro`, `--l-palido` y `--l-oro` (en AT&T: #002B5C, #009FDB, #B9DDF6 y #FFC52E). El oro se reserva para la meta: la hora de llegada, las ventas, el cierre o el ahorro. Sin fotos, clipart ni emojis.
 
-- Móvil y hasta 1439 px: bajo el título, con el dibujo hasta 11 rem de ancho.
-- Desde 1440 px: la sección pasa a 80 rem y se divide en lectura (izquierda) y lámina (columna de 20 rem a la derecha, fija al hacer scroll). Así el ancho sobrante trabaja en vez de quedar vacío.
-- Reaccionan a la práctica de su sección: la cara se enciende con las tarjetas, el tablero marca cada letra clasificada y la curva se llena con cada "Yes".
+- Hay una escena por ícono: bienvenida, reloj y semana, cara SEE, cambio de teléfono, conversación, AIR, ciclo, señales en la puerta, escalera, calle de 100 puertas, tablero FUGI, curva, diana, semana de dinero, red de contactos y medalla. Un ícono sin escena propia se muestra grande dentro de anillos.
+- Móvil y hasta 1439 px: bajo el título, a todo el ancho. Desde 1440 px: la sección pasa a 82 rem y la lámina ocupa una columna de 22 rem a la derecha, fija al hacer scroll.
+- Reaccionan a la práctica de su sección: la cara y sus pastillas se encienden con las tarjetas, el tablero marca cada letra clasificada y la curva se llena con cada "Yes".
+- Movimiento: las puertas aparecen en secuencia y la mano saluda una vez. Nada se anima con `prefers-reduced-motion`.
 - Cada dibujo lleva un `title` que dice lo que muestra, para el lector de pantalla.
+
+### Excepción visual de AT&T
+
+A pedido del cliente (14 de diciembre de 2026), la versión AT&T se permite profundidad que el resto del documento prohíbe: sombras suaves en las láminas, en el resultado y en las tarjetas de repaso, la trama de puntos y un brillo radial en los paneles de marca. Todo está acotado con `html[data-marca="att"]`; Verizon no cambia.
+
+### Resultado detallado (AT&T)
+
+- Resumen: medidor circular con la nota en el centro y la nota mínima como una marca sobre el anillo. Si aprueba, el panel es de `--rojo` con el texto blanco y la marca en oro. Si no aprueba, el panel es blanco con el anillo en `--rojo`.
+- Debajo del veredicto van una frase de qué sigue y tres cifras: correctas, falladas y nota para aprobar.
+- Repaso: una tarjeta por pregunta fallada, con su número, la respuesta dada (fondo rosado, ícono x), la correcta (fondo verde, check), el porqué y el botón a la sección. Con nota perfecta se muestra un aviso con trofeo.
+- El anillo se llena y la nota sube contando en 900 ms, una vez. Nada se anima con `prefers-reduced-motion`.
