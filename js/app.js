@@ -1,4 +1,4 @@
-import { elemento, tabla, bloquesContenido } from "./bloques.js";
+import { elemento, tabla, bloquesContenido, formatoMoneda } from "./bloques.js";
 import { icono, colocarIconos, ICONOS_SECCION } from "./iconos.js";
 import { lamina } from "./laminas.js";
 import { enviarExamen, getContenido } from "./api.js";
@@ -300,10 +300,9 @@ function prepararIndiceMovil(lateral, navegacion) {
 
 // Secciones del material en el orden del índice. El resultado las usa para enlazar los fallos.
 function seccionesMaterial(material) {
-  const opciones = { style: "currency", currency: material.moneda };
-  const enteros = new Intl.NumberFormat("en-US", { ...opciones, maximumFractionDigits: 0, minimumFractionDigits: 0 });
-  const fracciones = new Intl.NumberFormat("en-US", { ...opciones, minimumFractionDigits: 2, maximumFractionDigits: 2 });
-  const moneda = valor => (Number.isInteger(valor) ? enteros : fracciones).format(valor);
+  const enteros = formatoMoneda(material.moneda, 0);
+  const fracciones = formatoMoneda(material.moneda, 2);
+  const moneda = valor => (Number.isInteger(valor) ? enteros : fracciones)(valor);
   const secciones = [];
   for (const [titulo, filas] of agrupar(material.contenido, "seccion")) {
     // La primera fila con un ícono conocido le da su ícono a la sección.
@@ -402,7 +401,15 @@ function mostrarMaterial(material, inicial = null) {
         contenido.classList.add("con-lamina");
         contenido.append(ilustracion);
       }
-      contenido.append(seccion.mostrar());
+      try {
+        contenido.append(seccion.mostrar());
+      } catch (fallo) {
+        // Una fila mal escrita en el Sheet no deja la pantalla vacía: el resto sigue navegable.
+        console.warn("Sección con contenido inválido:", seccion.titulo, fallo);
+        const aviso = elemento("p", "", "error");
+        mostrarError(aviso, "Part of this section couldn't be shown. Let your team lead know.");
+        contenido.append(aviso);
+      }
     } else {
       contenido.append(titulo);
     }
@@ -729,17 +736,6 @@ function mostrarResultado(datos) {
   principal.replaceChildren(encabezadoPagina, resumen);
   // "Your results" ya titula la pantalla; la nota se anuncia con su aria-label.
   resumen.append(titulo, veredicto, conteo);
-  if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
-    const inicio = performance.now();
-    function contar(ahora) {
-      if (!cifra.isConnected) return;
-      const avance = Math.max(0, Math.min(1, (ahora - inicio) / 600));
-      cifra.textContent = Math.round(avance * nota) + "%";
-      if (avance < 1) requestAnimationFrame(contar);
-    }
-    cifra.textContent = "0%";
-    requestAnimationFrame(contar);
-  }
 
   if (falladas.length) {
     const titulos = seccionesMaterial(estado.material).map(seccion => seccion.titulo);
@@ -818,6 +814,10 @@ entrada.addEventListener("submit", async evento => {
   const longitud = Array.from(vendedor).length;
   if (longitud < 2 || longitud > 40) {
     marcarError(nombre, "Enter your first and last name (2 to 40 characters).");
+    return;
+  }
+  if (!clave) {
+    marcarError(codigo, "Enter this week's code.");
     return;
   }
   boton.disabled = true;

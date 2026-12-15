@@ -427,7 +427,9 @@ function puertas(filas) {
 
 // Tablero 2×2: cada respuesta del ejercicio enciende su letra.
 function tablero(filas) {
-  const acronimo = lineasDe(bloque(filas, "acronimo")).map(campos).slice(0, 4);
+  // Solo las líneas con letra y palabra: una fila incompleta no rompe el tablero.
+  const acronimo = lineasDe(bloque(filas, "acronimo")).map(campos).filter(([letra, palabra]) => letra && palabra).slice(0, 4);
+  if (!acronimo.length) return [null, null];
   const tabla = crear("div", "", "tablero-lamina");
   const celdas = new Map();
   for (const [letra, palabra] of acronimo) {
@@ -600,10 +602,19 @@ const DIBUJOS = {
   "party-popper": fiesta,
 };
 
+// La lámina es opcional: si el contenido de la sección no alcanza para dibujarla, no se muestra.
+// Nunca debe impedir leer la sección.
 export function lamina(nombre, filas) {
   if (!nombre) return null;
   const dibujar = DIBUJOS[nombre] || (lista => simbolo(nombre, lista));
-  const [dibujo, nota, conectar] = dibujar(filas);
+  let dibujo, nota, conectar;
+  try {
+    [dibujo, nota, conectar] = dibujar(filas);
+  } catch (error) {
+    console.warn("Lámina omitida:", nombre, error);
+    return null;
+  }
+  if (!dibujo) return null;
   const raiz = crear("aside", "", "lamina");
   raiz.setAttribute("aria-label", "Illustration");
   const marco = crear("div", "", "escena");

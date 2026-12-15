@@ -123,11 +123,24 @@ function leerMonto(texto) {
 
 let contadorCalculadora = 0;
 
+// Formatea importes con la moneda de Config. Si el código de moneda no es válido, no se cambia
+// por otra: se muestra el código tal cual delante del número, y la página sigue funcionando.
+export function formatoMoneda(codigo, decimales) {
+  const cifras = { minimumFractionDigits: decimales, maximumFractionDigits: decimales };
+  try {
+    const formato = new Intl.NumberFormat("en-US", { style: "currency", currency: codigo, ...cifras });
+    return valor => formato.format(valor);
+  } catch {
+    const numero = new Intl.NumberFormat("en-US", cifras);
+    return valor => `${codigo || ""} ${numero.format(valor)}`.trim();
+  }
+}
+
 // Calculadora de punto de equilibrio. Cada línea del Sheet es un gasto mensual.
 // Los números se quedan en el navegador: no se guardan ni se envían.
 function calculadora(lineas, moneda = "USD") {
   const id = "calculo-" + ++contadorCalculadora;
-  const formato = new Intl.NumberFormat("en-US", { style: "currency", currency: moneda, maximumFractionDigits: 0 });
+  const formato = { format: formatoMoneda(moneda, 0) };
   const raiz = elemento("div", "", "calculadora");
   const gastos = elemento("fieldset", "", "gastos");
   gastos.append(elemento("legend", "Your monthly expenses"));

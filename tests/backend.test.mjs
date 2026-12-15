@@ -115,10 +115,12 @@ for (const [pestana, clave] of Object.entries(clavesPublicas)) {
         { desde: '2032-02-30' },
         { hasta: '29/02/2032' },
         { hasta: 0 },
-      ].map(fechas => ({ ...ejemplos[pestana], ...fechas })),
+      ].map((fechas, i) => ({ ...ejemplos[pestana], ...fechas, ...(pestana === 'Preguntas' ? { id: `X1${i}` } : {}) })),
     ];
     const esperado = publicar()[clave][0];
-    assert.deepEqual(publicar(tablas)[clave], [esperado, esperado]);
+    // Las preguntas llevan ids distintos: con ids repetidos solo se publica la primera.
+    const segunda = pestana === 'Preguntas' ? { ...esperado, id: 'X10' } : esperado;
+    assert.deepEqual(publicar(tablas)[clave], [esperado, segunda]);
   });
 }
 
@@ -636,4 +638,19 @@ test('Contenido acepta los bloques de práctica', () => {
     Object.assign(tablas.Contenido[0], { tipo, texto: 'A | B' });
     assert.equal(publicar(tablas).contenido[0].tipo, tipo);
   }
+});
+
+test('con ids repetidos vale solo la primera pregunta, en el GET y al calificar', () => {
+  const repetidas = [
+    { ...ejemplos.Preguntas, id: 'X01' },
+    { ...ejemplos.Preguntas, id: ' X01 ', pregunta: 'Duplicate question?', a: 'Yes', b: 'No', correcta: 'B' },
+    { ...ejemplos.Preguntas, id: 'X02' },
+  ];
+  const publicadas = publicar({ ...crearTablas(), Preguntas: repetidas }).preguntas;
+  assert.deepEqual(publicadas.map(({ id, pregunta }) => [id, pregunta]),
+    [['X01', 'How much data is included?'], ['X02', 'How much data is included?']]);
+  const resultado = gradeExam(repetidas, { X01: 'A', X02: 'A' }, { nota_minima: 80, mostrar_respuestas: 'SI', hoy });
+  assert.equal(resultado.total, 2);
+  assert.equal(resultado.correctas, 2);
+  assert.equal(resultado.nota, 100);
 });
