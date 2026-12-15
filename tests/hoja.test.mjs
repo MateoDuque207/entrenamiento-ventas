@@ -123,8 +123,8 @@ test('prepararHoja arma las pestañas en inglés, las notas, las listas y las pr
   const { api, hojas, protecciones } = crearLibro(datos());
   api.prepararHoja();
   for (const nombre of ['Home', 'People', 'Rep review', 'Question report', 'Block guide']) assert.ok(hojas.has(nombre), nombre);
-  assert.match(hojas.get('Rep review').formulas.A12, /What|Nothing missed/);
-  assert.match(hojas.get('Question report').formulas.H5, /'Detalle'!F2:F/);
+  assert.match(hojas.get('Rep review').formulas.A10, /What they missed.*By topic: all their attempts/);
+  assert.match(hojas.get('Question report').formulas.A4, /^=ARRAYFORMULA\(LET\(.*VSTACK\(\{"By topic/);
   const inicio = hojas.get('Home');
   assert.match(inicio.formulas.B3, /codigo_semana/);
   assert.match(inicio.formulas.B9, /'Resultados'!H2:H/);
@@ -164,4 +164,20 @@ test('las fórmulas siguen las columnas por su nombre aunque estén en otro orde
   assert.match(f.presentaron, /LOWER\(TRIM\('Resultados'!A2:A\)\),'Resultados'!B2:B=/);
   assert.match(f.dificiles, /id,'Detalle'!B2:B,cod,'Detalle'!C2:C,ok,'Detalle'!A2:A/);
   assert.throws(() => api.formulasPanel_({ ...columnas, Resultados: ['nombre'] }), /Resultados needs a column "/);
+});
+
+test('cada fórmula del panel cierra todos sus paréntesis y comillas', () => {
+  const { api } = crearLibro(datos());
+  const columnas = Object.fromEntries(Object.entries(datos()).map(([nombre, filas]) => [nombre, filas[0]]));
+  for (const [nombre, formula] of Object.entries(api.formulasPanel_(columnas))) {
+    const sinTextos = formula.replace(/"[^"]*"/g, '""');
+    assert.equal((formula.match(/"/g) || []).length % 2, 0, nombre + ': comillas');
+    let nivel = 0;
+    for (const caracter of sinTextos) {
+      if (caracter === '(') nivel++;
+      if (caracter === ')') nivel--;
+      assert.ok(nivel >= 0, nombre + ': cierra de más');
+    }
+    assert.equal(nivel, 0, nombre + ': paréntesis');
+  }
 });

@@ -7,6 +7,14 @@ const PANEL = { inicio: 'Home', personas: 'People', vendedor: 'Rep review', repo
 const DESCRIPCION_PROTECCION = 'Training:';
 const SEMANA_ACTUAL = 'This week';
 const TODAS_LAS_SEMANAS = 'All weeks';
+// Títulos de sección dentro de las tablas; el formato condicional los reconoce por este texto.
+const TITULOS = {
+  temas: 'By topic: what the group knows least',
+  preguntas: 'By question: lowest first',
+  fallos: 'What they missed on their latest attempt',
+  temasVendedor: 'By topic: all their attempts',
+};
+const ENCABEZADOS_TABLA = ['Topic', 'Question'];
 
 const TIPOS_BLOQUE = ['texto', 'pasos', 'acronimo', 'dialogo', 'guion', 'positivo', 'negativo',
   'cifras', 'ciclo', 'nota', 'tabla', 'calculadora', 'tarjetas', 'clasificar', 'ordenar',
@@ -192,43 +200,43 @@ function formulasPanel_(columnas) {
       `ultima,MAP(k,LAMBDA(x,MAX(FILTER(f,clave=x,sel)))),` +
       `semana,MAP(k,LAMBDA(x,INDEX(FILTER(cod,clave=x,sel),1))),` +
       `SORT(HSTACK(nombre,veces,mejor,paso,ultima,semana),5,FALSE)),"No one has taken the exam yet."))`,
-    // Por pregunta: texto, tema, código, respuestas, acierto y la respuesta equivocada más elegida.
-    reporte: `=ARRAYFORMULA(IFERROR(LET(id,${D('id_pregunta')},cod,${D('codigo')},ok,${D('acierto')},resp,${D('respuesta')},` +
+    // Una sola tabla por pestaña, de arriba abajo, para que las columnas no se crucen: primero el
+    // acierto por tema y debajo cada pregunta (de menor a mayor acierto) con la respuesta
+    // equivocada más elegida. Las filas de título y encabezado las colorea un formato condicional.
+    reporte: `=ARRAYFORMULA(LET(id,${D('id_pregunta')},cod,${D('codigo')},ok,${D('acierto')},resp,${D('respuesta')},t,${D('tema')},` +
       `sel,${semana(D('codigo'), '$B$2')},` +
+      `vacio,{"No answers yet.","","","",""},` +
+      `ut,UNIQUE(FILTER(t,sel,t<>"")),` +
+      `temas,IFERROR(SORT(HSTACK(ut,MAP(ut,LAMBDA(x,ROWS(FILTER(ok,t=x,sel)))),MAP(ut,LAMBDA(x,AVERAGE(FILTER(ok,t=x,sel)))),` +
+      `MAKEARRAY(ROWS(ut),2,LAMBDA(r,c,""))),3,TRUE),vacio),` +
       `u,UNIQUE(FILTER(id,sel,id<>"")),` +
-      `texto,MAP(u,LAMBDA(i,${pregunta('i')})),` +
-      `tema,MAP(u,LAMBDA(i,IFERROR(INDEX(${P('tema')},MATCH(i,${P('id')},0)),""))),` +
-      `veces,MAP(u,LAMBDA(i,ROWS(FILTER(ok,id=i,sel)))),` +
-      `tasa,MAP(u,LAMBDA(i,AVERAGE(FILTER(ok,id=i,sel)))),` +
-      `comun,MAP(u,LAMBDA(i,IFERROR(LET(w,FILTER(resp,id=i,sel,ok=0),l,UNIQUE(w),c,MAP(l,LAMBDA(x,SUM(--(w=x)))),` +
+      `preguntas,IFERROR(SORT(HSTACK(MAP(u,LAMBDA(i,${pregunta('i')})),` +
+      `MAP(u,LAMBDA(i,ROWS(FILTER(ok,id=i,sel)))),MAP(u,LAMBDA(i,AVERAGE(FILTER(ok,id=i,sel)))),` +
+      `MAP(u,LAMBDA(i,IFERROR(LET(w,FILTER(resp,id=i,sel,ok=0),l,UNIQUE(w),c,MAP(l,LAMBDA(x,SUM(--(w=x)))),` +
       `top,INDEX(SORTN(HSTACK(l,c),1,0,2,FALSE),1,1),${opcion('i', 'top')}&" ("&MAX(c)&")"),"None"))),` +
-      `SORT(HSTACK(texto,tema,u,veces,tasa,comun),5,TRUE)),"No answers yet."))`,
-    // Por tema, para la retroalimentación del grupo.
-    temas: `=ARRAYFORMULA(IFERROR(LET(t,${D('tema')},ok,${D('acierto')},sel,${semana(D('codigo'), '$B$2')},` +
-      `u,UNIQUE(FILTER(t,sel,t<>"")),` +
-      `n,MAP(u,LAMBDA(x,ROWS(FILTER(ok,t=x,sel)))),` +
-      `r,MAP(u,LAMBDA(x,AVERAGE(FILTER(ok,t=x,sel)))),` +
-      `SORT(HSTACK(u,n,r),3,TRUE)),"No answers yet."))`,
-    // Un vendedor (B2), con la semana elegida en B3.
+      `MAP(u,LAMBDA(i,IFERROR(INDEX(${P('tema')},MATCH(i,${P('id')},0))&"","")))),3,TRUE),vacio),` +
+      `VSTACK({"${TITULOS.temas}","","","",""},{"Topic","Answers","Correct","",""},temas,{"","","","",""},` +
+      `{"${TITULOS.preguntas}","","","",""},{"Question","Answers","Correct","Most picked wrong answer","Topic"},preguntas)))`,
     vendedorIntentos: `=IF($B$2="","Pick a rep in B2",ARRAYFORMULA(SUM((${esVendedor(R('nombre'))})*(${semana(R('codigo'), '$B$3')}))))`,
     vendedorMejor: `=IF($B$2="","",ARRAYFORMULA(IFERROR(MAX(FILTER(${R('nota')},${esVendedor(R('nombre'))},${semana(R('codigo'), '$B$3')}))/100,"-")))`,
     vendedorUltima: `=IF($B$2="","",ARRAYFORMULA(IFERROR(INDEX(SORT(FILTER(HSTACK(${R('fecha')},${R('nota')}),${esVendedor(R('nombre'))},${semana(R('codigo'), '$B$3')}),1,FALSE),1,2)/100,"-")))`,
     vendedorPaso: `=IF($B$2="","",ARRAYFORMULA(IFERROR(IF(OR(FILTER(${R('aprobado')}&"",${esVendedor(R('nombre'))},${semana(R('codigo'), '$B$3')})="TRUE"),"Yes","Not yet"),"-")))`,
-    vendedorFallos: `=IF($B$2="","",ARRAYFORMULA(IFERROR(LET(` +
+    vendedorDetalle: `=IF($B$2="","",ARRAYFORMULA(LET(` +
+      `vacio,{"","","",""},` +
       `ult,SORT(FILTER(HSTACK(${R('fecha')},${R('codigo')},${R('intento')}),${esVendedor(R('nombre'))},${semana(R('codigo'), '$B$3')}),1,FALSE),` +
       `c,INDEX(ult,1,2),n,INDEX(ult,1,3),` +
       `m,(${esVendedor(D('nombre'))})*(${D('codigo')}=c)*(${D('intento')}=n)*(${D('acierto')}=0)>0,` +
       `ids,FILTER(${D('id_pregunta')},m),resp,FILTER(${D('respuesta')},m),cor,FILTER(${D('correcta')},m),` +
-      `HSTACK(MAP(ids,LAMBDA(i,${pregunta('i')})),MAP(ids,resp,LAMBDA(i,l,${opcion('i', 'l')})),` +
-      `MAP(ids,cor,LAMBDA(i,l,${opcion('i', 'l')})),FILTER(${D('tema')},m),` +
-      `MAP(ids,LAMBDA(i,IFERROR(INDEX(${P('seccion')},MATCH(i,${P('id')},0))&"","")))))` +
-      `,"Nothing missed on the latest attempt.")))`,
-    vendedorTemas: `=IF($B$2="","",ARRAYFORMULA(IFERROR(LET(t,${D('tema')},ok,${D('acierto')},` +
-      `m,(${esVendedor(D('nombre'))})*(${semana(D('codigo'), '$B$3')})>0,` +
-      `u,UNIQUE(FILTER(t,m,t<>"")),` +
-      `n,MAP(u,LAMBDA(x,ROWS(FILTER(ok,t=x,m)))),` +
-      `r,MAP(u,LAMBDA(x,AVERAGE(FILTER(ok,t=x,m)))),` +
-      `SORT(HSTACK(u,n,r),3,TRUE)),"No answers yet.")))`,
+      // Sin fallas, FILTER da error: ese error debe llegar al IFERROR y mostrar el mensaje.
+      `fallos,IFERROR(HSTACK(MAP(ids,LAMBDA(i,IF(ISERROR(i),NA(),${pregunta('i')}))),MAP(ids,resp,LAMBDA(i,l,${opcion('i', 'l')})),` +
+      `MAP(ids,cor,LAMBDA(i,l,${opcion('i', 'l')})),` +
+      `MAP(ids,LAMBDA(i,IFERROR(INDEX(${P('seccion')},MATCH(i,${P('id')},0))&"","")))),{"Nothing missed on the latest attempt.","","",""}),` +
+      `t,${D('tema')},ok,${D('acierto')},mt,(${esVendedor(D('nombre'))})*(${semana(D('codigo'), '$B$3')})>0,` +
+      `ut,UNIQUE(FILTER(t,mt,t<>"")),` +
+      `temas,IFERROR(SORT(HSTACK(ut,MAP(ut,LAMBDA(x,AVERAGE(FILTER(ok,t=x,mt)))),MAP(ut,LAMBDA(x,ROWS(FILTER(ok,t=x,mt)))),` +
+      `MAKEARRAY(ROWS(ut),1,LAMBDA(r,k,""))),2,TRUE),{"No answers yet.","","",""}),` +
+      `VSTACK({"${TITULOS.fallos}","","",""},{"Question","Their answer","Right answer","Section to review"},fallos,vacio,` +
+      `{"${TITULOS.temasVendedor}","","",""},{"Topic","Correct","Answers",""},temas))))`,
   };
 }
 
@@ -406,21 +414,35 @@ function rojoBajo_(hoja, rangos) {
     .setRanges(rangos.map(rango => hoja.getRange(rango))).build();
 }
 
+// Filas de título (texto azul, negrita) y de encabezado (fondo azul noche) dentro de una tabla
+// que sale de una sola fórmula: se reconocen por el texto de la columna A.
+function formatoSecciones_(hoja, rango, titulos) {
+  const fila = rango.getRow();
+  const celda = '$A' + fila;
+  const reglaTexto = lista => '=OR(' + lista.map(texto => celda + '="' + texto + '"').join(',') + ')';
+  return [
+    SpreadsheetApp.newConditionalFormatRule().whenFormulaSatisfied(reglaTexto(titulos))
+      .setFontColor('#001E42').setBold(true).setBackground('#FFFFFF').setRanges([rango]).build(),
+    SpreadsheetApp.newConditionalFormatRule().whenFormulaSatisfied(reglaTexto(ENCABEZADOS_TABLA))
+      .setFontColor('#FFFFFF').setBold(true).setBackground('#001E42').setRanges([rango]).build(),
+  ];
+}
+
 function armarReporte_(libro, f) {
   const hoja = hojaLimpia_(libro, PANEL.reporte);
   titulo_(hoja, 'Question report');
   selectorSemana_(hoja);
-  hoja.getRange('D2').setValue('Lowest first. Red: under 60% right, worth going over with the group.').setFontColor('#5B6B7F');
-  encabezadoTabla_(hoja.getRange('A4:F4'), ['Question', 'Topic', 'Code', 'Answers', 'Correct', 'Most picked wrong answer']);
-  hoja.getRange('A5').setFormula(f.reporte);
-  hoja.getRange('E5:E').setNumberFormat('0%');
-  hoja.getRange('A5:F').setWrap(true).setVerticalAlignment('top');
-  encabezadoTabla_(hoja.getRange('H4:J4'), ['Topic', 'Answers', 'Correct']);
-  hoja.getRange('H5').setFormula(f.temas);
-  hoja.getRange('J5:J').setNumberFormat('0%');
-  hoja.setConditionalFormatRules([rojoBajo_(hoja, ['E5:E', 'J5:J'])]);
-  hoja.setFrozenRows(4);
-  [380, 200, 60, 80, 70, 260, 24, 220, 80, 70].forEach((ancho, i) => hoja.setColumnWidth(i + 1, ancho));
+  hoja.getRange('D2').setValue('Red: under 60% right. Worth going over with the group.').setFontColor('#5B6B7F');
+  hoja.getRange('A4').setFormula(f.reporte);
+  hoja.getRange('A4:E').setWrap(true).setVerticalAlignment('top');
+  hoja.getRange('C4:C').setNumberFormat('0%');
+  hoja.getRange('B4:C').setHorizontalAlignment('center');
+  hoja.setConditionalFormatRules([
+    ...formatoSecciones_(hoja, hoja.getRange('A4:E'), [TITULOS.temas, TITULOS.preguntas]),
+    rojoBajo_(hoja, ['C4:C']),
+  ]);
+  hoja.setFrozenRows(2);
+  [380, 80, 80, 280, 200].forEach((ancho, i) => hoja.setColumnWidth(i + 1, ancho));
 }
 
 function armarVendedor_(libro, f) {
@@ -433,28 +455,26 @@ function armarVendedor_(libro, f) {
       .requireValueInRange(libro.getSheetByName(PANEL.personas).getRange('A5:A'), true).setAllowInvalid(true)
       .setHelpText('Pick a rep. The list comes from the People tab.').build());
   selectorSemana_(hoja, 'B3', 'A3');
-  hoja.getRange('D2').setValue('Pick a rep to see what to go over with them.').setFontColor('#5B6B7F');
+  hoja.getRange('C2').setValue('Pick a rep to see what to go over with them.').setFontColor('#5B6B7F');
   const filas = [[5, 'Attempts', f.vendedorIntentos], [6, 'Best score', f.vendedorMejor], [7, 'Latest score', f.vendedorUltima], [8, 'Passed', f.vendedorPaso]];
   for (const [fila, rotulo, formula] of filas) {
     hoja.getRange(fila, 1).setValue(rotulo).setFontColor('#5B6B7F');
     hoja.getRange(fila, 2).setFormula(formula).setFontWeight('bold').setHorizontalAlignment('left');
   }
   hoja.getRange('B6:B7').setNumberFormat('0%');
-  hoja.getRange('A10').setValue('What they missed on their latest attempt').setFontWeight('bold').setFontSize(13).setFontColor('#001E42');
-  encabezadoTabla_(hoja.getRange('A11:E11'), ['Question', 'Their answer', 'Right answer', 'Topic', 'Section to review']);
-  hoja.getRange('A12').setFormula(f.vendedorFallos);
-  hoja.getRange('A12:E').setWrap(true).setVerticalAlignment('top');
-  hoja.getRange('G10').setValue('By topic, all their attempts').setFontWeight('bold').setFontSize(13).setFontColor('#001E42');
-  encabezadoTabla_(hoja.getRange('G11:I11'), ['Topic', 'Answers', 'Correct']);
-  hoja.getRange('G12').setFormula(f.vendedorTemas);
-  hoja.getRange('I12:I').setNumberFormat('0%');
-  const rango = hoja.getRange('B8');
+  hoja.getRange('A10').setFormula(f.vendedorDetalle);
+  hoja.getRange('A10:D').setWrap(true).setVerticalAlignment('top');
+  // En la parte por tema, la columna B es el acierto: los textos no cambian con el formato.
+  hoja.getRange('B10:B').setNumberFormat('0%');
+  const pasa = hoja.getRange('B8');
   hoja.setConditionalFormatRules([
-    rojoBajo_(hoja, ['I12:I']),
-    SpreadsheetApp.newConditionalFormatRule().whenTextEqualTo('Yes').setBackground('#E5F3EA').setFontColor('#0B6B2E').setRanges([rango]).build(),
-    SpreadsheetApp.newConditionalFormatRule().whenTextEqualTo('Not yet').setBackground('#FFF4D6').setFontColor('#7A4B00').setRanges([rango]).build(),
+    ...formatoSecciones_(hoja, hoja.getRange('A10:D'), [TITULOS.fallos, TITULOS.temasVendedor]),
+    rojoBajo_(hoja, ['B10:B']),
+    SpreadsheetApp.newConditionalFormatRule().whenTextEqualTo('Yes').setBackground('#E5F3EA').setFontColor('#0B6B2E').setRanges([pasa]).build(),
+    SpreadsheetApp.newConditionalFormatRule().whenTextEqualTo('Not yet').setBackground('#FFF4D6').setFontColor('#7A4B00').setRanges([pasa]).build(),
   ]);
-  [320, 220, 220, 200, 200, 24, 220, 80, 70].forEach((ancho, i) => hoja.setColumnWidth(i + 1, ancho));
+  hoja.setFrozenRows(3);
+  [340, 240, 240, 200].forEach((ancho, i) => hoja.setColumnWidth(i + 1, ancho));
 }
 
 function armarGuia_(libro) {
