@@ -41,7 +41,7 @@ function crearLibro(datos) {
       hideColumns: indice => { ocultas.push(indice); return hoja; },
       getProtections: () => [],
       protect: () => {
-        const proteccion = encadenable({ remove() {} });
+        const proteccion = encadenable({ remove() {}, getEditors: () => [{ getEmail: () => 'otro@example.com' }], canDomainEdit: () => true });
         protecciones.push([nombre, proteccion]);
         return proteccion;
       },
@@ -66,6 +66,7 @@ function crearLibro(datos) {
           setFormula: formula => { formulas[String.fromCharCode(64 + columna) + fila] = formula; return rango; },
           setNote: nota => { notas[celdas[0]?.[columna - 1]] = nota; return rango; },
           getFormula: () => '',
+          getFormulas: () => Array.from({ length: alto }, () => Array.from({ length: ancho }, () => '')),
           protect: () => {
             const proteccion = encadenable({ remove() {} });
             protecciones.push([nombre + '!rango', proteccion]);
@@ -84,6 +85,7 @@ function crearLibro(datos) {
     insertSheet: nombre => crearHoja(nombre),
     getSheets: () => [...hojas.values()],
     getSpreadsheetTimeZone: () => 'America/New_York',
+    getSpreadsheetLocale: () => 'en_US',
   }, registro);
   const entorno = {
     SpreadsheetApp: encadenable({
@@ -94,9 +96,10 @@ function crearLibro(datos) {
       newConditionalFormatRule: () => encadenable({}, registro),
     }, registro),
     LockService: { getScriptLock: () => ({ waitLock() {}, releaseLock() {} }) },
-    Session: { getScriptTimeZone: () => 'America/New_York' },
+    Session: { getScriptTimeZone: () => 'America/New_York', getEffectiveUser: () => ({ getEmail: () => 'owner@example.com' }) },
+    ScriptApp: encadenable({ getProjectTriggers: () => [], newTrigger: () => encadenable({}, registro) }, registro),
     Utilities: {
-      formatDate: () => '2032-02-29', getUuid: () => 'aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee',
+      formatDate: (fecha, zona, formato) => formato === 'yyyy-MM-dd' ? '2032-02-29' : 'Feb 29, 1:00 AM', getUuid: () => 'aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee',
       DigestAlgorithm: { SHA_256: 'sha' }, Charset: { UTF_8: 'utf8' },
       computeDigest: () => Array.from({ length: 32 }, (_, i) => i * 37 - 128),
     },
@@ -114,7 +117,9 @@ const datos = () => ({
   Descuentos: [['orden', 'nombre', 'aplica_a', 'lineas', 'descuento', 'notas', 'desde', 'hasta']],
   Preguntas: [['id', 'activa', 'tema', 'pregunta', 'a', 'b', 'c', 'd', 'correcta', 'explicacion', 'desde', 'hasta', 'seccion'],
     ['Q1', 'SI', 'Plans', 'Which plan?', 'One', 'Two', '', '', 'A', '', '', '', '']],
-  Resultados: [['fecha', 'codigo', 'nombre', 'intento', 'nota', 'correctas', 'total', 'aprobado', 'duracion_seg', 'falladas', 'id_intento', 'huella', 'recibo']],
+  // Libro de antes: sin `persona` ni los textos; prepararHoja agrega las columnas y completa `persona`.
+  Resultados: [['fecha', 'codigo', 'nombre', 'intento', 'nota', 'correctas', 'total', 'aprobado', 'duracion_seg', 'falladas', 'id_intento', 'huella', 'recibo'],
+    ['2032-02-28', 'K7Q2-M9XB', '  José   Pérez ', 1, 50, 1, 2, false, 30, 'Q1', '', '', '']],
   Detalle: [['fecha', 'codigo', 'nombre', 'intento', 'id_pregunta', 'tema', 'respuesta', 'correcta', 'acierto', 'id_intento']],
   Resumen: [['id_pregunta']],
 });
@@ -137,7 +142,13 @@ test('prepararHoja arma las pestañas en inglés, las notas, las listas y las pr
   assert.equal(config.find(fila => fila[0] === 'mostrar_respuestas')[1], 'YES');
   assert.equal(hojas.get('Preguntas').celdas[1][1], 'YES');
   // Columnas técnicas ocultas y notas en los encabezados.
-  assert.deepEqual(hojas.get('Resultados').ocultas, [11, 12, 13]);
+  assert.deepEqual(hojas.get('Resultados').ocultas, [11, 12, 13, 15]);
+  const resultados = hojas.get('Resultados').celdas;
+  assert.equal(resultados[1][resultados[0].indexOf('persona')], 'jose perez');
+  assert.ok(hojas.get('Detalle').celdas[0].includes('respuesta_texto'));
+  // Home muestra el diagnóstico real del servidor.
+  assert.match(hojas.get('Home').celdas[4][1], /^Ready: 1 question .* 80% to pass$/);
+  assert.match(hojas.get('Rep review').formulas.H1, /'Resultados'!N2:N<>""/); // N = persona
   assert.match(hojas.get('Preguntas').notas.correcta, /right answer/);
   assert.equal(hojas.get('Block guide').celdas.filter(fila => fila?.[0] && fila[0] !== 'tipo').length >= 21, true);
   assert.ok(protecciones.length >= 12);
@@ -155,13 +166,14 @@ test('el código semanal tiene 8 caracteres sin letras que se confunden', () => 
 test('las fórmulas siguen las columnas por su nombre aunque estén en otro orden', () => {
   const { api } = crearLibro(datos());
   const columnas = {
-    Resultados: ['nombre', 'codigo', 'fecha', 'aprobado', 'nota', 'intento'],
-    Detalle: ['acierto', 'id_pregunta', 'codigo', 'respuesta', 'correcta', 'tema', 'nombre', 'intento'],
+    Resultados: ['nombre', 'codigo', 'fecha', 'aprobado', 'nota', 'intento', 'persona'],
+    Detalle: ['acierto', 'id_pregunta', 'codigo', 'respuesta', 'correcta', 'tema', 'nombre', 'intento',
+      'persona', 'pregunta_texto', 'respuesta_texto', 'correcta_texto', 'seccion'],
     Preguntas: ['pregunta', 'id', 'tema', 'activa', 'a', 'b', 'c', 'd', 'seccion'],
     Contenido: [],
   };
   const f = api.formulasPanel_(columnas);
-  assert.match(f.presentaron, /LOWER\(TRIM\('Resultados'!A2:A\)\),'Resultados'!B2:B=/);
+  assert.match(f.presentaron, /IF\('Resultados'!G2:G<>"",'Resultados'!G2:G,LOWER\(TRIM\('Resultados'!A2:A\)\)\),'Resultados'!B2:B=/);
   assert.match(f.dificiles, /id,'Detalle'!B2:B,cod,'Detalle'!C2:C,ok,'Detalle'!A2:A/);
   assert.throws(() => api.formulasPanel_({ ...columnas, Resultados: ['nombre'] }), /Resultados needs a column "/);
 });
@@ -169,6 +181,8 @@ test('las fórmulas siguen las columnas por su nombre aunque estén en otro orde
 test('cada fórmula del panel cierra todos sus paréntesis y comillas', () => {
   const { api } = crearLibro(datos());
   const columnas = Object.fromEntries(Object.entries(datos()).map(([nombre, filas]) => [nombre, filas[0]]));
+  columnas.Resultados.push('persona', 'version');
+  columnas.Detalle.push('persona', 'pregunta_texto', 'respuesta_texto', 'correcta_texto', 'seccion', 'version');
   for (const [nombre, formula] of Object.entries(api.formulasPanel_(columnas))) {
     const sinTextos = formula.replace(/"[^"]*"/g, '""');
     assert.equal((formula.match(/"/g) || []).length % 2, 0, nombre + ': comillas');
@@ -179,5 +193,7 @@ test('cada fórmula del panel cierra todos sus paréntesis y comillas', () => {
       assert.ok(nivel >= 0, nombre + ': cierra de más');
     }
     assert.equal(nivel, 0, nombre + ': paréntesis');
+    // Sheets rechaza nombres de LET que parecen celdas (w0, ab12).
+    for (const [, nombreLet] of formula.matchAll(/[(,]([a-z]+\d+),/g)) assert.fail(nombre + ': nombre de LET ' + nombreLet);
   }
 });

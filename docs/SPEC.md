@@ -196,7 +196,9 @@ El GET y el POST revisan lo mismo antes de usar el examen: que `nota_minima` sea
 
 ### Resultados (la escribe el script)
 
-Columnas: `fecha`, `codigo`, `nombre`, `intento`, `nota`, `correctas`, `total`, `aprobado`, `duracion_seg`, `falladas` (ids separados por coma), `id_intento`, `huella`, `recibo`.
+Columnas: `fecha`, `codigo`, `nombre`, `intento`, `nota`, `correctas`, `total`, `aprobado`, `duracion_seg`, `falladas` (ids separados por coma), `id_intento`, `huella`, `recibo`, `persona`, `version`.
+
+`persona` es el nombre normalizado (minúsculas, sin tildes, un solo espacio). La hoja de los team leads agrupa por esa columna, así que "José Pérez" y "jose  perez" son la misma persona. `version` es la versión del examen con la que se calificó. `prepararHoja` rellena `persona` en las filas viejas que no la tengan.
 
 `intento` es cuántas veces esa persona ha enviado el examen con ese código, contando este. El nombre se compara sin mayúsculas, sin tildes y sin espacios de más.
 
@@ -218,6 +220,14 @@ Una fila por pregunta respondida. El script escribe por encabezado, así que el 
 | H | correcta (letra) |
 | I | acierto (1 o 0) |
 | J | id_intento |
+| K | persona |
+| L | pregunta_texto |
+| M | respuesta_texto |
+| N | correcta_texto |
+| O | seccion |
+| P | version |
+
+Los textos se guardan tal como estaban al calificar. Así, si alguien edita o borra una pregunta después, Rep review y Question report siguen mostrando lo que vio el vendedor. En las filas viejas, sin textos, la hoja los busca en Preguntas.
 
 ### Resumen (fórmulas)
 
@@ -252,6 +262,7 @@ Respuesta OK:
   "ok": true,
   "titulo": "New Employee Training Packet",
   "nota_minima": 80,
+  "version": "Vb3kQ1x9yR2mT0aZcWd4fA",
   "moneda": "USD",
   "contenido": [{ "seccion": "How to sell", "titulo": "First contact", "tipo": "texto", "texto": "...", "icono": "" }],
   "planes": [{ "producto": "Line A", "plan": "Basic", "incluye": "5G data, no hotspot", "notas": "" }],
@@ -322,7 +333,13 @@ Respuesta OK:
 
 `tu_respuesta` y `correcta` van como texto de la opción, no como letra. `correcta` y `explicacion` son `null` si `mostrar_respuestas = NO`. `seccion` se envía siempre (vacía si la pregunta no la indica): nombra dónde repasar, no revela la respuesta.
 
-Errores: `codigo_invalido`, `nombre_invalido`, `respuestas_invalidas`, `examen_no_disponible`, `demasiados_intentos`, `conflicto_intento`, `error_interno`.
+Errores: `codigo_invalido`, `nombre_invalido`, `respuestas_invalidas`, `examen_cambiado`, `examen_no_disponible`, `demasiados_intentos`, `conflicto_intento`, `error_interno`.
+
+#### Versión del examen
+
+Si el examen está disponible, el GET incluye `version`: 22 caracteres (HMAC-SHA256 en base64 web-safe) calculados sobre la nota mínima y, de cada pregunta activa y vigente, `id`, `pregunta`, `a`–`d` y `correcta`. La clave es un secreto que el script crea la primera vez y guarda en las propiedades del script (`secreto_version`), así que la versión no deja adivinar la respuesta correcta.
+
+El navegador manda esa `version` con el examen. Si no coincide con la de ese momento (alguien cambió una pregunta, una respuesta o la nota mínima mientras el vendedor presentaba), el POST responde `examen_cambiado` sin escribir. Un envío sin `version` se califica como antes, para no romper páginas abiertas con una versión anterior. La recuperación por `id_intento` va antes de esta comprobación: un examen ya guardado devuelve su recibo aunque el banco haya cambiado.
 
 #### Un examen se guarda una sola vez
 
@@ -353,13 +370,14 @@ Reglas:
 
 Los team leads ven todos los resultados y editan contenido y preguntas. Todo lo que leen va en inglés; los nombres de pestañas y columnas que usa el código no cambian. `prepararHoja()` se puede repetir y arma:
 
-- **Home:** código de la semana, link para los vendedores (Config `link` + `?codigo=`), preguntas activas y nota mínima, cuántos presentaron y aprobaron esta semana, y las 3 preguntas con menos acierto de la semana, con su texto.
-- **People:** una fila por vendedor y semana: intentos, mejor nota, si aprobó (`aprobado` del servidor) y último intento. Selector `This week` / `All weeks` en B2.
-- **Rep review:** se elige un vendedor (lista de People) y la semana. Muestra intentos, mejor nota, última nota y si aprobó; debajo, en una sola tabla de 4 columnas: qué falló en su último intento (pregunta, lo que respondió, la correcta y la sección para repasar) y su acierto por tema en todos sus intentos.
+- **Home:** código de la semana, link para los vendedores (Config `link` + `?codigo=`), estado real del examen, cuántos presentaron, aprobaron y lo presentaron sin aprobar todavía ("Took it, not passed yet") esta semana, y las 3 preguntas con menos acierto de la semana, con su texto. El estado del examen usa la misma revisión que el servidor: "Ready: 12 questions · 80% to pass" o "Not ready: 2 problems. Use Training > Check the exam.", con la hora de la revisión debajo. Se actualiza al editar Preguntas o Config, al usar el menú y una vez al día.
+- **People:** una fila por vendedor (agrupado por `persona`) y semana: intentos, mejor nota, si aprobó (`aprobado` del servidor) y último intento. Selector `This week` / `All weeks` en B2.
+- **Rep review:** se elige un vendedor y la semana. La lista sale de Resultados (todas las personas que han presentado), no de People, para que no cambie al mover el selector de People. Muestra intentos, mejor nota, última nota y si aprobó; debajo, en una sola tabla de 4 columnas: qué falló en su último intento (pregunta, lo que respondió, la correcta y la sección para repasar, con los textos guardados en Detalle) y su acierto por tema en todos sus intentos.
 - **Question report:** para la retroalimentación del grupo. Una sola tabla de 5 columnas, de arriba abajo: primero el acierto por tema y debajo cada pregunta (texto, respuestas, acierto, la respuesta equivocada más elegida con cuántos la eligieron, y tema), de menor a mayor acierto. Rojo por debajo de 60 %. Las tablas apiladas salen de una sola fórmula para que las columnas no se crucen; los títulos y encabezados se colorean con formato condicional. Reemplaza a Resumen, que queda oculta pero al día.
 - **Block guide:** cómo escribir cada `tipo` de Contenido, con un ejemplo copiable.
 - **Menú Training:** copiar el link para vendedores, nuevo código semanal (8 caracteres sin O/0 ni I/1, bajo el bloqueo del script), revisar el examen (`revisarExamen`, mensajes en inglés con la fila) y abrir la guía.
-- Listas desplegables (`tipo`, `icono`, `activa` y `mostrar_respuestas` YES/NO, `correcta` A–D, `seccion` de Preguntas desde Contenido, fechas), notas en cada encabezado, columnas técnicas ocultas (`id_intento`, `huella`, `recibo`) y protección con advertencia en Resultados, Detalle, Resumen, las pestañas de lectura, los encabezados y las claves de Config.
+- Listas desplegables (`tipo`, `icono`, `activa` y `mostrar_respuestas` YES/NO, `correcta` A–D, `seccion` de Preguntas desde Contenido, fechas), notas en cada encabezado, columnas técnicas ocultas (`id_intento`, `huella`, `recibo`, `version`) y protecciones. Resultados, Detalle y Resumen quedan protegidas de verdad: solo las edita el dueño del script (que es quien escribe los resultados). Las pestañas de lectura, los encabezados y las claves de Config quedan con advertencia.
+- `prepararHoja` no cambia la región ni la zona horaria de una hoja que ya está en uso (solo pasa la región a en_US si estaba en otra). `setup()` sí las fija la primera vez.
 
 `activa` y `mostrar_respuestas` aceptan `YES` o `SI`; `prepararHoja` pasa los `SI` a `YES`. Las fórmulas toman las columnas por su nombre al armarse: si alguien mueve columnas, basta con repetir `prepararHoja`.
 
@@ -394,12 +412,12 @@ Todo en inglés. Estos son los textos exactos.
 | Sección con un bloque mal escrito | Part of this section couldn't be shown. Let your team lead know. |
 | Ofertas sin condición reconocida | No phone deals to show right now. Let your team lead know. |
 | Columna guía (AT&T, escritorio) | Section guide (lector de pantalla), In this section, Up next, Go to next section; en la última sección: Exam, Start exam |
-| Antes del examen (última sección) | Ready for the exam? / 12 questions, 80% to pass / You can go back and change your answers before you submit. Sin preguntas activas: The exam isn't available yet. Ask your team lead. |
+| Antes del examen (última sección) | Ready for the exam? / 12 questions, 80% to pass / You can go back and change your answers before you submit. En AT&T se agrega: Keep this page open until you see your result. Reloading starts the exam over. Sin preguntas activas: The exam isn't available yet. Ask your team lead. |
 | Guardando el examen | Saving your exam… y, a los 4 s, Still saving. Keep this page open. |
 | Sección con una fila que no se puede mostrar | Part of this section couldn't be shown. Let your team lead know. |
 | `codigo_invalido` | That code isn't valid. Ask your team lead for this week's code. |
 | `codigo_invalido` o `nombre_invalido` al enviar el examen | That code isn't valid anymore. Go back to the start and enter this week's code. (+ botón "Back to the start") |
-| `respuestas_invalidas` al enviar el examen | The exam changed while you were taking it. Reload the training to get the latest version. (+ botón "Reload the training", que vuelve a pedir el material y abre la última sección) |
+| `respuestas_invalidas` o `examen_cambiado` al enviar el examen | The exam changed while you were taking it. Reload the training to get the latest version. (+ botón "Reload the training", que vuelve a pedir el material y abre la última sección) |
 | `demasiados_intentos` | Too many attempts. Wait a few minutes and try again. |
 | `conflicto_intento` | This exam was already submitted with different answers. Go back to the material to start a new exam. (+ botón "Back to the material") |
 | `nombre_invalido` | Enter your first and last name (2 to 40 characters). |
@@ -444,4 +462,4 @@ Los precios se formatean con `Intl.NumberFormat("en-US", { style: "currency", cu
 
 ## Marcas
 
-El mismo código sirve dos sitios. `index.html` es la versión de siempre y `att/index.html` la de AT&T: pone `data-marca="att"` en `<html>`, cambia los dos colores de marca (`--rojo` pasa a azul #0057B8 y `--neon` a azul claro #009FDB) y muestra el logo de la empresa si existe `att/logo.png`. Cada marca tiene su propio Sheet y su propio despliegue de Apps Script; `js/config.js` elige la URL según `data-marca`. El logo y el contenido real no se guardan en este repositorio: el contenido vive en el Sheet de cada marca, y el logo se agrega solo cuando la empresa confirme que se puede publicar.
+El mismo código sirve dos sitios. `index.html` es la versión de siempre y `att/index.html` la de AT&T: pone `data-marca="att"` en `<html>`, cambia los dos colores de marca (`--rojo` pasa a azul #0057B8 y `--neon` a azul claro #009FDB) y muestra el logo de la empresa si existe `att/logo.png`. Cada marca tiene su propio Sheet y su propio despliegue de Apps Script; `js/config.js` elige la URL según `data-marca`. Si `data-marca` no está en la lista, no usa la URL de otra marca: la página muestra el error de carga. El logo y el contenido real no se guardan en este repositorio: el contenido vive en el Sheet de cada marca, y el logo se agrega solo cuando la empresa confirme que se puede publicar.

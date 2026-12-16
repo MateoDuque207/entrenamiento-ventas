@@ -20,7 +20,13 @@ async function cargarDemo() {
   return demo;
 }
 
+// Marca sin configurar (null): nunca se usa la demo ni la URL de otra marca.
+function revisarConfiguracion() {
+  if (API_URL === null) throw new Error("configuracion");
+}
+
 export async function getContenido(codigo) {
+  revisarConfiguracion();
   if (!API_URL) return (await cargarDemo()).contenidoDemo(codigo);
   const url = new URL(API_URL);
   url.searchParams.set("codigo", codigo);
@@ -28,6 +34,7 @@ export async function getContenido(codigo) {
 }
 
 export async function enviarExamen(payload) {
+  revisarConfiguracion();
   if (!API_URL) return (await cargarDemo()).calificarDemo(payload);
   return solicitar(API_URL, {
     method: "POST",

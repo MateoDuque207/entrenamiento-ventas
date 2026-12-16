@@ -21,7 +21,7 @@ La página está conectada a una hoja de cálculo de prueba. El código semanal 
 
 ### Preparar la hoja para los team leads
 
-En Apps Script, selecciona `prepararHoja` y pulsa **Ejecutar** (o, en la hoja, **Training > Set up or repair this sheet**). Se puede repetir sin perder contenido ni resultados. Crea las pestañas **Home**, **People**, **Question report** y **Block guide**, las listas desplegables, las notas de cada encabezado, las protecciones con advertencia y el menú **Training**. Después, escribe en **Config**, fila `link`, el enlace de la página sin el código (por ejemplo, el de `/att/`). La primera vez que alguien use el menú, Google le pide permiso para el script.
+En Apps Script, selecciona `prepararHoja` y pulsa **Ejecutar** (o, en la hoja, **Training > Set up or repair this sheet**). Se puede repetir sin perder contenido ni resultados. Crea las pestañas **Home**, **People**, **Rep review**, **Question report** y **Block guide**, las listas desplegables, las notas de cada encabezado, las protecciones y el menú **Training**. Resultados, Detalle y Resumen quedan bloqueadas para todos menos para ti, porque las escribe el script; si otra persona debe poder editarlas, quítale la protección en **Datos > Hojas y rangos protegidos**. Después, escribe en **Config**, fila `link`, el enlace de la página sin el código (por ejemplo, el de `/att/`). La primera vez que alguien use el menú, Google le pide permiso para el script.
 
 ### Al publicar cambios de diseño o código
 

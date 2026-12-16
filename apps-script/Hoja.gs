@@ -58,6 +58,14 @@ const NOTAS = {
     intento: 'How many times this rep has sent the exam with this code.', nota: 'Score (%).',
     correctas: 'Right answers.', total: 'Questions in the exam.', aprobado: 'TRUE if they passed.',
     duracion_seg: 'Seconds the exam took.', falladas: 'Codes of the questions they missed.',
+    persona: 'The name the reports use to group attempts: lowercase, no accents, single spaces.',
+  },
+  Detalle: {
+    persona: 'The name the reports use to group attempts: lowercase, no accents, single spaces.',
+    pregunta_texto: 'The question exactly as the rep saw it.',
+    respuesta_texto: 'The option the rep picked, as they saw it.',
+    correcta_texto: 'The right option at the time of the exam.',
+    seccion: 'Section to review for this question, at the time of the exam.',
   },
 };
 
@@ -134,6 +142,7 @@ function nuevoCodigoSemana() {
 function revisarExamenMenu() {
   const ui = SpreadsheetApp.getUi();
   const problemas = revisarExamen();
+  escribirEstadoExamen_(SpreadsheetApp.getActiveSpreadsheet());
   ui.alert('Check the exam', problemas.length
     ? 'Fix these before reps take the exam:\n\n' + problemas.join('\n')
     : 'The exam is ready.', ui.ButtonSet.OK);
@@ -157,41 +166,48 @@ function columna_(pestana, columnas, nombre) {
 
 const CODIGO_ACTUAL = 'INDEX(Config!B:B,MATCH("codigo_semana",Config!A:A,0))';
 const LINK_SITIO = 'IFERROR(INDEX(Config!B:B,MATCH("link",Config!A:A,0)),"")';
-const NOTA_MINIMA = 'LET(m,IFERROR(VALUE(SUBSTITUTE(SUBSTITUTE(INDEX(Config!B:B,MATCH("nota_minima",Config!A:A,0))&"","%",""),",",".")),0),IF(m<=1,m*100,m))';
+// Rep review guarda en H1 la clave del vendedor elegido y en H2:H la lista para elegir.
+const CELDA_CLAVE_VENDEDOR = '$H$1';
 
 function formulasPanel_(columnas) {
   const R = nombre => columna_('Resultados', columnas.Resultados, nombre);
   const D = nombre => columna_('Detalle', columnas.Detalle, nombre);
   const P = nombre => columna_('Preguntas', columnas.Preguntas, nombre);
-  const persona = `LOWER(TRIM(${R('nombre')}))`;
+  // Una persona = la columna `persona` que escribe el servidor (sin tildes ni espacios de más).
+  // Filas anteriores a esa columna caen al nombre en minúsculas. Siempre dentro de ARRAYFORMULA.
+  const clave = H => `IF(${H('persona')}<>"",${H('persona')},LOWER(TRIM(${H('nombre')})))`;
+  const KR = clave(R);
+  const KD = clave(D);
   const aprobo = `(${R('aprobado')}&""="TRUE")`;
-  const esActiva = `REGEXMATCH(UPPER(TRIM(${P('activa')})),"^(SI|SÍ|YES)$")`;
   // Filtro de la semana: con "This week" solo el código actual; con "All weeks", todo.
   // Fuera de FILTER, comparar un rango da un solo valor: por eso estas fórmulas van en ARRAYFORMULA.
-  // Texto de una pregunta y de una de sus opciones (A–D), para leer el reporte sin códigos.
+  const semana = (columna, selector) => `((${selector}="${TODAS_LAS_SEMANAS}")+(${columna}=${CODIGO_ACTUAL}))*(${columna}<>"")>0`;
+  // Textos para leer los informes sin códigos. Primero lo que vio el vendedor (guardado en Detalle);
+  // si la fila es anterior a esas columnas, el banco actual.
   const pregunta = i => `IFERROR(INDEX(${P('pregunta')},MATCH(${i},${P('id')},0)),"(question no longer in Preguntas)")`;
   const opcion = (i, letra) => `IFERROR(INDEX(HSTACK(${P('a')},${P('b')},${P('c')},${P('d')}),MATCH(${i},${P('id')},0),MATCH(${letra},{"A","B","C","D"},0)),${letra})`;
-  const esVendedor = columna => `LOWER(TRIM(${columna}))=LOWER(TRIM($B$2))`;
-  const semana = (columna, selector) => `((${selector}="${TODAS_LAS_SEMANAS}")+(${columna}=${CODIGO_ACTUAL}))*(${columna}<>"")>0`;
+  const seccion = i => `IFERROR(INDEX(${P('seccion')},MATCH(${i},${P('id')},0))&"","")`;
+  // El texto más reciente guardado de una pregunta, entre las filas que cumplen `filtro`.
+  const textoGuardado = (i, filtro) => `IFERROR(CHOOSEROWS(FILTER(ptx,id=${i},${filtro},ptx<>""),-1),${pregunta(i)})`;
+  const esVendedor = K => `(${K}=${CELDA_CLAVE_VENDEDOR})`;
   return {
     codigo: `=${CODIGO_ACTUAL}`,
     link: `=IF(${LINK_SITIO}="","Add the site link in Config (row ""link"")",HYPERLINK(${LINK_SITIO}&"?codigo="&${CODIGO_ACTUAL},${LINK_SITIO}&"?codigo="&${CODIGO_ACTUAL}))`,
-    examen: `=SUMPRODUCT(--${esActiva})&" active questions · "&${NOTA_MINIMA}&"% to pass"`,
     // Si FILTER no encuentra nada da error: IFERROR lo vuelve 0 (COUNTUNIQUE contaría el error como 1).
-    presentaron: `=IFERROR(ROWS(UNIQUE(FILTER(${persona},${R('codigo')}=${CODIGO_ACTUAL}))),0)`,
-    aprobaron: `=IFERROR(ROWS(UNIQUE(FILTER(${persona},${R('codigo')}=${CODIGO_ACTUAL},${aprobo}))),0)`,
+    presentaron: `=ARRAYFORMULA(IFERROR(ROWS(UNIQUE(FILTER(${KR},${R('codigo')}=${CODIGO_ACTUAL}))),0))`,
+    aprobaron: `=ARRAYFORMULA(IFERROR(ROWS(UNIQUE(FILTER(${KR},${R('codigo')}=${CODIGO_ACTUAL},${aprobo}))),0))`,
     faltan: '=B8-B9',
     intentos: `=COUNTIF(${R('codigo')},${CODIGO_ACTUAL})`,
-    dificiles: `=IFERROR(LET(id,${D('id_pregunta')},cod,${D('codigo')},ok,${D('acierto')},` +
+    dificiles: `=IFERROR(LET(id,${D('id_pregunta')},cod,${D('codigo')},ok,${D('acierto')},ptx,${D('pregunta_texto')},` +
       `u,UNIQUE(FILTER(id,cod=${CODIGO_ACTUAL},id<>"")),` +
       `tasa,MAP(u,LAMBDA(i,AVERAGE(FILTER(ok,id=i,cod=${CODIGO_ACTUAL})))),` +
-      `texto,MAP(u,LAMBDA(i,IFERROR(INDEX(${P('pregunta')},MATCH(i,${P('id')},0)),i))),` +
+      `texto,MAP(u,LAMBDA(i,${textoGuardado('i', `cod=${CODIGO_ACTUAL}`)})),` +
       `tema,MAP(u,LAMBDA(i,IFERROR(INDEX(${P('tema')},MATCH(i,${P('id')},0)),""))),` +
       `SORTN(HSTACK(texto,tema,tasa),3,0,3,TRUE)),"No exams yet this week.")`,
     personas: `=ARRAYFORMULA(IFERROR(LET(nom,${R('nombre')},cod,${R('codigo')},nota,${R('nota')},ok,${R('aprobado')}&"",f,${R('fecha')},` +
       `sel,${semana(R('codigo'), '$B$2')},` +
       // Una fila por persona y semana; con "This week" todas comparten el mismo código.
-      `clave,LOWER(TRIM(nom))&"|"&cod,` +
+      `clave,${KR}&"|"&cod,` +
       `k,UNIQUE(FILTER(clave,sel,nom<>"")),` +
       `nombre,MAP(k,LAMBDA(x,INDEX(FILTER(nom,clave=x,sel),1))),` +
       `veces,MAP(k,LAMBDA(x,ROWS(FILTER(nom,clave=x,sel)))),` +
@@ -204,34 +220,46 @@ function formulasPanel_(columnas) {
     // acierto por tema y debajo cada pregunta (de menor a mayor acierto) con la respuesta
     // equivocada más elegida. Las filas de título y encabezado las colorea un formato condicional.
     reporte: `=ARRAYFORMULA(LET(id,${D('id_pregunta')},cod,${D('codigo')},ok,${D('acierto')},resp,${D('respuesta')},t,${D('tema')},` +
+      `ptx,${D('pregunta_texto')},rtx,${D('respuesta_texto')},` +
       `sel,${semana(D('codigo'), '$B$2')},` +
+      `elegida,IF(rtx<>"",rtx,resp),` +
       `vacio,{"No answers yet.","","","",""},` +
       `ut,UNIQUE(FILTER(t,sel,t<>"")),` +
       `temas,IFERROR(SORT(HSTACK(ut,MAP(ut,LAMBDA(x,ROWS(FILTER(ok,t=x,sel)))),MAP(ut,LAMBDA(x,AVERAGE(FILTER(ok,t=x,sel)))),` +
       `MAKEARRAY(ROWS(ut),2,LAMBDA(r,c,""))),3,TRUE),vacio),` +
       `u,UNIQUE(FILTER(id,sel,id<>"")),` +
-      `preguntas,IFERROR(SORT(HSTACK(MAP(u,LAMBDA(i,${pregunta('i')})),` +
+      `preguntas,IFERROR(SORT(HSTACK(MAP(u,LAMBDA(i,${textoGuardado('i', 'sel')})),` +
       `MAP(u,LAMBDA(i,ROWS(FILTER(ok,id=i,sel)))),MAP(u,LAMBDA(i,AVERAGE(FILTER(ok,id=i,sel)))),` +
-      `MAP(u,LAMBDA(i,IFERROR(LET(w,FILTER(resp,id=i,sel,ok=0),l,UNIQUE(w),c,MAP(l,LAMBDA(x,SUM(--(w=x)))),` +
-      `top,INDEX(SORTN(HSTACK(l,c),1,0,2,FALSE),1,1),${opcion('i', 'top')}&" ("&MAX(c)&")"),"None"))),` +
+      // Filas viejas guardan solo la letra: se pasa a texto antes de contar, para no partir la cuenta.
+      `MAP(u,LAMBDA(i,IFERROR(LET(crudas,FILTER(elegida,id=i,sel,ok=0),` +
+      `w,MAP(crudas,LAMBDA(x,IF(REGEXMATCH(x&"","^[A-D]$"),${opcion('i', 'x')},x))),` +
+      `l,UNIQUE(w),c,MAP(l,LAMBDA(x,SUM(--(w=x)))),` +
+      `INDEX(SORTN(HSTACK(l,c),1,0,2,FALSE),1,1)&" ("&MAX(c)&")"),"None"))),` +
       `MAP(u,LAMBDA(i,IFERROR(INDEX(${P('tema')},MATCH(i,${P('id')},0))&"","")))),3,TRUE),vacio),` +
       `VSTACK({"${TITULOS.temas}","","","",""},{"Topic","Answers","Correct","",""},temas,{"","","","",""},` +
       `{"${TITULOS.preguntas}","","","",""},{"Question","Answers","Correct","Most picked wrong answer","Topic"},preguntas)))`,
-    vendedorIntentos: `=IF($B$2="","Pick a rep in B2",ARRAYFORMULA(SUM((${esVendedor(R('nombre'))})*(${semana(R('codigo'), '$B$3')}))))`,
-    vendedorMejor: `=IF($B$2="","",ARRAYFORMULA(IFERROR(MAX(FILTER(${R('nota')},${esVendedor(R('nombre'))},${semana(R('codigo'), '$B$3')}))/100,"-")))`,
-    vendedorUltima: `=IF($B$2="","",ARRAYFORMULA(IFERROR(INDEX(SORT(FILTER(HSTACK(${R('fecha')},${R('nota')}),${esVendedor(R('nombre'))},${semana(R('codigo'), '$B$3')}),1,FALSE),1,2)/100,"-")))`,
-    vendedorPaso: `=IF($B$2="","",ARRAYFORMULA(IFERROR(IF(OR(FILTER(${R('aprobado')}&"",${esVendedor(R('nombre'))},${semana(R('codigo'), '$B$3')})="TRUE"),"Yes","Not yet"),"-")))`,
+    // Lista para elegir vendedor: los que presentaron en la semana elegida en Rep review (B3).
+    vendedorLista: `=ARRAYFORMULA(IFERROR(SORT(UNIQUE(FILTER(TRIM(${R('nombre')}),${semana(R('codigo'), '$B$3')},${R('nombre')}<>""))),""))`,
+    // Clave del vendedor elegido: la de su fila en Resultados; si lo escribieron a mano, su nombre en minúsculas.
+    vendedorClave: `=IF($B$2="","",ARRAYFORMULA(IFERROR(INDEX(${KR},MATCH(LOWER(TRIM($B$2)),LOWER(TRIM(${R('nombre')})),0)),LOWER(TRIM($B$2)))))`,
+    vendedorIntentos: `=IF($B$2="","Pick a rep in B2",ARRAYFORMULA(SUM(${esVendedor(KR)}*(${semana(R('codigo'), '$B$3')}))))`,
+    vendedorMejor: `=IF($B$2="","",ARRAYFORMULA(IFERROR(MAX(FILTER(${R('nota')},${esVendedor(KR)},${semana(R('codigo'), '$B$3')}))/100,"-")))`,
+    vendedorUltima: `=IF($B$2="","",ARRAYFORMULA(IFERROR(INDEX(SORT(FILTER(HSTACK(${R('fecha')},${R('nota')}),${esVendedor(KR)},${semana(R('codigo'), '$B$3')}),1,FALSE),1,2)/100,"-")))`,
+    vendedorPaso: `=IF($B$2="","",ARRAYFORMULA(IFERROR(IF(OR(FILTER(${R('aprobado')}&"",${esVendedor(KR)},${semana(R('codigo'), '$B$3')})="TRUE"),"Yes","Not yet"),"-")))`,
     vendedorDetalle: `=IF($B$2="","",ARRAYFORMULA(LET(` +
       `vacio,{"","","",""},` +
-      `ult,SORT(FILTER(HSTACK(${R('fecha')},${R('codigo')},${R('intento')}),${esVendedor(R('nombre'))},${semana(R('codigo'), '$B$3')}),1,FALSE),` +
+      `ult,SORT(FILTER(HSTACK(${R('fecha')},${R('codigo')},${R('intento')}),${esVendedor(KR)},${semana(R('codigo'), '$B$3')}),1,FALSE),` +
       `c,INDEX(ult,1,2),n,INDEX(ult,1,3),` +
-      `m,(${esVendedor(D('nombre'))})*(${D('codigo')}=c)*(${D('intento')}=n)*(${D('acierto')}=0)>0,` +
+      `m,${esVendedor(KD)}*(${D('codigo')}=c)*(${D('intento')}=n)*(${D('acierto')}=0)>0,` +
       `ids,FILTER(${D('id_pregunta')},m),resp,FILTER(${D('respuesta')},m),cor,FILTER(${D('correcta')},m),` +
+      `ptx,FILTER(${D('pregunta_texto')},m),rtx,FILTER(${D('respuesta_texto')},m),` +
+      `ctx,FILTER(${D('correcta_texto')},m),stx,FILTER(${D('seccion')},m),` +
       // Sin fallas, FILTER da error: ese error debe llegar al IFERROR y mostrar el mensaje.
-      `fallos,IFERROR(HSTACK(MAP(ids,LAMBDA(i,IF(ISERROR(i),NA(),${pregunta('i')}))),MAP(ids,resp,LAMBDA(i,l,${opcion('i', 'l')})),` +
-      `MAP(ids,cor,LAMBDA(i,l,${opcion('i', 'l')})),` +
-      `MAP(ids,LAMBDA(i,IFERROR(INDEX(${P('seccion')},MATCH(i,${P('id')},0))&"","")))),{"Nothing missed on the latest attempt.","","",""}),` +
-      `t,${D('tema')},ok,${D('acierto')},mt,(${esVendedor(D('nombre'))})*(${semana(D('codigo'), '$B$3')})>0,` +
+      `fallos,IFERROR(HSTACK(MAP(ids,ptx,LAMBDA(i,x,IF(ISERROR(i),NA(),IF(x<>"",x,${pregunta('i')})))),` +
+      `MAP(ids,resp,rtx,LAMBDA(i,l,x,IF(x<>"",x,${opcion('i', 'l')}))),` +
+      `MAP(ids,cor,ctx,LAMBDA(i,l,x,IF(x<>"",x,${opcion('i', 'l')}))),` +
+      `MAP(ids,stx,LAMBDA(i,x,IF(x<>"",x,${seccion('i')})))),{"Nothing missed on the latest attempt.","","",""}),` +
+      `t,${D('tema')},ok,${D('acierto')},mt,${esVendedor(KD)}*(${semana(D('codigo'), '$B$3')})>0,` +
       `ut,UNIQUE(FILTER(t,mt,t<>"")),` +
       `temas,IFERROR(SORT(HSTACK(ut,MAP(ut,LAMBDA(x,AVERAGE(FILTER(ok,t=x,mt)))),MAP(ut,LAMBDA(x,ROWS(FILTER(ok,t=x,mt)))),` +
       `MAKEARRAY(ROWS(ut),1,LAMBDA(r,k,""))),2,TRUE),{"No answers yet.","","",""}),` +
@@ -267,14 +295,17 @@ const GUIA_BLOQUES = [
 
 // ---------- Armado ----------
 
+// Reparar no cambia datos: crea lo que falte (sin tocar la zona horaria), escribe solo las celdas
+// que de verdad cambian y nunca reemplaza una fórmula por su resultado.
 function prepararHoja() {
-  setup(); // Crea lo que falte y agrega columnas nuevas (Code.gs). Toma y suelta su propio bloqueo.
   const libro = SpreadsheetApp.getActiveSpreadsheet();
   const bloqueo = LockService.getScriptLock();
   bloqueo.waitLock(10000);
   try {
+    instalar_(libro);
     asegurarConfig_(libro.getSheetByName('Config'));
     pasarSiAYes_(libro);
+    completarPersona_(libro);
     const columnas = Object.fromEntries(['Resultados', 'Detalle', 'Preguntas', 'Contenido']
       .map(nombre => [nombre, encabezados_(libro.getSheetByName(nombre))]));
     const formulas = formulasPanel_(columnas);
@@ -286,11 +317,73 @@ function prepararHoja() {
     listasYNotas_(libro);
     ordenarPestanas_(libro);
     proteger_(libro);
+    escribirEstadoExamen_(libro);
+    programarRevisionDiaria_();
     SpreadsheetApp.flush();
   } finally {
     bloqueo.releaseLock();
   }
   libro.getSheetByName(PANEL.inicio).activate();
+}
+
+// ---------- Estado del examen en Home ----------
+
+// Home muestra el mismo diagnóstico que usa el sitio (problemasExamen_), no una cuenta aparte.
+// Se actualiza al editar Preguntas o Config, cada madrugada (las vigencias cambian con la fecha)
+// y con Training > Check the exam.
+function escribirEstadoExamen_(libro) {
+  const hoja = libro.getSheetByName(PANEL.inicio);
+  if (!hoja) return;
+  const zona = libro.getSpreadsheetTimeZone();
+  const ahora = new Date();
+  const hoy = Utilities.formatDate(ahora, zona, 'yyyy-MM-dd');
+  const preguntas = leerConFechas_('Preguntas', zona);
+  const config = leerConfig_();
+  const problemas = problemasExamen_(preguntas, config, hoy);
+  const listas = preguntasActivas_(preguntas, hoy).length;
+  const texto = problemas.length
+    ? 'Not ready: ' + problemas.length + (problemas.length === 1 ? ' problem' : ' problems') + '. Use Training > Check the exam.'
+    : 'Ready: ' + listas + (listas === 1 ? ' question' : ' questions') + ' \u00b7 ' + notaMinima_(config.nota_minima) + '% to pass';
+  hoja.getRange('B5').setValue(texto).setFontColor(problemas.length ? '#9B1C2C' : '#0B6B2E');
+  hoja.getRange('B6').setValue('Checked ' + Utilities.formatDate(ahora, zona, 'MMM d, h:mm a')).setFontColor('#5B6B7F').setFontWeight('normal');
+}
+
+function actualizarEstadoExamen() {
+  escribirEstadoExamen_(SpreadsheetApp.getActiveSpreadsheet());
+}
+
+// Disparador simple: corre solo con cada edición. Solo mira Preguntas y Config.
+function onEdit(e) {
+  const nombre = e?.range?.getSheet().getName();
+  if (nombre === 'Preguntas' || nombre === 'Config') escribirEstadoExamen_(e.source);
+}
+
+function programarRevisionDiaria_() {
+  const existe = ScriptApp.getProjectTriggers().some(t => t.getHandlerFunction() === 'actualizarEstadoExamen');
+  if (!existe) ScriptApp.newTrigger('actualizarEstadoExamen').timeBased().everyDays(1).atHour(1).create();
+}
+
+// Filas guardadas antes de la columna `persona`: se completa con el mismo cálculo del servidor.
+// Solo se escriben celdas vacías; nunca se inventan los textos que no se guardaron.
+function completarPersona_(libro) {
+  for (const nombre of ['Resultados', 'Detalle']) {
+    const hoja = libro.getSheetByName(nombre);
+    const enc = encabezados_(hoja);
+    const iNombre = enc.indexOf('nombre');
+    const iPersona = enc.indexOf('persona');
+    const ultima = hoja.getLastRow();
+    if (iNombre < 0 || iPersona < 0 || ultima < 2) continue;
+    const nombres = hoja.getRange(2, iNombre + 1, ultima - 1, 1).getValues();
+    const rango = hoja.getRange(2, iPersona + 1, ultima - 1, 1);
+    const actuales = rango.getValues();
+    let cambia = false;
+    const nuevos = actuales.map((fila, i) => {
+      if (limpiarTexto_(fila[0]) || !limpiarTexto_(nombres[i][0])) return fila;
+      cambia = true;
+      return [normalizeName(nombres[i][0])];
+    });
+    if (cambia) rango.setValues(nuevos);
+  }
 }
 
 function hojaLimpia_(libro, nombre) {
@@ -338,17 +431,18 @@ function asegurarConfig_(hoja) {
 }
 
 // Las listas desplegables muestran YES/NO; el código acepta los dos.
+// Solo se reescriben las celdas con el texto SI; las fórmulas y lo demás no se tocan.
 function pasarSiAYes_(libro) {
   const cambiar = (hoja, nombreColumna, filas) => {
     const indice = encabezados_(hoja).indexOf(nombreColumna);
     if (indice < 0 || hoja.getLastRow() < 2) return;
     const rango = hoja.getRange(2, indice + 1, hoja.getLastRow() - 1, 1);
-    const valores = rango.getValues().map((fila, i) => {
-      if (filas && !filas.includes(i + 2)) return fila;
+    const formulas = rango.getFormulas();
+    rango.getValues().forEach((fila, i) => {
+      if ((filas && !filas.includes(i + 2)) || formulas[i][0]) return;
       const v = limpiarTexto_(fila[0]).toUpperCase();
-      return [v === 'SI' || v === 'SÍ' ? 'YES' : fila[0]];
+      if (v === 'SI' || v === 'SÍ') hoja.getRange(i + 2, indice + 1).setValue('YES');
     });
-    rango.setValues(valores);
   };
   cambiar(libro.getSheetByName('Preguntas'), 'activa');
   const config = libro.getSheetByName('Config');
@@ -361,16 +455,18 @@ function armarInicio_(libro, f) {
   const filas = [
     [3, "This week's code", f.codigo],
     [4, 'Link for reps', f.link],
-    [5, 'Exam', f.examen],
     [8, 'Took the exam', f.presentaron],
     [9, 'Passed', f.aprobaron],
-    [10, 'Still need to pass', f.faltan],
+    [10, 'Took it, not passed yet', f.faltan],
     [11, 'Exam attempts', f.intentos],
   ];
   for (const [fila, rotulo, formula] of filas) {
     hoja.getRange(fila, 1).setValue(rotulo).setFontColor('#5B6B7F');
     hoja.getRange(fila, 2).setFormula(formula).setFontWeight('bold');
   }
+  // B5 y B6 los escribe escribirEstadoExamen_ con el diagnóstico del servidor.
+  hoja.getRange('A5').setValue('Exam').setFontColor('#5B6B7F');
+  hoja.getRange('B5').setFontWeight('bold');
   hoja.getRange('B3').setFontSize(16);
   hoja.getRange('B8:B11').setFontSize(16).setHorizontalAlignment('left');
   hoja.getRange('A7').setValue('This week').setFontWeight('bold').setFontSize(13).setFontColor('#001E42');
@@ -450,10 +546,14 @@ function armarVendedor_(libro, f) {
   titulo_(hoja, 'Rep review');
   hoja.getRange('A2').setValue('Rep').setFontColor('#5B6B7F');
   // La lista sale de People: los que presentaron en la semana que se ve allí.
+  // Columna H (oculta): H1 la clave del vendedor elegido; H2:H la lista según la semana de B3.
+  hoja.getRange('H1').setFormula(f.vendedorClave);
+  hoja.getRange('H2').setFormula(f.vendedorLista);
+  hoja.hideColumns(8);
   hoja.getRange('B2').setBackground('#EDF3FA').setFontWeight('bold')
     .setDataValidation(SpreadsheetApp.newDataValidation()
-      .requireValueInRange(libro.getSheetByName(PANEL.personas).getRange('A5:A'), true).setAllowInvalid(true)
-      .setHelpText('Pick a rep. The list comes from the People tab.').build());
+      .requireValueInRange(hoja.getRange('H2:H'), true).setAllowInvalid(true)
+      .setHelpText('Pick a rep. The list shows who took the exam in the week chosen in B3.').build());
   selectorSemana_(hoja, 'B3', 'A3');
   hoja.getRange('C2').setValue('Pick a rep to see what to go over with them.').setFontColor('#5B6B7F');
   const filas = [[5, 'Attempts', f.vendedorIntentos], [6, 'Best score', f.vendedorMejor], [7, 'Latest score', f.vendedorUltima], [8, 'Passed', f.vendedorPaso]];
@@ -542,7 +642,7 @@ function listasYNotas_(libro) {
     }
   }
   // Columnas técnicas: las usa el sitio, no las personas.
-  const ocultar = { Resultados: ['id_intento', 'huella', 'recibo'], Detalle: ['id_intento'] };
+  const ocultar = { Resultados: ['id_intento', 'huella', 'recibo', 'version'], Detalle: ['id_intento', 'version'] };
   for (const [nombre, columnas] of Object.entries(ocultar)) {
     const hoja = libro.getSheetByName(nombre);
     const enc = encabezados_(hoja);
@@ -578,8 +678,15 @@ function proteger_(libro) {
     }
   }
   const avisar = (objetivo, motivo) => objetivo.protect().setWarningOnly(true).setDescription(DESCRIPCION_PROTECCION + ' ' + motivo);
+  // Los datos que escribe el sitio quedan bloqueados de verdad: solo el dueño (y el script, que corre
+  // como el dueño) puede cambiarlos. Los team leads los leen en Home, People, Rep review y Question report.
+  const yo = Session.getEffectiveUser();
   for (const nombre of ['Resultados', 'Detalle', 'Resumen']) {
-    avisar(libro.getSheetByName(nombre), 'the site writes here. Editing can break saved results.');
+    const proteccion = libro.getSheetByName(nombre).protect()
+      .setDescription(DESCRIPCION_PROTECCION + ' the site writes here. Only the owner can edit it.');
+    proteccion.addEditor(yo);
+    proteccion.removeEditors(proteccion.getEditors().filter(editor => editor.getEmail() !== yo.getEmail()));
+    if (proteccion.canDomainEdit()) proteccion.setDomainEdit(false);
   }
   const editables = { [PANEL.personas]: ['B2'], [PANEL.reporte]: ['B2'], [PANEL.vendedor]: ['B2', 'B3'] };
   for (const nombre of [PANEL.inicio, PANEL.personas, PANEL.vendedor, PANEL.reporte, PANEL.guia]) {

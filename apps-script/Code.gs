@@ -9,7 +9,14 @@ const MAX_CODIGOS_INVALIDOS_MINUTO = 20;
 // Identificador que crea el navegador por examen; se repite en cada "Try again".
 const PATRON_ID_INTENTO = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 // Columnas añadidas después de la v1. Se agregan al final para no mover las existentes.
-const COLUMNAS_INTENTO = { Resultados: ['id_intento', 'huella', 'recibo'], Detalle: ['id_intento'] };
+// Columnas que se agregan al final si faltan (hojas creadas con versiones anteriores).
+// persona: el nombre normalizado con que el servidor cuenta intentos; los informes agrupan por él.
+// version: la del banco de preguntas con que se calificó. Detalle guarda además los textos que vio
+// el vendedor, para que editar el banco después no cambie la historia.
+const COLUMNAS_INTENTO = {
+  Resultados: ['id_intento', 'huella', 'recibo', 'persona', 'version'],
+  Detalle: ['id_intento', 'persona', 'pregunta_texto', 'respuesta_texto', 'correcta_texto', 'seccion', 'version'],
+};
 
 // Todos los nombres, precios y condiciones de ejemplo son ficticios.
 function tablasIniciales_() {
@@ -108,10 +115,19 @@ function setup() {
   const bloqueo = LockService.getScriptLock();
   bloqueo.waitLock(10000);
   try {
-    // La configuración regional de EE. UU. permite usar comas en las fórmulas de Resumen.
-    // La zona horaria del libro sigue la definida en la especificación.
-    libro.setSpreadsheetLocale('en_US');
-    libro.setSpreadsheetTimeZone('America/New_York');
+    instalar_(libro, { primeraVez: true });
+  } finally {
+    bloqueo.releaseLock();
+  }
+}
+
+// Crea lo que falte sin tocar lo que ya existe. Con `primeraVez`, además fija la región y la zona
+// horaria de la especificación; al reparar (prepararHoja) la zona horaria elegida se respeta y la
+// región solo se cambia si no es en_US, porque las fórmulas usan comas. El llamador tiene el bloqueo.
+function instalar_(libro, { primeraVez = false } = {}) {
+  {
+    if (primeraVez || libro.getSpreadsheetLocale() !== 'en_US') libro.setSpreadsheetLocale('en_US');
+    if (primeraVez) libro.setSpreadsheetTimeZone('America/New_York');
 
     const tablas = tablasIniciales_();
     const nombres = [...Object.keys(tablas), 'Resumen'];
@@ -137,8 +153,6 @@ function setup() {
       libro.deleteSheet(hojaInicial);
       SpreadsheetApp.flush();
     }
-  } finally {
-    bloqueo.releaseLock();
   }
 }
 
@@ -324,7 +338,9 @@ function doGet(e) {
     const hoy = Utilities.formatDate(new Date(), zonaLibro, 'yyyy-MM-dd');
     const pestanas = ['Contenido', 'Planes', 'Precios', 'PromosEquipos', 'Descuentos', 'Preguntas'];
     const tablas = Object.fromEntries(pestanas.map(nombre => [nombre, leerConFechas_(nombre, zonaLibro)]));
-    return responderJson_(construirContenidoPublico_(tablas, config, hoy));
+    const publico = construirContenidoPublico_(tablas, config, hoy);
+    if (publico.examen_disponible) publico.version = versionExamen_(tablas.Preguntas, config, hoy);
+    return responderJson_(publico);
   } catch {
     return responderJson_({ ok: false, error: 'error_interno' });
   }
@@ -523,6 +539,23 @@ function normalizeName(texto) {
     .toLowerCase().replace(/\s+/g, ' ');
 }
 
+// Versión del examen: firma secreta (HMAC) de lo que define la calificación. Cambia si cambia una
+// pregunta activa, una opción, una clave, la vigencia de hoy o la nota mínima. No deja deducir las
+// claves, porque la firma usa un secreto que nunca sale de Apps Script.
+function versionExamen_(preguntas, config, hoy) {
+  const propiedades = PropertiesService.getScriptProperties();
+  let secreto = propiedades.getProperty('secreto_version');
+  if (!secreto) {
+    secreto = Utilities.getUuid() + Utilities.getUuid();
+    propiedades.setProperty('secreto_version', secreto);
+  }
+  const banco = preguntasActivas_(preguntas, hoy).map(fila =>
+    ['id', 'pregunta', 'a', 'b', 'c', 'd', 'correcta'].map(campo => limpiarTexto_(fila[campo])));
+  const texto = JSON.stringify([notaMinima_(config.nota_minima), banco]);
+  const firma = Utilities.computeHmacSha256Signature(texto, secreto, Utilities.Charset.UTF_8);
+  return Utilities.base64EncodeWebSafe(firma).replace(/=+$/, '').slice(0, 22);
+}
+
 function gradeExam(preguntas, respuestas, config) {
   if (!respuestas || typeof respuestas !== 'object' || Array.isArray(respuestas)) {
     return { ok: false, error: 'respuestas_invalidas' };
@@ -542,7 +575,14 @@ function gradeExam(preguntas, respuestas, config) {
       return { ok: false, error: 'respuestas_invalidas' };
     }
     const acierto = Number(respuesta === correcta);
-    detalle.push({ id_pregunta: id, tema: limpiarTexto_(fila.tema), respuesta, correcta, acierto });
+    // Los textos van solo a Detalle (privado): el recibo público no cambia.
+    detalle.push({
+      id_pregunta: id, tema: limpiarTexto_(fila.tema), respuesta, correcta, acierto,
+      pregunta_texto: limpiarTexto_(fila.pregunta),
+      respuesta_texto: limpiarTexto_(fila[respuesta.toLowerCase()]),
+      correcta_texto: limpiarTexto_(fila[correcta.toLowerCase()]),
+      seccion: limpiarTexto_(fila.seccion),
+    });
     if (!acierto) {
       falladas.push({
         id, pregunta: limpiarTexto_(fila.pregunta),
@@ -627,16 +667,22 @@ function procesarEnvio_(envio) {
     return { ok: false, error: 'nombre_invalido' };
   }
   const codigo = limpiarTexto_(config.codigo_semana);
+  const fecha = new Date();
+  const zonaLibro = libro.getSpreadsheetTimeZone();
+  const hoy = Utilities.formatDate(fecha, zonaLibro, 'yyyy-MM-dd');
+  const preguntas = leerConFechas_('Preguntas', zonaLibro);
+  // Si el banco cambió mientras la persona presentaba, no se califica con otro banco. Un envío sin
+  // versión (página de antes de este cambio) se sigue aceptando mientras haya páginas viejas abiertas.
+  const version = versionExamen_(preguntas, config, hoy);
+  if (typeof envio.version === 'string' && envio.version !== version) {
+    return { ok: false, error: 'examen_cambiado' };
+  }
   if (!admitirPersona_(codigo.toUpperCase(), nombre)) {
     return { ok: false, error: 'demasiados_intentos' };
   }
   if (!respuestasValidas) {
     return { ok: false, error: 'respuestas_invalidas' };
   }
-  const fecha = new Date();
-  const zonaLibro = libro.getSpreadsheetTimeZone();
-  const hoy = Utilities.formatDate(fecha, zonaLibro, 'yyyy-MM-dd');
-  const preguntas = leerConFechas_('Preguntas', zonaLibro);
   const activas = preguntasActivas_(preguntas, hoy).length;
   if (Object.keys(respuestas).length > activas + MAX_CLAVES_EXTRA) {
     return { ok: false, error: 'respuestas_invalidas' };
@@ -649,7 +695,10 @@ function procesarEnvio_(envio) {
   const intento = 1 + leerColumnas_(hojaResultados, ['codigo', 'nombre']).filter(([codigoFila, nombreFila]) =>
     codigoValido_(codigoFila, codigo) && nombres.includes(normalizeName(nombreFila))).length;
   const recibo = { ...resultado, intento };
-  const comunes = { fecha, codigo, nombre: nombreGuardado, intento, id_intento: idIntento || '' };
+  const comunes = {
+    fecha, codigo, nombre: nombreGuardado, intento, id_intento: idIntento || '',
+    persona: normalizeName(nombreGuardado), version,
+  };
   const resumen = {
     ...comunes, nota: resultado.nota, correctas: resultado.correctas, total: resultado.total,
     aprobado: resultado.aprobado, duracion_seg: leerNumero_(envio.duracion_seg),
