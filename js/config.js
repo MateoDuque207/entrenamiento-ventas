@@ -5,4 +5,7 @@ const URLS = {
   att: "https://script.google.com/macros/s/AKfycbwDFzmVjcPwrpfqGPEczlaBryNV4nrzbRLZbctFhELKz1FZy3UlEAaO7sBM9GVeuglK/exec",
 };
 
-export const API_URL = URLS[document.documentElement.dataset.marca] ?? URLS.verizon;
+// La raíz no lleva data-marca y es Verizon. Una marca desconocida no cae en la URL de otra marca:
+// queda sin URL (null) y el sitio muestra un error de configuración en vez de enviar a otro equipo.
+const marca = document.documentElement.dataset.marca || "verizon";
+export const API_URL = Object.hasOwn(URLS, marca) ? URLS[marca] : null;

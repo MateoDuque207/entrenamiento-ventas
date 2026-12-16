@@ -281,6 +281,7 @@ Un PR visual se aprueba solo si:
 | `--rojo` | #EE001E | #0057B8 | Blanco sobre azul 6,9:1 |
 | `--rojo-hover` | #C8001A | #00468F | |
 | `--neon` | #F8FF3C | #009FDB | Negro sobre azul claro 7,2:1; siempre con texto negro |
+| `--tinta-2` | #6F7171 | #5F6161 | 5,4:1 sobre `--niebla`; en AT&T la letra pequeña gris va sobre fondos claros |
 
 - La versión AT&T existe a pedido del cliente (14 de diciembre de 2026). La portada lleva el aviso «Internal training for authorized sales representatives. Not an official AT&T website.» en 13 px, `--tinta-2`.
 - Logo: `att/logo.png`, solo cuando el cliente lo entregue y confirme por escrito que se puede publicar. Mide 40 px de alto en la portada y 32 px en la cabecera, con un filete de 1 px que lo separa del nombre. Si el archivo falta, la imagen se oculta. Por debajo de 600 px la cabecera muestra solo el logo y el nombre queda para el lector de pantalla.

@@ -7,7 +7,7 @@ La página está conectada a una hoja de cálculo de prueba. El código semanal 
 ### Actualizar Apps Script y mantener el enlace de la página
 
 1. Abre la hoja de cálculo que usa la página. En **Extensiones > Apps Script**, abre **Code.gs**.
-2. Copia el contenido de [Code.gs](apps-script/Code.gs) del repositorio, pégalo en el archivo del mismo nombre en Apps Script y guarda los cambios.
+2. Copia el contenido de [Code.gs](apps-script/Code.gs) del repositorio, pégalo en el archivo del mismo nombre en Apps Script y guarda los cambios. Haz lo mismo con [Hoja.gs](apps-script/Hoja.gs) (la primera vez, créalo con **+ > Secuencia de comandos** y llámalo `Hoja`).
 3. Abre **Implementar > Administrar implementaciones**. Selecciona la aplicación web que usa la página y pulsa el lápiz para editarla.
 4. En **Versión**, elige **Nueva versión** y pulsa **Implementar**. Así se publica el cambio con el mismo enlace. Si solo cambiaste precios, preguntas o el código semanal en la hoja, basta con recargar la página.
 
@@ -18,6 +18,10 @@ La página está conectada a una hoja de cálculo de prueba. El código semanal 
 3. Pulsa **Implementar** y copia la **URL de la aplicación web**, que termina en `/exec`.
 4. Abre [js/config.js](js/config.js). Hay una URL por marca dentro de `URLS`: `verizon` para la página principal y `att` para `/att/`. Sustituye el enlace de la marca que corresponda por el que copiaste. Para otra marca, agrega su entrada en `URLS`, una carpeta con su `index.html` con `data-marca` y sus colores en `css/estilos.css`. Guarda el archivo y publica ese cambio en GitHub Pages mediante el procedimiento habitual del repositorio.
 5. Abre la página publicada, entra con el código de **Config** y completa un examen de prueba. Busca el intento en **Resultados**, sus respuestas en **Detalle** y el resumen por pregunta y tema en **Resumen**.
+
+### Preparar la hoja para los team leads
+
+En Apps Script, selecciona `prepararHoja` y pulsa **Ejecutar** (o, en la hoja, **Training > Set up or repair this sheet**). Se puede repetir sin perder contenido ni resultados. Crea las pestañas **Home**, **People**, **Rep review**, **Question report** y **Block guide**, las listas desplegables, las notas de cada encabezado, las protecciones y el menú **Training**. Resultados, Detalle y Resumen quedan bloqueadas para todos menos para ti, porque las escribe el script; si otra persona debe poder editarlas, quítale la protección en **Datos > Hojas y rangos protegidos**. Después, escribe en **Config**, fila `link`, el enlace de la página sin el código (por ejemplo, el de `/att/`). La primera vez que alguien use el menú, Google le pide permiso para el script.
 
 ### Al publicar cambios de diseño o código
 

@@ -33,6 +33,7 @@ js/api.js             # fetch al backend y modo demo
 js/demo-data.js       # datos inventados para desarrollar sin backend
 js/app.js             # estado y pantallas
 apps-script/Code.gs
+apps-script/Hoja.gs
 tests/backend.test.mjs
 docs/
 .agents/skills/       # skills manuales de revisión (product, design, security, release)

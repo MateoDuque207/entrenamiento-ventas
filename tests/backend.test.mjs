@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { createHash } from 'node:crypto';
+import { createHash, createHmac } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { runInNewContext } from 'node:vm';
@@ -53,6 +53,13 @@ function simularCache(ahora = Date.now) {
   };
   return { getScriptCache: () => cache };
 }
+
+// Propiedades del script y firma HMAC como en Apps Script, para la versión del examen.
+function simularPropiedades() {
+  const datos = new Map();
+  return { getScriptProperties: () => ({ getProperty: clave => datos.get(clave) ?? null, setProperty: (clave, valor) => datos.set(clave, valor) }) };
+}
+const firmaHmac = (texto, secreto) => createHmac('sha256', secreto).update(texto, 'utf8').digest();
 
 function crearTablas() {
   return Object.fromEntries(Object.entries(ejemplos).map(([nombre, fila]) => [nombre, [{ ...fila }]]));
@@ -202,6 +209,7 @@ test('doGet aplica la vigencia con la zona horaria del Sheet', () => {
   tablas.Contenido[0].hasta = limite;
   const doGet = runInNewContext(codigoFuente + '\ndoGet;', {
     Date: FechaFija,
+    PropertiesService: simularPropiedades(),
     CacheService: simularCache(),
     LockService: { getScriptLock: () => ({ waitLock() {}, releaseLock() {} }) },
     SpreadsheetApp: { getActiveSpreadsheet: () => libro },
@@ -217,6 +225,8 @@ test('doGet aplica la vigencia con la zona horaria del Sheet', () => {
         const valores = Object.fromEntries(partes.map(({ type, value }) => [type, value]));
         return `${valores.year}-${valores.month}-${valores.day}`;
       },
+      computeHmacSha256Signature: firmaHmac, getUuid: () => 'uuid-de-prueba',
+      base64EncodeWebSafe: bytes => bytes.toString('base64url'), Charset: { UTF_8: 'utf8' },
     },
     ContentService: {
       createTextOutput: texto => ({ setMimeType: mime => ({ texto, mime }) }),
@@ -230,7 +240,11 @@ test('doGet aplica la vigencia con la zona horaria del Sheet', () => {
 
   const exito = doGet({ parameter: { codigo: ' f8m3-q2z7 ' } });
   assert.equal(exito.mime, 'application/json');
-  assert.deepEqual(JSON.parse(exito.texto), publicar());
+  // Igual a lo público más la versión: una firma opaca que no lleva las claves.
+  const { version, ...sinVersion } = JSON.parse(exito.texto);
+  assert.deepEqual(sinVersion, publicar());
+  assert.match(version, /^[\w-]{22}$/);
+  assert.doesNotMatch(version, /CLAVE|[ABCD]{4}/);
   assert.deepEqual(zonas, ['Europe/Madrid', 'Europe/Madrid', 'Europe/Madrid']);
   const consultar = codigo => JSON.parse(doGet({ parameter: { codigo } }).texto);
   for (let i = 1; i < 20; i++) assert.equal(consultar('incorrecto').error, 'codigo_invalido');
@@ -283,7 +297,12 @@ test('cada fallada indica su sección sin revelar la respuesta cuando está ocul
     { id: 'X01', seccion: 'Plans and prices', correcta: null, explicacion: null },
     { id: 'X02', seccion: '', correcta: null, explicacion: null },
   ]);
-  assert.equal(resultado.detalle.some(fila => 'seccion' in fila), false);
+  // Detalle (privado) guarda los textos que vio el vendedor y la sección, aunque se oculten al vendedor.
+  assert.deepEqual(JSON.parse(JSON.stringify(resultado.detalle.map(({ id_pregunta, seccion, respuesta_texto, correcta_texto }) =>
+    ({ id_pregunta, seccion, respuesta_texto, correcta_texto })))), [
+    { id_pregunta: 'X01', seccion: 'Plans and prices', respuesta_texto: '13 GB', correcta_texto: '9 GB' },
+    { id_pregunta: 'X02', seccion: '', respuesta_texto: '13 GB', correcta_texto: '9 GB' },
+  ]);
 });
 
 test('neutraliza prefijos de fórmula y normaliza nombres para contar intentos', () => {
@@ -396,7 +415,9 @@ function simularPost({ preguntas = preguntasExamen, cabeceras } = {}) {
       DigestAlgorithm: { SHA_256: 'sha256' }, Charset: { UTF_8: 'utf8' },
       computeDigest: (algoritmo, texto, formato) => createHash(algoritmo).update(texto, formato).digest(),
       base64EncodeWebSafe: bytes => bytes.toString('base64url'),
+      computeHmacSha256Signature: firmaHmac, getUuid: () => 'uuid-de-prueba',
     }, Session: { getScriptTimeZone: () => 'America/New_York' },
+    PropertiesService: simularPropiedades(),
     ContentService: { MimeType: { JSON: 'json' }, createTextOutput: texto => ({ setMimeType: () => texto }) },
   };
   const enviar = runInNewContext(codigoFuente + '\ndoPost;', entorno);
@@ -617,8 +638,11 @@ test('un libro existente gana las columnas nuevas al final y sigue aceptando env
   const antes = hojas.Detalle.celdas[0].slice();
   assert.equal(enviarCuatro({}).intento, 1);
   assert.equal(enviarCuatro({ id_intento: idA }).intento, 2);
-  assert.deepEqual(hojas.Detalle.celdas[0], [...antes, 'id_intento']);
-  assert.deepEqual(hojas.Resultados.celdas[0].slice(-3), ['id_intento', 'huella', 'recibo']);
+  assert.deepEqual(hojas.Detalle.celdas[0], [...antes, 'id_intento', 'persona', 'pregunta_texto',
+    'respuesta_texto', 'correcta_texto', 'seccion', 'version']);
+  assert.deepEqual(hojas.Resultados.celdas[0].slice(-5), ['id_intento', 'huella', 'recibo', 'persona', 'version']);
+  assert.equal(tablas.Resultados[1].persona, tablas.Resultados[2].persona);
+  assert.match(tablas.Detalle.at(-1).version, /^[\w-]{22}$/);
   assert.equal(hojas.Resultados.celdas[0].filter(c => c === 'id_intento').length, 1);
   assert.equal(tablas.Resultados[0].nombre, 'Old Name');
   assert.equal(tablas.Resultados[1].id_intento, '');
@@ -718,7 +742,7 @@ test('una pregunta activa sin b, enunciado o id deja el examen no disponible, no
     assert.deepEqual(respuesta.preguntas, [], campo);
     const problemas = problemasExamen_(tablas.Preguntas, config, hoy);
     assert.equal(problemas.length, 1, campo);
-    assert.match(problemas[0], new RegExp('fila 3.*' + campo), campo);
+    assert.match(problemas[0], new RegExp('row 3.*' + campo), campo);
     assert.equal(gradeExam(tablas.Preguntas, { X01: 'A' }, { ...config, hoy }).error, 'examen_no_disponible', campo);
   }
   // Una fila inactiva o vencida incompleta no molesta.
@@ -732,4 +756,29 @@ test('la nota mínima distingue porcentajes de fracciones y rechaza formatos rar
   assert.equal(notaMinima_('0,8'), 80);
   assert.equal(notaMinima_('80,5%'), 80.5);
   for (const valor of ['0x50', '1e2', '80 puntos', '%80', '0%']) assert.equal(notaMinima_(valor), null, valor);
+});
+
+test('acepta YES como SI y rechaza mínimas por debajo de 1 %', () => {
+  const tablas = crearTablas();
+  tablas.Preguntas[0].activa = ' Yes ';
+  assert.equal(publicar(tablas).preguntas.length, 1);
+  const resultado = gradeExam(preguntasExamen, { X01: 'B', X02: 'A', X03: 'A' }, { nota_minima: 80, mostrar_respuestas: 'YES', hoy });
+  assert.equal(resultado.falladas[0].correcta, '9 GB');
+  for (const valor of ['0.5%', 0.005, '0,5%']) assert.equal(notaMinima_(valor), null, String(valor));
+  assert.equal(notaMinima_('1%'), 1);
+});
+
+test('un banco editado mientras alguien presenta no se califica: pide recargar', () => {
+  const { post, tablas, hojas } = simularPost();
+  const primero = post({ version: 'version-vieja-0000000' });
+  assert.deepEqual(primero, { ok: false, error: 'examen_cambiado' });
+  assert.equal(tablas.Resultados.length, 0);
+  // Sin versión (página anterior a este cambio) se sigue aceptando; con la actual, también.
+  const sinVersion = post({});
+  assert.equal(sinVersion.ok, true);
+  const actual = tablas.Resultados[0].version;
+  assert.equal(post({ version: actual }).ok, true);
+  // Cambiar una opción cambia la versión.
+  hojas.Preguntas.celdas[1][hojas.Preguntas.celdas[0].indexOf('a')] = 'Another option';
+  assert.equal(post({ version: actual }).error, 'examen_cambiado');
 });

@@ -348,6 +348,10 @@ function antesDelExamen(material) {
   const minima = Number(material.nota_minima);
   if (Number.isFinite(minima) && minima > 0) dato(`${minima}%`, "to pass");
   caja.append(titulo, datos, elemento("p", "You can go back and change your answers before you submit."));
+  // AT&T: recargar o cerrar la página a mitad del examen lo reinicia.
+  if (document.documentElement.dataset.marca === "att") {
+    caja.append(elemento("p", "Keep this page open until you see your result. Reloading starts the exam over."));
+  }
   return caja;
 }
 
@@ -823,7 +827,9 @@ function iniciarExamen(preguntas) {
       try {
         const resultado = await enviarExamen({
           nombre: estado.nombre, codigo: estado.codigo, respuestas, duracion_seg: duracion,
-          id_intento: idIntento
+          id_intento: idIntento,
+          // La versión del banco que vio: si cambió mientras presentaba, el servidor no califica.
+          ...(estado.material?.version ? { version: estado.material.version } : {})
         });
         if (resultado.ok) {
           mostrarResultado(resultado);
@@ -844,7 +850,7 @@ function iniciarExamen(preguntas) {
             "Reload the training", recargarMaterial);
           return;
         }
-        if (resultado.error === "respuestas_invalidas") {
+        if (resultado.error === "respuestas_invalidas" || resultado.error === "examen_cambiado") {
           salida("The exam changed while you were taking it. Reload the training to get the latest version.",
             "Reload the training", recargarMaterial);
           return;
